@@ -16,12 +16,17 @@ export function monthBounds(d = new Date()) {
 export type FamilySpend = {
   personal: number;
   projects: number;
-  loansPaid: number;
+  /** Settlements this month: card payments, loan repayments and family transfers. */
+  moneyMoved: number;
   total: number;
   txnCount: number;
 };
 
-/** Family-wide P&L spend for the family dashboard: personal + projects + loans paid. */
+/**
+ * Family-wide P&L spend for the family dashboard. The headline is pure P&L
+ * (personal + projects); settlements never count as spend (Plan §5 #22) and are
+ * reported separately as `moneyMoved`.
+ */
 export function familySpend(all: Transaction[], from: string, to: string): FamilySpend {
   let personal = 0;
   let projects = 0;
@@ -34,26 +39,21 @@ export function familySpend(all: Transaction[], from: string, to: string): Famil
     else if (t.scope_type === "project") projects += t.amount;
   }
 
-  let loansPaid = 0;
+  let moneyMoved = 0;
   for (const t of all) {
-    if (
-      t.kind === "settlement" &&
-      t.type === "loan_repayment" &&
-      t.date >= from &&
-      t.date <= to
-    ) {
-      loansPaid += t.amount;
+    if (t.kind === "settlement" && t.date >= from && t.date <= to) {
+      moneyMoved += t.amount;
     }
   }
 
   personal = round2(personal);
   projects = round2(projects);
-  loansPaid = round2(loansPaid);
+  moneyMoved = round2(moneyMoved);
   return {
     personal,
     projects,
-    loansPaid,
-    total: round2(personal + projects + loansPaid),
+    moneyMoved,
+    total: round2(personal + projects),
     txnCount,
   };
 }

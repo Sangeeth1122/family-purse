@@ -2,8 +2,8 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { IconDots, IconUserPlus, IconSearch } from "@tabler/icons-react";
-import { formatFullDate, initials, formatINRExact } from "@/lib/format";
+import { IconArrowLeft, IconDots, IconUserPlus, IconSearch } from "@tabler/icons-react";
+import { formatDayMonth, formatINR, initials } from "@/lib/format";
 import type { Family, UserRow } from "@/lib/types";
 import type { OpenBalance } from "@/lib/family";
 import InviteMembersSheet from "@/components/invite-members-sheet";
@@ -44,7 +44,7 @@ export default function MembersView({
       <div className="px-5 pt-5 pb-1">
         <div className="flex items-center gap-3">
           <Link href="/app/family" className="icon-btn" aria-label="Back">
-            <span aria-hidden="true" className="text-[16px] leading-none">‹</span>
+            <IconArrowLeft size={18} stroke={1.8} />
           </Link>
           <h1 className="text-[17px] font-bold">Members</h1>
           {isAdmin && (
@@ -81,10 +81,13 @@ export default function MembersView({
           </p>
         ) : (
           filtered.map((m, i) => {
-            const isOwner = m.id === family.owner_id;
             const isSelf = m.id === me.id;
             const isAdminUser = m.role === "admin";
-            const meta = isOwner || isAdminUser ? "Admin since family was created" : `Joined ${formatFullDate(m.created_at)}`;
+            // Family roles are admin / member only — "owner" is a project role.
+            const meta =
+              m.id === family.owner_id
+                ? "Admin since family was created"
+                : `Joined ${formatDayMonth(m.created_at)} ${new Date(m.created_at).getFullYear()}`;
             const balance = openBalances[m.id];
             return (
               <div
@@ -108,7 +111,7 @@ export default function MembersView({
                     <div className="text-[11px] font-medium t-tertiary truncate">
                       {meta}
                       {balance && balance.count > 0 && (
-                        <span className="t-red"> · owes {formatINRExact(balance.amount)}</span>
+                        <span className="t-red"> · owes {formatINR(balance.amount)}</span>
                       )}
                     </div>
                   </div>
@@ -121,7 +124,7 @@ export default function MembersView({
                       : { background: "var(--bg)", color: "var(--text-secondary)", border: "1px solid var(--border)" }
                   }
                 >
-                  {isOwner ? "Owner" : isAdminUser ? "Admin" : "Member"}
+                  {isAdminUser ? "Admin" : "Member"}
                 </span>
                 {isAdmin && !isSelf ? (
                   <button
@@ -192,7 +195,13 @@ export default function MembersView({
       )}
 
       {changingRole && (
-        <ChangeRoleDialog member={changingRole} meId={me.id} onClose={() => setChangingRole(null)} />
+        <ChangeRoleDialog
+          member={changingRole}
+          meId={me.id}
+          familyName={family.name}
+          adminCount={members.filter((m) => m.role === "admin").length}
+          onClose={() => setChangingRole(null)}
+        />
       )}
       {removing && (
         <RemoveMemberDialog

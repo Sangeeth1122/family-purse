@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useEsc } from "@/components/use-esc";
 import { useRouter } from "next/navigation";
-import { IconX } from "@tabler/icons-react";
+import { IconSend, IconX } from "@tabler/icons-react";
 import { createClient } from "@/lib/supabase/client";
 import { initials } from "@/lib/format";
 import type { Project, ProjectMember, ProjectRole } from "@/lib/types";
@@ -72,6 +72,7 @@ export default function ProjectInviteSheet({
               <IconX size={16} />
             </button>
           </div>
+          <div className="sheet-sub">{project.name} · Project</div>
           <p className="text-[13px] font-semibold t-secondary mb-3">
             {selected?.name} will receive a <span className="text-[11px] uppercase font-bold t-tertiary">{ROLE_LABEL[role]}</span> invitation to <strong>{project.name}</strong>.
           </p>
@@ -92,11 +93,12 @@ export default function ProjectInviteSheet({
       <div className="sheet" onClick={(e) => e.stopPropagation()}>
         <div className="handle" />
         <div className="sheet-head">
-          <h2>Invite to project</h2>
+          <h2>Invite Members</h2>
           <button type="button" className="close-btn" aria-label="Close" onClick={onClose}>
             <IconX size={16} />
           </button>
         </div>
+        <div className="sheet-sub">{project.name} · Project</div>
 
         {selected ? (
           <div className="mb-4">
@@ -117,23 +119,30 @@ export default function ProjectInviteSheet({
             </div>
 
             <div className="mt-3 mb-3">
-              <p className="text-[11px] font-bold t-tertiary uppercase mb-1.5">Role</p>
-              <select
-                className="input"
-                style={{ fontSize: 13 }}
-                value={role}
-                onChange={(e) => setRole(e.target.value as ProjectRole)}
-              >
-                {(Object.keys(ROLE_LABEL) as ProjectRole[]).map((r) => (
-                  <option key={r} value={r}>{ROLE_LABEL[r]}</option>
+              <span className="field-label">They join as</span>
+              <div className="role-row">
+                {(["viewer", "contributor", "owner"] as ProjectRole[]).map((r) => (
+                  <button
+                    key={r}
+                    type="button"
+                    className={`role-chip${role === r ? " active" : ""}`}
+                    onClick={() => setRole(r)}
+                  >
+                    {ROLE_LABEL[r]}
+                  </button>
                 ))}
-              </select>
+              </div>
+              <p className="field-hint">
+                A contributor can add and edit their own transactions in this project. A
+                viewer can only look. An owner can also change the budget and invite
+                others. None of this changes their family role.
+              </p>
             </div>
 
             {error && <p className="text-[12.5px] font-semibold t-red mb-3">{error}</p>}
 
             <button className="btn btn-primary w-full" disabled={busy} onClick={send}>
-              {busy ? "Sending…" : "Send invitation"}
+              <IconSend size={16} /> {busy ? "Sending…" : "Send invite"}
             </button>
           </div>
         ) : (

@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { formatINR } from "@/lib/format";
 import { summarizeMonth, reportTransactions } from "@/lib/report";
 import RemindersBell from "@/components/reminders/reminders-panel";
-import type { Category, Reminder, Transaction, UserRow, LegacyBudget } from "@/lib/types";
+import type { BudgetListItem, Category, Reminder, Transaction, UserRow } from "@/lib/types";
 
 function monthBounds(d = new Date()) {
   const from = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-01`;
@@ -18,6 +18,14 @@ function monthBounds(d = new Date()) {
 function dateFromKey(key: string): Date {
   const [y, m] = key.split("-").map(Number);
   return new Date(y, m - 1, 1);
+}
+
+/** "Good morning" / "Good afternoon" / "Good evening" (mockup 01 header). */
+function greeting(): string {
+  const h = new Date().getHours();
+  if (h < 12) return "Good morning";
+  if (h < 17) return "Good afternoon";
+  return "Good evening";
 }
 
 /** 1 → "1st", 2 → "2nd", 11 → "11th", 22 → "22nd". */
@@ -51,7 +59,7 @@ export default async function DashboardPage() {
     supabase.from("users").select("*").order("created_at"),
     supabase.from("categories").select("*").order("sort_order"),
     supabase.from("transactions").select("*"),
-    supabase.from("budgets").select("*"),
+    supabase.rpc("fp_list_budgets", { p_active_only: false }),
     supabase.from("reminders").select("*").eq("status", "pending").order("due_date").limit(5),
   ]);
 
@@ -61,7 +69,7 @@ export default async function DashboardPage() {
   const members = (membersRes.data ?? []) as UserRow[];
   const categories = (catsRes.data ?? []) as Category[];
   const allTxns = (txnsRes.data ?? []) as Transaction[];
-  const budgets = (budgetsRes.data ?? []) as LegacyBudget[];
+  const budgets = (budgetsRes.data ?? []) as BudgetListItem[];
   const reminders = (remindersRes.data ?? []) as Reminder[];
 
   // Dashboard month. Normally the current calendar month; when it has no
@@ -102,34 +110,37 @@ export default async function DashboardPage() {
       : Number(to.slice(-2));
   const daysInMonth = Number(to.slice(-2));
 
-  // Personal budget pace for the signed-in user.
-  const myBudgets = budgets.filter((b) => b.scope_type === "personal" && b.scope_id === user.id);
-  const catBudgetMap = new Map(myBudgets.map((b) => [b.category_id, b.amount]));
-  const pace = categories
-    .filter((c) => catBudgetMap.has(c.id))
-    .map((c) => ({
-      category: c,
-      budget: catBudgetMap.get(c.id)!,
-      spent:
-        report.byCategory.find((r) => r.categoryId === c.id)?.amount ?? 0,
-    }))
-    .sort((a, b) => b.spent / b.budget - a.spent / a.budget);
-  const paceTotal = pace.reduce((s, p) => s + p.spent, 0);
-  const budgetTotal = pace.reduce((s, p) => s + (p.budget ?? 0), 0);
+  // Budget pace (Budgets v2): the family's monthly budget for the month on screen.
+  // The whole month's P&L spend is paced against that budget's total amount.
+  const monthKeyOnScreen = from.slice(0, 7);
+  const monthlyBudget =
+    budgets.find(
+      (b) => b.type === "monthly" && b.start_date.slice(0, 7) === monthKeyOnScreen,
+    ) ?? null;
+  const paceTotal = report.expense;
+  const budgetTotal = monthlyBudget?.total_amount ?? 0;
+  const paceLabel = `${bounds.label.split(" ")[0]} budget pace`;
 
-  const topMover = pace.find((p) => p.spent > 0);
-  const moverDelta =
-    topMover != null
-      ? topMover.spent - (prevReport.byCategory.find((c) => c.categoryId === topMover.category.id)?.amount ?? 0)
-      : 0;
+  // Top mover: the category that moved most against last month.
+  const movers = report.byCategory
+    .filter((c) => c.categoryId != null)
+    .map((c) => ({
+      category: { id: c.categoryId as string, name: c.name },
+      spent: c.amount,
+      delta:
+        c.amount - (prevReport.byCategory.find((p) => p.categoryId === c.categoryId)?.amount ?? 0),
+    }))
+    .sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta));
+  const topMover = movers.find((m) => m.spent > 0) ?? null;
+  const moverDelta = topMover?.delta ?? 0;
 
   return (
-    <div className="min-h-screen leading-[1.2]">
+    <div className="min-h-screen leading-[1.2] px-5 pt-5">
       {/* Header (mockup: frame provides 20px top padding; greeting 13px muted / brand 17px / bell 34x34) */}
       <div className="flex items-center justify-between pb-[18px]">
         <div>
-          <div className="text-[13px] font-semibold t-secondary">Welcome!</div>
-          <h1 className="text-[17px] font-bold">{me?.name}</h1>
+          <div className="text-[13px] font-semibold t-secondary">{greeting()}</div>
+          <h1 className="text-[17px] font-bold">Family Purse</h1>
         </div>
         <RemindersBell reminders={reminders} isAdmin={me?.role === "admin"} />
       </div>
@@ -169,11 +180,11 @@ export default async function DashboardPage() {
       </div>
 
       {/* Budget pace (mockup: padding 14px, 6px red track, 12px note) */}
-      {pace.length > 0 && (
+      {monthlyBudget && budgetTotal > 0 && (
         <div className="card p-3.5 mb-2.5">
-          <Link href="/app/budgets" className="block">
+          <Link href={`/app/budgets/${monthlyBudget.id}`} className="block">
             <div className="flex items-center justify-between mb-1.5 text-[12px] font-semibold">
-              <span className="t-secondary">Personal budget pace</span>
+              <span className="t-secondary">{paceLabel}</span>
               <span className="t-primary num">
                 {formatINR(paceTotal)} / {budgetTotal.toLocaleString("en-IN")}
               </span>

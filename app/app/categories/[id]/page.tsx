@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import type { Category, Transaction, UserRow, LegacyBudget } from "@/lib/types";
+import { IconArrowLeft } from "@tabler/icons-react";
+import type { Card, Category, Project, Transaction, UserRow } from "@/lib/types";
 import CategoryTransactionsClient from "@/components/category-transactions-client";
 
 function monthBounds(d = new Date()) {
@@ -50,7 +51,7 @@ export default async function CategoryTransactionsPage({
   const cur = monthBounds();
   const prev = prevMonthBounds();
 
-  const [txnsRes, catsRes, budgetsRes, membersRes] = await Promise.all([
+  const [txnsRes, catsRes, budgetsRes, membersRes, cardsRes, projectsRes] = await Promise.all([
     supabase
       .from("transactions")
       .select("*")
@@ -60,14 +61,29 @@ export default async function CategoryTransactionsPage({
       .order("date", { ascending: false })
       .order("created_at", { ascending: false }),
     supabase.from("categories").select("*"),
-    supabase.from("budgets").select("*"),
+    supabase
+      .from("budgets")
+      .select("id, type, start_date, end_date, active, budget_category_allocations(category_id, amount)")
+      .eq("type", "monthly")
+      .eq("active", true),
     supabase.from("users").select("*"),
+    supabase.from("cards").select("id, name"),
+    supabase.from("projects").select("id, name"),
   ]);
 
   const txns = (txnsRes.data ?? []) as Transaction[];
   const cats = (catsRes.data ?? []) as Category[];
-  const budgets = (budgetsRes.data ?? []) as LegacyBudget[];
+  const budgets = (budgetsRes.data ?? []) as {
+    id: string;
+    type: "monthly" | "project";
+    start_date: string;
+    end_date: string;
+    active: boolean;
+    budget_category_allocations: { category_id: string; amount: number }[];
+  }[];
   const members = (membersRes.data ?? []) as UserRow[];
+  const cards = (cardsRes.data ?? []) as Pick<Card, "id" | "name">[];
+  const projects = (projectsRes.data ?? []) as Pick<Project, "id" | "name">[];
 
   const filtered = txns.filter((t) =>
     isUncategorised ? t.category_id === null : t.category_id === id,
@@ -78,9 +94,28 @@ export default async function CategoryTransactionsPage({
     return c ? { name: c.name, color: c.color } : null;
   };
 
-  const myBudget = budgets.find(
-    (b) => b.scope_type === "personal" && b.scope_id === user.id && b.category_id === id,
-  );
+  // Budgets v2: this category's allocation inside the monthly budget that covers
+  // the month on screen. A category with no allocation simply has no target.
+  const monthBudget = budgets.find((b) => b.start_date <= cur.to && b.end_date >= cur.from);
+  const allocation =
+    monthBudget?.budget_category_allocations?.find((a) => a.category_id === id) ?? null;
+
+  // Mockup 10 puts the payment method on the second line, because the category is
+  // already the page title.
+  const txnSubtitle = (t: Transaction): string => {
+    const parts: string[] = [];
+    if (t.spent_through === "credit_card") {
+      const card = cards.find((c) => c.id === t.card_id);
+      parts.push(card ? `Credit Card · ${card.name}` : "Credit Card");
+    } else {
+      parts.push("Manual");
+    }
+    if (t.scope_type === "project") {
+      const project = projects.find((p) => p.id === t.scope_id);
+      if (project) parts.push(`Project: ${project.name}`);
+    }
+    return parts.join(" · ");
+  };
 
   const allRows = filtered.map((t) => ({
     id: t.id,
@@ -92,13 +127,14 @@ export default async function CategoryTransactionsPage({
     type: t.type,
     creatorName: members.find((m) => m.id === t.created_by)?.name ?? "Family member",
     showCreator: true,
+    subtitle: txnSubtitle(t),
   }));
 
   return (
     <div className="min-h-screen pb-24">
       <div className="flex items-center gap-3 px-5 pt-5 pb-1">
-        <Link href="/app/budgets" className="icon-btn" style={{ width: 36, height: 36 }} aria-label="Back">
-          <span aria-hidden="true" className="text-[17px] leading-none">‹</span>
+        <Link href="/app/dashboard" className="icon-btn" style={{ width: 36, height: 36 }} aria-label="Back">
+          <IconArrowLeft size={18} stroke={1.8} />
         </Link>
         <div className="flex items-center gap-2">
           <span
@@ -113,7 +149,7 @@ export default async function CategoryTransactionsPage({
 
       <CategoryTransactionsClient
         rows={allRows}
-        budgetAmount={myBudget?.amount ?? null}
+        budgetAmount={allocation?.amount ?? null}
       />
     </div>
   );

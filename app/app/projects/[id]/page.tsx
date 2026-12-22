@@ -1,11 +1,10 @@
 import Link from "next/link";
+import { IconArrowLeft } from "@tabler/icons-react";
 import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
-import { formatDayMonth } from "@/lib/format";
 import type {
   Category,
-  LegacyBudget,
   Project,
   ProjectInvitation,
   ProjectMember,
@@ -14,7 +13,6 @@ import type {
 } from "@/lib/types";
 import { projectTransactions } from "@/lib/projects";
 import ProjectDetailView, {
-  type ProjectCatBudget,
   type ProjectPerson,
   type ProjectTxnRow,
 } from "@/components/project-detail-view";
@@ -39,15 +37,6 @@ export async function generateMetadata({
   };
 }
 
-function periodLabel(b: LegacyBudget): string {
-  if (b.period === "monthly") return "Monthly";
-  if (b.period === "one_time") return "One-time";
-  if (b.start_date && b.end_date) {
-    return `${formatDayMonth(b.start_date)} – ${formatDayMonth(b.end_date)}`;
-  }
-  return "Custom";
-}
-
 export default async function ProjectDetailPage({
   params,
 }: {
@@ -60,7 +49,7 @@ export default async function ProjectDetailPage({
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
-  const [projectRes, meRes, membersRes, txnsRes, catsRes, usersRes, budgetsRes, invitationsRes] =
+  const [projectRes, meRes, membersRes, txnsRes, catsRes, usersRes, cardsRes, invitationsRes] =
     await Promise.all([
       supabase.from("projects").select("*").eq("id", id).maybeSingle(),
       supabase.from("users").select("*").eq("id", user.id).maybeSingle(),
@@ -68,7 +57,7 @@ export default async function ProjectDetailPage({
       supabase.from("transactions").select("*"),
       supabase.from("categories").select("*").order("sort_order"),
       supabase.from("users").select("*").order("name"),
-      supabase.from("budgets").select("*"),
+      supabase.from("cards").select("id, name"),
       supabase
         .from("project_invitations")
         .select("*")
@@ -82,7 +71,7 @@ export default async function ProjectDetailPage({
       <div className="min-h-screen pb-24">
         <div className="flex items-center gap-3 px-5 pt-5 pb-4">
           <Link href="/app/projects" className="icon-btn" aria-label="Back">
-            <span aria-hidden="true" className="text-[16px] leading-none">‹</span>
+            <IconArrowLeft size={18} stroke={1.8} />
           </Link>
           <h1 className="text-[17px] font-bold">Projects</h1>
         </div>
@@ -107,7 +96,7 @@ export default async function ProjectDetailPage({
   const txns = (txnsRes.data ?? []) as Transaction[];
   const cats = (catsRes.data ?? []) as Category[];
   const users = (usersRes.data ?? []) as UserRow[];
-  const budgets = (budgetsRes.data ?? []) as LegacyBudget[];
+  const cards = (cardsRes.data ?? []) as { id: string; name: string }[];
   const invitations = (invitationsRes.data ?? []) as ProjectInvitation[];
 
   const projectMembers = members.filter((m) => m.project_id === project.id);
@@ -135,33 +124,14 @@ export default async function ProjectDetailPage({
       categoryName: cat?.name ?? "Uncategorised",
       categoryColor: cat?.color ?? null,
       note: t.note,
-      via: t.spent_through === "credit_card" ? "Credit Card" : "Manual",
+      via:
+        t.spent_through === "credit_card"
+          ? `Credit Card · ${cards.find((c) => c.id === t.card_id)?.name ?? "Card"}`
+          : cat
+            ? `Manual · ${cat.name}`
+            : "Manual",
       isExpense,
       amount: t.amount,
-    };
-  });
-
-  const projectBudgets = budgets.filter(
-    (b) => b.scope_type === "project" && b.scope_id === project.id,
-  );
-  const expenseOf = (catId: string): number =>
-    scoped
-      .filter(
-        (t) =>
-          t.category_id === catId &&
-          (t.type === "expense" || t.type === "interest_expense"),
-      )
-      .reduce((s, t) => s + t.amount, 0);
-
-  const catBudgets: ProjectCatBudget[] = projectBudgets.map((b) => {
-    const cat = catOf(b.category_id);
-    return {
-      key: b.id,
-      categoryName: cat?.name ?? "Uncategorised",
-      categoryColor: cat?.color ?? null,
-      period: periodLabel(b),
-      amount: b.amount,
-      spent: expenseOf(b.category_id ?? ""),
     };
   });
 
@@ -176,7 +146,6 @@ export default async function ProjectDetailPage({
       myRole={myRole}
       isAdmin={me?.role === "admin"}
       people={people}
-      catBudgets={catBudgets}
       txnRows={txnRows}
       invitations={invitations}
       familyMembers={familyMembers}

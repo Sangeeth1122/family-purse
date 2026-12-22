@@ -1,6 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { formatINRExact, initials } from "@/lib/format";
+import { formatINR, initials } from "@/lib/format";
 import type { Category, Loan, Transaction, UserRow } from "@/lib/types";
 import TransactionDetailView from "@/components/transaction-detail-view";
 
@@ -66,6 +66,16 @@ export default async function TransactionDetailPage({
     }
   }
 
+  let projectName: string | null = null;
+  if (txn.scope_type === "project") {
+    const { data } = await supabase
+      .from("projects")
+      .select("name")
+      .eq("id", txn.scope_id)
+      .maybeSingle();
+    projectName = (data as { name: string } | null)?.name ?? null;
+  }
+
   let counterpartyName: string | null = null;
   if (txn.counterparty_user_id) {
     const { data } = await supabase
@@ -98,12 +108,13 @@ export default async function TransactionDetailPage({
       txn={
         {
           ...txn,
-          amount_formatted: formatINRExact(txn.amount),
+          amount_formatted: formatINR(txn.amount),
         } as Transaction & { amount_formatted: string }
       }
       category={category ?? null}
       cardName={cardName}
       loanName={loanName}
+      projectName={projectName}
       counterpartyName={counterpartyName}
       creatorName={creatorName}
       isYou={isYou}

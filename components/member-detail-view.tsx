@@ -1,10 +1,9 @@
 "use client";
 
-import { useState, useRef, useEffect, createElement } from "react";
+import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
-import { IconUserX, IconShield, IconDots, IconArrowUpRight } from "@tabler/icons-react";
-import { formatSigned, initials } from "@/lib/format";
-import { categoryIcon } from "@/lib/category-icons";
+import { IconArrowLeft, IconUserX, IconShield, IconDots, IconArrowUpRight } from "@tabler/icons-react";
+import { formatDayMonth, formatINR, initials } from "@/lib/format";
 import type { Family, UserRow } from "@/lib/types";
 import type { OpenBalance } from "@/lib/family";
 import ChangeRoleDialog from "@/components/change-role-dialog";
@@ -26,6 +25,7 @@ export default function MemberDetailView({
   byCategory,
   openBalance,
   isAdmin,
+  adminCount,
 }: {
   me: UserRow;
   member: UserRow;
@@ -35,6 +35,7 @@ export default function MemberDetailView({
   byCategory: MemberCategory[];
   openBalance: OpenBalance;
   isAdmin: boolean;
+  adminCount: number;
 }) {
   const [changingRole, setChangingRole] = useState(false);
   const [removing, setRemoving] = useState(false);
@@ -49,22 +50,17 @@ export default function MemberDetailView({
     return () => document.removeEventListener("mousedown", onClick);
   }, []);
 
-  const isOwner = member.id === family.owner_id;
-  const tag = member.id === me.id ? "You" : isOwner ? "Owner" : member.role === "admin" ? "Admin" : "Member";
+  // Family roles are admin / member only — "owner" is a project role.
+  const tag = member.role === "admin" ? "Admin" : "Member";
   const isSelf = member.id === me.id;
   const canManage = isAdmin && !isSelf;
-
-  const tagStyle =
-    isOwner || member.role === "admin"
-      ? { background: "rgba(0,0,0,0.06)", color: "var(--text-secondary)" }
-      : { background: "rgba(0,0,0,0.06)", color: "var(--text-secondary)" };
 
   return (
     <div className="min-h-screen pb-24">
       <div className="flex items-center justify-between px-5 pt-5 pb-1">
         <div className="flex items-center gap-3">
           <Link href="/app/family" className="icon-btn" aria-label="Back">
-            <span aria-hidden="true" className="text-[16px] leading-none">‹</span>
+            <IconArrowLeft size={18} stroke={1.8} />
           </Link>
           <h1 className="text-[17px] font-bold">Member</h1>
         </div>
@@ -113,16 +109,12 @@ export default function MemberDetailView({
         <div className="min-w-0">
           <div className="flex items-center gap-2">
             <h2 className="text-[17px] font-bold truncate">{member.name}</h2>
-            <span
-              className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold"
-              style={tagStyle}
-            >
-              {tag}
-            </span>
+            <span className="role-tag shrink-0">{tag}</span>
+            {isSelf && <span className="role-tag shrink-0">You</span>}
           </div>
           <p className="text-[12.5px] font-medium t-tertiary truncate mt-0.5">
-            {member.email} · Joined{" "}
-            {new Date(member.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
+            {member.email} · Joined {formatDayMonth(member.created_at)}{" "}
+            {new Date(member.created_at).getFullYear()}
           </p>
         </div>
       </div>
@@ -134,7 +126,7 @@ export default function MemberDetailView({
             Spent this month
           </div>
           <div className="text-[22px] font-bold num mt-1">
-            {spendThisMonth > 0 ? formatSigned(spendThisMonth) : "₹0"}
+            {formatINR(spendThisMonth)}
           </div>
         </div>
         <div className="text-right">
@@ -154,12 +146,10 @@ export default function MemberDetailView({
           byCategory.map((row) => (
             <div key={row.categoryId ?? "uncat"} className="card px-4 py-[13px] flex items-center justify-between">
               <span className="flex items-center gap-2.5 text-[14px] font-semibold">
-                <span className="txn-icon">
-                  {createElement(categoryIcon(row.name, "expense"), { size: 17, stroke: 1.8 })}
-                </span>
+                <span className="dot" style={{ background: row.color }} />
                 {row.name}
               </span>
-              <span className="text-[14px] font-bold num">{formatSigned(row.amount)}</span>
+              <span className="text-[14px] font-bold num">{formatINR(row.amount)}</span>
             </div>
           ))
         ) : (
@@ -196,7 +186,13 @@ export default function MemberDetailView({
       )}
 
       {changingRole && canManage && (
-        <ChangeRoleDialog member={member} meId={me.id} onClose={() => setChangingRole(false)} />
+        <ChangeRoleDialog
+          member={member}
+          meId={me.id}
+          familyName={family.name}
+          adminCount={adminCount}
+          onClose={() => setChangingRole(false)}
+        />
       )}
       {removing && canManage && (
         <RemoveMemberDialog

@@ -3,7 +3,7 @@
 import { createElement, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useGoBack } from "@/components/use-go-back";
-import { IconPencil, IconTrash } from "@tabler/icons-react";
+import { IconArrowLeft, IconPencil, IconTrash } from "@tabler/icons-react";
 import type { Category, Transaction } from "@/lib/types";
 import { formatFullDate, formatTime } from "@/lib/format";
 import { categoryIcon } from "@/lib/category-icons";
@@ -26,6 +26,7 @@ export default function TransactionDetailView({
   category,
   cardName,
   loanName,
+  projectName,
   counterpartyName,
   creatorName,
   isYou,
@@ -37,6 +38,7 @@ export default function TransactionDetailView({
   category: Category | null;
   cardName: string | null;
   loanName: string | null;
+  projectName: string | null;
   counterpartyName: string | null;
   creatorName: string;
   isYou: boolean;
@@ -105,7 +107,7 @@ export default function TransactionDetailView({
           onClick={goBack}
           aria-label="Back"
         >
-          <span className="text-[17px] leading-none">‹</span>
+          <IconArrowLeft size={18} stroke={1.8} />
         </button>
         <span className="text-[16px] font-bold">Transaction</span>
         <button
@@ -164,6 +166,7 @@ export default function TransactionDetailView({
           <Row k="Type" v={TYPE_LABEL[txn.type] ?? txn.type} />
         )}
         {cardName && <Row k="Card" v={cardName} />}
+        {txn.kind === "pl" && <Row k="Project" v={projectName ?? "None"} muted={!projectName} />}
         {loanName && (
           <Row
             k={txn.type === "transfer" ? "Loan (principal)" : "Loan"}
@@ -227,13 +230,18 @@ export default function TransactionDetailView({
         <div className="dialog-overlay">
           <div className="dialog">
             <div className="w-11 h-11 rounded-full bg-[rgba(176,86,47,0.12)] flex items-center justify-center mx-auto mb-3">
-              <span className="text-[18px] t-red">!</span>
+              <IconTrash size={18} className="t-red" />
             </div>
-            <h2 className="text-[16px] font-bold mb-1">Delete transaction?</h2>
+            <h2 className="text-[16px] font-bold mb-1">Delete this transaction?</h2>
             <p className="text-[12.5px] font-semibold t-secondary leading-relaxed mb-5">
+              Deleting <b className="t-primary">{txn.note || TYPE_LABEL[txn.type] || "this entry"}</b>{" "}
+              ({txn.amount_formatted})
               {isPairedTransfer
-                ? "This removes the transfer and its matching entry from the family records. This can't be undone."
-                : "This removes it from the family records. This can't be undone."}
+                ? " will remove it and its matching entry from the family records."
+                : category
+                  ? ` will remove it from ${category.name}'s budget and any reports.`
+                  : " will remove it from the family records and any reports."}{" "}
+              This can&apos;t be undone.
             </p>
             <div className="flex gap-2.5">
               <button
@@ -241,7 +249,7 @@ export default function TransactionDetailView({
                 className="btn btn-secondary flex-1"
                 onClick={() => setConfirmDelete(false)}
               >
-                Keep
+                Cancel
               </button>
               <button type="button" className="btn btn-red flex-1" disabled={busy} onClick={onDelete}>
                 {busy ? "Deleting…" : "Delete"}
@@ -259,11 +267,13 @@ function Row({
   v,
   dot,
   avatar,
+  muted,
 }: {
   k: string;
   v: string;
   dot?: string | null;
   avatar?: string | null;
+  muted?: boolean;
 }) {
   return (
     <div
@@ -271,7 +281,9 @@ function Row({
       style={{ borderColor: "var(--border)" }}
     >
       <span className="text-[13.5px] font-semibold t-secondary">{k}</span>
-      <span className="flex items-center gap-2 text-[14px] font-semibold">
+      <span
+        className={`flex items-center gap-2 text-[14px] ${muted ? "font-medium t-tertiary" : "font-semibold"}`}
+      >
         {dot && <span className="dot" style={{ background: dot }} />}
         {avatar && (
           <span className="avatar" style={{ width: 22, height: 22, fontSize: 9 }}>

@@ -83,7 +83,7 @@ export default function SetupPage() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col px-6 pt-14 pb-8">
+    <div className="min-h-screen flex flex-col px-5 pt-8 pb-8">
       <div className="flex flex-col items-center text-center mb-6">
         <img
           src="/logo-mark.png"

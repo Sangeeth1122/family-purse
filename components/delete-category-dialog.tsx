@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useEsc } from "@/components/use-esc";
 import { useRouter } from "next/navigation";
 import { IconInbox, IconTrash } from "@tabler/icons-react";
+import { formatINR } from "@/lib/format";
 import { createClient } from "@/lib/supabase/client";
 import type { Category } from "@/lib/types";
 
@@ -11,11 +12,13 @@ export default function DeleteCategoryDialog({
   category,
   options,
   tagged,
+  taggedAmount,
   onClose,
 }: {
   category: Category;
   options: Category[];
   tagged: number;
+  taggedAmount: number;
   onClose: () => void;
 }) {
   const router = useRouter();
@@ -60,12 +63,14 @@ export default function DeleteCategoryDialog({
         {needsReassign ? (
           <>
             <p className="text-[13.5px] font-medium t-secondary leading-relaxed text-center mb-4">
-              {tagged} P&amp;L {tagged === 1 ? "transaction uses" : "transactions use"} it.
-              Reassign them to another category before deleting — their amounts stay
-              exactly as recorded, just with a new label.
+              <b className="t-primary">
+                {tagged} {tagged === 1 ? "transaction" : "transactions"}
+              </b>{" "}
+              worth <b className="t-primary num">{formatINR(taggedAmount)}</b> are tagged to{" "}
+              {category.name} this month. Pick where they should go.
             </p>
             <label className="field">
-              <span className="field-label">Move transactions to</span>
+              <span className="field-label">Move those transactions to</span>
               <select className="input" value={target} onChange={(e) => setTarget(e.target.value)}>
                 <option value="">Choose a category…</option>
                 {options
@@ -77,14 +82,16 @@ export default function DeleteCategoryDialog({
                   ))}
               </select>
             </label>
-            <p className="field-hint mx-5 -mt-2 mb-4">
-              Any budget set for {category.name} is removed when the category goes.
+            <p className="field-hint -mt-2 mb-4">
+              Reports and budgets for past months will change to reflect the move.{" "}
+              {category.name}&apos;s allocation in any active budget is released back to
+              unallocated.
             </p>
           </>
         ) : (
           <p className="text-[13.5px] font-medium t-secondary leading-relaxed text-center mb-5">
-            No transactions use it right now, so this is clean. Any budget set for it
-            is removed too.
+            No transactions are tagged to it, so this is clean. Its allocation in any
+            active budget is released back to unallocated.
           </p>
         )}
 
@@ -92,7 +99,7 @@ export default function DeleteCategoryDialog({
 
         <div className="flex gap-2.5 mt-3">
           <button type="button" className="btn btn-secondary flex-1" onClick={onClose} disabled={busy}>
-            Keep
+            Cancel
           </button>
           <button
             type="button"
@@ -100,7 +107,7 @@ export default function DeleteCategoryDialog({
             disabled={busy || (needsReassign && !target)}
             onClick={onDelete}
           >
-            {busy ? "Deleting…" : "Delete"}
+            {busy ? "Deleting…" : needsReassign ? "Move & delete" : "Delete"}
           </button>
         </div>
 

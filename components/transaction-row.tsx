@@ -13,6 +13,8 @@ export type TxnRowDatum = {
   type: string;
   creatorName: string;
   showCreator?: boolean;
+  /** Overrides the default "Category · date" second line (e.g. "Credit Card · HDFC Millennia"). */
+  subtitle?: string | null;
   /** Balance-reducing entry shown as a green "+" (card payments, write-offs). */
   reduceBalance?: boolean;
 };
@@ -45,7 +47,7 @@ export default function TransactionRow({
           </span>
         </div>
         <div className="txn-sub">
-          {t.categoryName ?? "Uncategorised"} · {formatDayMonth(t.date)}
+          {t.subtitle ?? `${t.categoryName ?? "Uncategorised"} · ${formatDayMonth(t.date)}`}
         </div>
       </div>
       <span

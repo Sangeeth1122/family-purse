@@ -3,15 +3,25 @@
 import { useState, useEffect } from "react";
 import { useEsc } from "@/components/use-esc";
 import { useRouter } from "next/navigation";
-import { IconPlus, IconX, IconCalendar, IconFolderOpen, IconTrash, IconChevronDown } from "@tabler/icons-react";
+import { IconPlus, IconX, IconCalendar, IconFolderOpen } from "@tabler/icons-react";
 import { createClient } from "@/lib/supabase/client";
 import { formatINR, parseINR, toINRInput } from "@/lib/format";
 import type { Category } from "@/lib/types";
 
-const BUDGET_TYPES = [
-  { value: "monthly" as const, label: "Monthly", icon: IconCalendar, desc: "A budget for a calendar month" },
-  { value: "project" as const, label: "Project", icon: IconFolderOpen, desc: "A budget for a specific project" },
-] as const;
+/** The shape the edit route hands back from `fp_get_budget_detail`. */
+export type EditableBudget = {
+  budget: {
+    id: string;
+    name: string;
+    type: "monthly" | "project";
+    total_amount: number;
+    start_date: string;
+    end_date: string;
+    project_id: string | null;
+    active: boolean;
+  };
+  allocations: { id: string; category_id: string; amount: number }[];
+};
 
 function monthOptions() {
   const opts: { value: string; label: string }[] = [];
@@ -29,7 +39,9 @@ function getMonthBounds(monthValue: string): { start: string; end: string } {
   const [year, month] = monthValue.split("-").map(Number);
   const start = `${year}-${String(month).padStart(2, "0")}-01`;
   const lastDay = new Date(year, month, 0);
-  const end = `${lastDay.getFullYear()}-${String(lastDay.getMonth() + 1).padStart(2, "0")}-${String(lastDay.getDate()).padStart(2, "0")}`;
+  const end = `${lastDay.getFullYear()}-${String(lastDay.getMonth() + 1).padStart(2, "0")}-${String(
+    lastDay.getDate(),
+  ).padStart(2, "0")}`;
   return { start, end };
 }
 
@@ -45,7 +57,20 @@ export function AddBudgetButton({ className = "" }: { className?: string } = {})
       >
         <IconPlus size={18} />
       </button>
-      <AddBudgetSheet open={open} onClose={() => setOpen(false)} />
+      {open && <AddBudgetSheet open onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+
+/** The dashed "Add budget" row at the foot of mockup 29. */
+export function AddBudgetRow() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" className="btn btn-ghost w-full" onClick={() => setOpen(true)}>
+        <IconPlus size={16} /> Add budget
+      </button>
+      {open && <AddBudgetSheet open onClose={() => setOpen(false)} />}
     </>
   );
 }
@@ -54,26 +79,36 @@ export default function AddBudgetSheet({
   open,
   onClose,
   budget,
+  onDeleted,
 }: {
   open: boolean;
   onClose: () => void;
-  budget?: BudgetDetail | null;
+  budget?: EditableBudget | null;
+  /** Edit mode only: called after the budget has been deactivated. */
+  onDeleted?: () => void;
 }) {
   const router = useRouter();
   const editing = !!budget;
-  const [type, setType] = useState<"monthly" | "project">(budget?.budget?.type ?? "monthly");
-  const [name, setName] = useState(budget?.budget?.name ?? "");
-  const [totalAmount, setTotalAmount] = useState(budget?.budget?.total_amount ? String(budget.budget.total_amount) : "");
-  const [month, setMonth] = useState(budget?.budget?.start_date ? budget.budget.start_date.slice(0, 7) : "");
-  const [projectId, setProjectId] = useState(budget?.budget?.project_id ?? "");
-  const [allocations, setAllocations] = useState<{ id?: string; category_id: string; amount: string }[]>(
-    budget?.allocations?.map((a) => ({ id: a.id, category_id: a.category_id, amount: String(a.amount) })) ?? [],
+
+  const [type, setType] = useState<"monthly" | "project">(budget?.budget.type ?? "monthly");
+  const [name, setName] = useState(budget?.budget.name ?? "");
+  const [totalAmount, setTotalAmount] = useState(
+    budget?.budget.total_amount ? String(budget.budget.total_amount) : "",
+  );
+  const [month, setMonth] = useState(
+    budget?.budget.start_date ? budget.budget.start_date.slice(0, 7) : "",
+  );
+  const [startDate, setStartDate] = useState(budget?.budget.start_date ?? "");
+  const [endDate, setEndDate] = useState(budget?.budget.end_date ?? "");
+  const [projectId, setProjectId] = useState(budget?.budget.project_id ?? "");
+  /** Category id → amount as typed. A category left blank gets no allocation. */
+  const [amounts, setAmounts] = useState<Record<string, string>>(() =>
+    Object.fromEntries((budget?.allocations ?? []).map((a) => [a.category_id, String(a.amount)])),
   );
   const [categories, setCategories] = useState<Category[]>([]);
   const [projects, setProjects] = useState<{ id: string; name: string; created_at: string }[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [showTypePicker, setShowTypePicker] = useState(false);
 
   useEsc(true, onClose);
 
@@ -82,45 +117,37 @@ export default function AddBudgetSheet({
     const supabase = createClient();
     (async () => {
       const [{ data: cats }, { data: projs }] = await Promise.all([
-        supabase.from("categories").select("*").eq("system", false).order("sort_order"),
+        supabase.from("categories").select("*").eq("system", false).eq("active", true).order("sort_order"),
         supabase.from("projects").select("id, name, created_at").eq("status", "active"),
       ]);
-      if (alive) {
-        if (cats) setCategories(cats as Category[]);
-        if (projs) setProjects(projs as { id: string; name: string; created_at: string }[]);
-      }
+      if (!alive) return;
+      if (cats) setCategories(cats as Category[]);
+      if (projs) setProjects(projs as { id: string; name: string; created_at: string }[]);
     })();
-    return () => { alive = false; };
+    return () => {
+      alive = false;
+    };
   }, []);
 
   const totalAmountNum = parseINR(totalAmount);
-  const allocatedTotal = allocations.reduce((s, a) => s + parseINR(a.amount), 0);
+  const allocatedTotal = Object.values(amounts).reduce((s, v) => s + parseINR(v), 0);
   const unallocated = totalAmountNum - allocatedTotal;
   const overAllocated = unallocated < 0;
 
-  function getProjectDates(projectId: string): { start: string; end: string } {
-    const project = projects.find((p) => p.id === projectId);
-    if (project) {
-      const start = project.created_at.slice(0, 10);
-      const end = "2099-12-31";
-      return { start, end };
-    }
-    return { start: "", end: "2099-12-31" };
-  }
+  const existingByCategory = new Map(
+    (budget?.allocations ?? []).map((a) => [a.category_id, a]),
+  );
 
   function validate(): string | null {
     if (!name.trim()) return "Enter a budget name.";
-    if (totalAmountNum <= 0) return "Total budget must be greater than zero.";
-    if (type === "monthly") {
-      if (!month) return "Select a month.";
-    } else {
-      if (!projectId) return "Select a project.";
+    if (totalAmountNum <= 0) return "Total amount must be greater than zero.";
+    if (type === "monthly" && !month) return "Pick a month.";
+    if (type === "project") {
+      if (!projectId) return "Pick a project.";
+      if (!startDate || !endDate) return "Pick a start and end date.";
+      if (endDate < startDate) return "The end date cannot be before the start date.";
     }
-    for (const a of allocations) {
-      if (parseINR(a.amount) <= 0) return "Allocation amounts must be greater than zero.";
-    }
-    const cats = allocations.map((a) => a.category_id);
-    if (new Set(cats).size !== cats.length) return "Same category cannot be added twice to the same budget.";
+    if (overAllocated) return "Allocations add up to more than the total.";
     return null;
   }
 
@@ -139,61 +166,56 @@ export default function AddBudgetSheet({
 
       if (editing) {
         budgetId = budget!.budget.id;
-        await supabase.rpc("fp_update_budget", {
+        const { error: err } = await supabase.rpc("fp_update_budget", {
           p_budget_id: budgetId,
           p_name: name.trim(),
           p_total_amount: totalAmountNum,
+          ...(type === "project" ? { p_start_date: startDate, p_end_date: endDate } : {}),
         });
-        for (const a of allocations) {
-          if (a.id) {
-            await supabase.rpc("fp_update_budget_allocation", {
-              p_allocation_id: a.id,
-              p_amount: parseINR(a.amount),
-            });
-          } else {
-            await supabase.rpc("fp_add_budget_allocation", {
-              p_budget_id: budgetId,
-              p_category_id: a.category_id,
-              p_amount: parseINR(a.amount),
-            });
-          }
-        }
-        const existingIds = budget?.allocations?.map((a) => a.id) ?? [];
-        const keptIds = allocations.filter((a) => a.id).map((a) => a.id!);
-        for (const id of existingIds) {
-          if (!keptIds.includes(id)) {
-            await supabase.rpc("fp_remove_budget_allocation", { p_allocation_id: id });
-          }
-        }
+        if (err) throw new Error(err.message);
       } else {
-        let start: string, end: string;
-        if (type === "monthly") {
-          const bounds = getMonthBounds(month);
-          start = bounds.start;
-          end = bounds.end;
-        } else {
-          const bounds = getProjectDates(projectId);
-          start = bounds.start;
-          end = bounds.end;
-        }
+        const bounds =
+          type === "monthly" ? getMonthBounds(month) : { start: startDate, end: endDate };
         const { data, error: err } = await supabase.rpc("fp_create_budget", {
           p_name: name.trim(),
           p_type: type,
           p_total_amount: totalAmountNum,
-          p_start_date: start,
-          p_end_date: end,
+          p_start_date: bounds.start,
+          p_end_date: bounds.end,
           p_project_id: type === "project" ? projectId : null,
         });
         if (err) throw new Error(err.message);
-        budgetId = data;
-        for (const a of allocations) {
-          await supabase.rpc("fp_add_budget_allocation", {
+        budgetId = data as string;
+      }
+
+      // One pass over every category: add, update or remove its allocation so the
+      // sheet's blank-means-none rule holds.
+      for (const c of categories) {
+        const amount = parseINR(amounts[c.id] ?? "");
+        const existing = existingByCategory.get(c.id);
+        if (amount > 0 && existing) {
+          if (amount !== existing.amount) {
+            const { error: err } = await supabase.rpc("fp_update_budget_allocation", {
+              p_allocation_id: existing.id,
+              p_amount: amount,
+            });
+            if (err) throw new Error(err.message);
+          }
+        } else if (amount > 0) {
+          const { error: err } = await supabase.rpc("fp_add_budget_allocation", {
             p_budget_id: budgetId,
-            p_category_id: a.category_id,
-            p_amount: parseINR(a.amount),
+            p_category_id: c.id,
+            p_amount: amount,
           });
+          if (err) throw new Error(err.message);
+        } else if (existing) {
+          const { error: err } = await supabase.rpc("fp_remove_budget_allocation", {
+            p_allocation_id: existing.id,
+          });
+          if (err) throw new Error(err.message);
         }
       }
+
       onClose();
       router.refresh();
     } catch (err) {
@@ -203,233 +225,228 @@ export default function AddBudgetSheet({
     }
   }
 
-  function addAllocation() {
-    const available = categories.filter((c) => !allocations.some((a) => a.category_id === c.id));
-    if (available.length > 0) {
-      setAllocations([...allocations, { category_id: available[0].id, amount: "" }]);
+  async function onDelete() {
+    if (!editing) return;
+    setError(null);
+    setBusy(true);
+    const { error: err } = await createClient().rpc("fp_set_budget_active", {
+      p_budget_id: budget!.budget.id,
+      p_active: false,
+    });
+    setBusy(false);
+    if (err) {
+      setError(err.message);
+      return;
     }
-  }
-
-  function removeAllocation(idx: number) {
-    setAllocations(allocations.filter((_, i) => i !== idx));
-  }
-
-  function updateAllocation(idx: number, field: "category_id" | "amount", value: string) {
-    setAllocations(allocations.map((a, i) => (i === idx ? { ...a, [field]: value } : a)));
+    onDeleted?.();
+    router.refresh();
   }
 
   if (!open) return null;
 
   return (
-    <div
-      className="sheet-overlay"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="add-budget-title"
-    >
+    <div className="sheet-overlay" role="dialog" aria-modal="true" aria-labelledby="add-budget-title">
       <div className="sheet-wrap">
-        <button type="button" className="sheet-close-float" aria-label="Close" onClick={onClose}>
-          <IconX size={18} stroke={1.8} />
-        </button>
         <div className="sheet">
           <div className="handle" />
           <div className="sheet-head">
-            <h2 id="add-budget-title">{editing ? "Edit Budget" : "Create Budget"}</h2>
-          </div>
-
-        <form onSubmit={onSubmit}>
-          <div className="field">
-            <span className="field-label">Budget Type</span>
-            <button
-              type="button"
-              className="input text-left"
-              onClick={() => setShowTypePicker(!showTypePicker)}
-            >
-              <span className="flex items-center justify-between">
-                <span>
-                  {BUDGET_TYPES.find((t) => t.value === type)?.label}
-                </span>
-                <IconChevronDown size={15} className="t-secondary" style={{ transform: showTypePicker ? "rotate(180deg)" : "none" }} />
-              </span>
+            <h2 id="add-budget-title">{editing ? "Edit budget" : "Add budget"}</h2>
+            <button type="button" className="close-btn" aria-label="Close" onClick={onClose}>
+              <IconX size={16} />
             </button>
-            {showTypePicker && (
-              <div className="flex flex-wrap gap-2 mt-2">
-                {BUDGET_TYPES.map((t) => (
-                  <button
-                    key={t.value}
-                    type="button"
-                    className={`chip ${type === t.value ? "active" : ""}`}
-                    onClick={() => {
-                      setType(t.value);
-                      setShowTypePicker(false);
-                    }}
-                  >
-                    <t.icon size={14} stroke={1.8} className="mr-1" />
-                    {t.label}
-                  </button>
-                ))}
+          </div>
+
+          <form onSubmit={onSubmit}>
+            <div className="field">
+              <span className="field-label">Budget type</span>
+              <div className="type-row">
+                <button
+                  type="button"
+                  className={`type-chip ${type === "monthly" ? "active" : ""}`}
+                  disabled={editing}
+                  onClick={() => setType("monthly")}
+                >
+                  <IconCalendar size={16} stroke={1.8} /> Monthly
+                </button>
+                <button
+                  type="button"
+                  className={`type-chip ${type === "project" ? "active" : ""}`}
+                  disabled={editing}
+                  onClick={() => setType("project")}
+                >
+                  <IconFolderOpen size={16} stroke={1.8} /> Project
+                </button>
               </div>
-            )}
-          </div>
-
-          <div className="field">
-            <span className="field-label">Name</span>
-            <input
-              className="input"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder={type === "monthly" ? "e.g. September 2026" : "e.g. Goa Trip"}
-              maxLength={60}
-              required
-            />
-          </div>
-
-          {type === "monthly" && (
-            <div className="field">
-              <span className="field-label">Month</span>
-              <select
-                className="input"
-                value={month}
-                onChange={(e) => setMonth(e.target.value)}
-                required
-              >
-                <option value="">Select month</option>
-                {monthOptions().map((m) => (
-                  <option key={m.value} value={m.value}>
-                    {m.label}
-                  </option>
-                ))}
-              </select>
+              <p className="field-hint">
+                {editing
+                  ? "A budget's type is fixed once it exists."
+                  : "A monthly budget repeats each month. A project budget runs once, between two dates, and can be linked to a project."}
+              </p>
             </div>
-          )}
 
-          {type === "project" && (
             <div className="field">
-              <span className="field-label">Project</span>
-              <select
-                className="input"
-                value={projectId}
-                onChange={(e) => setProjectId(e.target.value)}
-                required
-              >
-                <option value="">Select project</option>
-                {projects.map((p) => (
-                  <option key={p.id} value={p.id}>{p.name}</option>
-                ))}
-              </select>
-            </div>
-          )}
-
-          <div className="field">
-            <span className="field-label">Total Budget</span>
-            <div className="relative">
-              <span
-                className="absolute left-3.5 top-1/2 -translate-y-1/2 font-bold"
-                style={{ color: "var(--text-secondary)" }}
-              >
-                ₹
-              </span>
+              <span className="field-label">Name</span>
               <input
-                className="input pl-8 num"
-                inputMode="decimal"
-                value={totalAmount}
-                onChange={(e) => setTotalAmount(toINRInput(e.target.value))}
-                placeholder="0"
+                className="input"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder={type === "monthly" ? "e.g. August 2026" : "e.g. Goa Trip"}
+                maxLength={60}
                 required
               />
             </div>
-          </div>
 
-          <div className="field">
-            <span className="field-label">Category Allocations <span className="font-normal t-tertiary">(optional)</span></span>
-            {allocations.length === 0 ? (
-              <button
-                type="button"
-                className="btn btn-secondary w-full"
-                onClick={addAllocation}
-              >
-                <IconPlus size={14} /> Add Category
-              </button>
+            <div className="field">
+              <span className="field-label">Total amount</span>
+              <div className="relative">
+                <span
+                  className="absolute left-3.5 top-1/2 -translate-y-1/2 font-bold"
+                  style={{ color: "var(--text-secondary)" }}
+                >
+                  ₹
+                </span>
+                <input
+                  className="input pl-8 num"
+                  inputMode="decimal"
+                  value={totalAmount}
+                  onChange={(e) => setTotalAmount(toINRInput(e.target.value))}
+                  placeholder="0"
+                  required
+                />
+              </div>
+              <p className="field-hint">
+                The pot the whole period draws from. Category allocations are carved out of
+                this, and anything left over stays as unallocated headroom.
+              </p>
+            </div>
+
+            {type === "monthly" ? (
+              <div className="field">
+                <span className="field-label">Month</span>
+                <select
+                  className="input"
+                  value={month}
+                  onChange={(e) => setMonth(e.target.value)}
+                  required
+                  disabled={editing}
+                >
+                  <option value="">Select month</option>
+                  {monthOptions().map((m) => (
+                    <option key={m.value} value={m.value}>
+                      {m.label}
+                    </option>
+                  ))}
+                </select>
+                {editing && <p className="field-hint">A monthly budget&apos;s month cannot be changed.</p>}
+              </div>
             ) : (
               <>
-                <div className="flex flex-col gap-2 mb-2">
-                  {allocations.map((a, i) => {
-                    const cat = categories.find((c) => c.id === a.category_id);
-                    return (
-                      <div key={i} className="flex items-center gap-2 p-2.5 rounded-xl border" style={{ borderColor: "var(--border)", background: "var(--card)" }}>
-                        <span className="dot" style={{ background: cat?.color ?? "#888" }} />
-                        <div className="relative flex-1 min-w-0">
-                          <select
-                            className="category-select input w-full py-2 text-sm appearance-none"
-                            value={a.category_id}
-                            onChange={(e) => updateAllocation(i, "category_id", e.target.value)}
-                          >
-                            {categories
-                              .filter((c) => !allocations.some((aa, ii) => ii !== i && aa.category_id === c.id) || c.id === a.category_id)
-                              .map((c) => (
-                                <option key={c.id} value={c.id}>{c.name}</option>
-                              ))}
-                          </select>
-                          <IconChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 text-[14px] t-secondary pointer-events-none" size={16} />
-                        </div>
-                        <input
-                          className="input num w-16 py-2 text-sm"
-                          inputMode="decimal"
-                          value={a.amount}
-                          onChange={(e) => updateAllocation(i, "amount", toINRInput(e.target.value))}
-                          placeholder="₹0"
-                        />
-                        <button
-                          type="button"
-                          className="p-1.5 t-red"
-                          onClick={() => removeAllocation(i)}
-                        >
-                          <IconTrash size={14} />
-                        </button>
-                      </div>
-                    );
-                  })}
+                <div className="field">
+                  <span className="field-label">Project</span>
+                  <select
+                    className="input"
+                    value={projectId}
+                    onChange={(e) => {
+                      setProjectId(e.target.value);
+                      const p = projects.find((x) => x.id === e.target.value);
+                      if (p && !startDate) setStartDate(p.created_at.slice(0, 10));
+                    }}
+                    required
+                    disabled={editing}
+                  >
+                    <option value="">Select project</option>
+                    {projects.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name}
+                      </option>
+                    ))}
+                  </select>
                 </div>
-                <button
-                  type="button"
-                  className="btn btn-secondary w-full"
-                  onClick={addAllocation}
-                  disabled={allocations.length >= categories.length}
-                >
-                  <IconPlus size={14} /> Add Another Category
-                </button>
-                <div className="flex items-center justify-between mt-2 text-[11px] font-semibold t-tertiary">
-                  <span>{allocatedTotal > 0 ? `${formatINR(allocatedTotal)} allocated` : "Nothing allocated yet"}</span>
-                  <span className={overAllocated ? "t-red" : ""}>
-                    {overAllocated ? `₹${formatINR(-unallocated)} over-allocated` : `₹${formatINR(unallocated)} unallocated`}
-                  </span>
+                <div className="date-row" style={{ marginBottom: 20 }}>
+                  <div className="field">
+                    <span className="field-label">Start date</span>
+                    <input
+                      className="input"
+                      type="date"
+                      value={startDate}
+                      onChange={(e) => setStartDate(e.target.value)}
+                      required
+                    />
+                  </div>
+                  <div className="field">
+                    <span className="field-label">End date</span>
+                    <input
+                      className="input"
+                      type="date"
+                      value={endDate}
+                      onChange={(e) => setEndDate(e.target.value)}
+                      required
+                    />
+                  </div>
                 </div>
               </>
             )}
-          </div>
 
-          {error && <p className="text-[12.5px] font-semibold t-red mb-3">{error}</p>}
+            <div className="alloc-head">
+              <span>Category allocations</span>
+              <span className={`alloc-remaining ${overAllocated ? "over" : ""}`}>
+                {overAllocated
+                  ? `${formatINR(-unallocated)} over-allocated`
+                  : `${formatINR(unallocated)} left to allocate`}
+              </span>
+            </div>
 
-          <button className="btn btn-primary w-full" disabled={busy}>
-            {busy ? "Saving…" : editing ? "Save Changes" : "Create Budget"}
-          </button>
-        </form>
+            <div className="alloc-list">
+              {categories.length === 0 ? (
+                <div className="alloc-row">
+                  <span className="alloc-name t-tertiary">No categories yet</span>
+                </div>
+              ) : (
+                categories.map((c) => (
+                  <div key={c.id} className="alloc-row">
+                    <span className="dot" style={{ background: c.color }} />
+                    <span className="alloc-name">{c.name}</span>
+                    <input
+                      className="alloc-input"
+                      inputMode="decimal"
+                      aria-label={`${c.name} allocation`}
+                      value={amounts[c.id] ?? ""}
+                      onChange={(e) =>
+                        setAmounts({ ...amounts, [c.id]: toINRInput(e.target.value) })
+                      }
+                      placeholder="—"
+                    />
+                  </div>
+                ))
+              )}
+            </div>
+
+            <p className="field-hint">
+              Leave a category blank to give it no allocation — its spend still counts against
+              the budget total, under unallocated. Allocations cannot add up to more than the
+              total; the counter above turns red and Save is blocked if they do.
+            </p>
+
+            {error && <p className="text-[12.5px] font-semibold t-red mt-3">{error}</p>}
+
+            <div className="flex gap-2.5 mt-5">
+              <button className="btn btn-primary flex-1" disabled={busy || overAllocated}>
+                {busy ? "Saving…" : "Save budget"}
+              </button>
+              {editing && (
+                <button
+                  type="button"
+                  className="btn btn-danger flex-1"
+                  disabled={busy}
+                  onClick={onDelete}
+                >
+                  Delete budget
+                </button>
+              )}
+            </div>
+          </form>
         </div>
       </div>
     </div>
   );
 }
-
-type BudgetDetail = {
-  budget: {
-    id: string;
-    name: string;
-    type: "monthly" | "project";
-    total_amount: number;
-    start_date: string;
-    end_date: string;
-    project_id: string | null;
-    active: boolean;
-  };
-  allocations: { id: string; category_id: string; amount: number }[];
-};

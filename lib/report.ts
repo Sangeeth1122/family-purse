@@ -1,4 +1,4 @@
-import type { Category, LegacyBudget, Transaction } from "@/lib/types";
+import type { BudgetWithAllocations, Category, Transaction } from "@/lib/types";
 
 /**
  * Card opening balances are seeded as one-time P&L expenses so the cards module
@@ -283,21 +283,13 @@ export function waterfallLayout(steps: WaterfallStep[]): WaterfallLayout {
   };
 }
 
-/** Budgets whose period applies to [from, to]: monthly always; one_time on
- * start date inside the range; custom when the range overlaps its dates. */
+/** Budgets (v2) whose own date range overlaps [from, to]. */
 export function budgetsForRange(
-  budgets: LegacyBudget[],
+  budgets: BudgetWithAllocations[],
   from: string,
   to: string,
-): LegacyBudget[] {
-  return budgets.filter((b) => {
-    if (b.period === "monthly") return true;
-    if (b.period === "one_time") {
-      return !!b.start_date && b.start_date >= from && b.start_date <= to;
-    }
-    if (!b.start_date || !b.end_date) return false;
-    return b.start_date <= to && b.end_date >= from;
-  });
+): BudgetWithAllocations[] {
+  return budgets.filter((b) => b.start_date <= to && b.end_date >= from);
 }
 
 export type BudgetPaceRow = {
@@ -315,7 +307,7 @@ export function budgetPace(
   txns: Transaction[],
   from: string,
   to: string,
-  budgets: LegacyBudget[],
+  budgets: BudgetWithAllocations[],
   categoryName: (id: string | null) => { name: string; color: string } | null,
 ): BudgetPaceRow[] {
   const spend = new Map<string | null, number>();
@@ -324,12 +316,13 @@ export function budgetPace(
       spend.set(t.category_id, (spend.get(t.category_id) ?? 0) + t.amount);
     }
   }
+  // Budgets v2: a category's target for the range is the sum of its allocations
+  // across every budget whose period overlaps that range.
   const budgetByCat = new Map<string | null, number>();
   for (const b of budgetsForRange(budgets, from, to)) {
-    budgetByCat.set(
-      b.category_id,
-      (budgetByCat.get(b.category_id) ?? 0) + b.amount,
-    );
+    for (const a of b.budget_category_allocations ?? []) {
+      budgetByCat.set(a.category_id, (budgetByCat.get(a.category_id) ?? 0) + a.amount);
+    }
   }
   return [...budgetByCat.entries()]
     .map(([categoryId, budget]) => {

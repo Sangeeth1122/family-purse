@@ -1070,15 +1070,7 @@ export default function AddTransactionSheet({
                   (nudge === 3 && !writeoffNote.trim())
                 }
               >
-                {busy
-                  ? "Saving…"
-                  : editing
-                    ? "Save changes"
-                    : tab === "transfer"
-                      ? subTab === "person"
-                        ? "Send transfer"
-                        : "Log settlement"
-                      : "Add"}
+                {busy ? "Saving…" : editing ? "Save changes" : "Save transaction"}
               </button>
             </form>
           </>

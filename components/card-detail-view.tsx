@@ -5,6 +5,7 @@ import { useEsc } from "@/components/use-esc";
 import { useGoBack } from "@/components/use-go-back";
 import { useRouter } from "next/navigation";
 import {
+  IconArrowLeft,
   IconCreditCard,
   IconDots,
   IconLock,
@@ -13,7 +14,7 @@ import {
   IconTrash,
 } from "@tabler/icons-react";
 import type { Card } from "@/lib/types";
-import { formatINRExact } from "@/lib/format";
+import { formatINR, formatINRExact } from "@/lib/format";
 import { round2 } from "@/lib/balances";
 import AddTransactionSheet from "@/components/add-transaction-sheet";
 import AddCardSheet from "@/components/add-card-sheet";
@@ -91,18 +92,17 @@ export default function CardDetailView({
   }
 
   return (
-    <div className="min-h-screen pb-24 -mx-10 -mt-4">
+    <div className="min-h-screen pb-24">
       {/* ---------- Top bar ---------- */}
       <div className="flex items-center justify-between px-5 pt-5 pb-1">
-        <button
-          type="button"
-          className="icon-btn"
-          aria-label="Back"
-          onClick={goBack}
-        >
-          <span className="text-[16px] leading-none">‹</span>
-        </button>
-        <h1 className="text-[17px] font-bold truncate px-2">{card.name}</h1>
+        <div className="flex items-center gap-3 min-w-0">
+          <button type="button" className="icon-btn shrink-0" aria-label="Back" onClick={goBack}>
+            <IconArrowLeft size={18} stroke={1.8} />
+          </button>
+          <h1 className="text-[19px] font-bold truncate" style={{ letterSpacing: "-0.01em" }}>
+            {card.name}
+          </h1>
+        </div>
         <div className="relative">
           {canManage && (
             <button
@@ -155,44 +155,27 @@ export default function CardDetailView({
         </div>
       </div>
 
-      {/* ---------- Card visual ---------- */}
-      <div
-        className="mx-5 mt-3 rounded-2xl px-5 py-5 text-[#F7F4EE] relative overflow-hidden"
-        style={{ background: "linear-gradient(135deg,#1A1A18,#2E2A24)" }}
-      >
-        <div className="flex items-center justify-between text-[12px] font-bold opacity-85">
-          <span>{ownerName}</span>
-          {card.status === "closed" && <span>Closed</span>}
-        </div>
-        <div className="text-[17px] font-bold mt-5 mr-6">{card.name}</div>
-        <div className="flex items-center justify-between mt-6 text-[10.5px] font-semibold opacity-70 tracking-wide">
-          <span className="flex items-center gap-1.5">
-            <IconCreditCard size={13} /> FAMILY PURSE
-          </span>
-          <span>CREDIT CARD</span>
-        </div>
-      </div>
-
       {/* ---------- Balance summary ---------- */}
-      <div className="card mx-5 mt-3 p-[18px_20px] flex items-center justify-between">
-        <div>
-          <div className="text-[11.5px] font-bold uppercase tracking-wide t-secondary">
-            {credit ? "Credit balance" : "Outstanding"}
-          </div>
-          <div
-            className="text-[24px] font-bold num mt-1"
-            style={{ color: credit ? "var(--green)" : balance > 0 ? "var(--red)" : "var(--text)" }}
-          >
-            {formatINRExact(Math.abs(balance))}
-          </div>
-          <div className="text-[12.5px] font-semibold t-tertiary mt-1">
-            {credit
-              ? "You've paid more than you owe"
-              : balance > 0
-                ? "Derived from transactions on this card"
-                : "All settled"}
-          </div>
+      <div className="card mx-5 mt-3 px-5 py-[18px]">
+        <div className="text-[12px] font-semibold t-secondary mb-1.5">
+          {credit ? "Credit balance" : "Outstanding"}
         </div>
+        <div
+          className="text-[26px] font-semibold num"
+          style={{ color: credit ? "var(--green)" : balance > 0 ? "var(--red)" : "var(--text)" }}
+        >
+          {formatINR(Math.abs(balance))}
+        </div>
+        <div className="text-[11.5px] font-semibold t-tertiary mt-1.5">
+          {credit
+            ? "You've paid more than you owe"
+            : balance > 0
+              ? "Computed from tagged spends and payments"
+              : "All settled"}
+        </div>
+        {ownerName && (
+          <div className="text-[11.5px] font-semibold t-tertiary mt-1">{ownerName}&apos;s card</div>
+        )}
       </div>
 
       {/* ---------- Actions ---------- */}
@@ -312,13 +295,13 @@ export default function CardDetailView({
             </label>
             <textarea
               className="input w-full min-h-[70px] resize-none"
-              placeholder="Why is this balance being written off?"
+              placeholder="Why is this being written off? e.g. Bank waived late fee, family agreed to forgive, entry correction…"
               value={writeoffRemark}
               onChange={(e) => setWriteoffRemark(e.target.value)}
               required
             />
             <p className="text-[11px] font-semibold t-tertiary mt-1.5 mb-4">
-              Required — this becomes the permanent record of the write-off.
+              Required — this becomes the permanent record of why the balance was zeroed.
             </p>
             {writeoffError && (
               <p className="text-[12.5px] font-semibold t-red mb-3">{writeoffError}</p>
@@ -338,7 +321,7 @@ export default function CardDetailView({
                 disabled={writeoffBusy || writeoffRemark.trim().length === 0}
                 onClick={onWriteOff}
               >
-                {writeoffBusy ? "Writing off…" : "Write off"}
+                {writeoffBusy ? "Writing off…" : "Confirm write-off"}
               </button>
             </div>
           </div>

@@ -49,6 +49,8 @@ export type Budget = {
   updated_at: string;
 };
 
+/** Pre-0012 per-category budget row. Kept only for `scripts/test-budgets.ts`;
+ * no app screen reads `budgets_legacy` any more. */
 export type LegacyBudget = {
   id: string;
   scope_type: "personal" | "project";
@@ -72,6 +74,19 @@ export type BudgetListItem = {
   created_at: string;
   total_spent: number;
   total_allocated: number;
+};
+
+/** A budget with its category allocations, as the report and category screens read it. */
+export type BudgetWithAllocations = {
+  id: string;
+  name: string;
+  type: "monthly" | "project";
+  total_amount: number;
+  start_date: string;
+  end_date: string;
+  project_id: string | null;
+  active: boolean;
+  budget_category_allocations: { id: string; category_id: string; amount: number }[];
 };
 
 export type BudgetAllocation = {

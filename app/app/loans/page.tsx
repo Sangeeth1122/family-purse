@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
   IconArrowDownLeft,
+  IconArrowLeft,
   IconArrowUpRight,
   IconBan,
   IconBuildingBank,
@@ -85,10 +86,12 @@ function LoanRowLink({
 function Section({
   title,
   icon,
+  count,
   children,
 }: {
   title: string;
   icon: React.ReactNode;
+  count: number;
   children: React.ReactNode;
 }) {
   return (
@@ -98,6 +101,7 @@ function Section({
         <h2 className="text-[13px] font-bold uppercase tracking-wide t-secondary">
           {title}
         </h2>
+        <span className="badge neutral">{count}</span>
       </div>
       <div className="mx-5 overflow-hidden rounded-lg" style={{ border: "1px solid var(--border)" }}>
         {children}
@@ -149,7 +153,7 @@ export default async function LoansPage() {
       <div className="flex items-center justify-between px-5 pt-5 pb-4">
         <div className="flex items-center gap-3">
           <Link href="/app/dashboard" className="icon-btn" aria-label="Back">
-            <span aria-hidden="true" className="text-[16px] leading-none">‹</span>
+            <IconArrowLeft size={18} stroke={1.8} />
           </Link>
           <h1 className="text-[17px] font-bold">Loans</h1>
         </div>
@@ -199,7 +203,7 @@ export default async function LoansPage() {
           </div>
 
           {given.length > 0 && (
-            <Section title="Given" icon={<IconArrowUpRight size={15} />}>
+            <Section title="Given" icon={<IconArrowUpRight size={15} />} count={given.length}>
               {given.map((l) => (
                 <LoanRowLink key={l.id} loan={l} name={partyName(l)} balance={balanceOf(l)} />
               ))}
@@ -207,7 +211,7 @@ export default async function LoansPage() {
           )}
 
           {taken.length > 0 && (
-            <Section title="Taken" icon={<IconArrowDownLeft size={15} />}>
+            <Section title="Taken" icon={<IconArrowDownLeft size={15} />} count={taken.length}>
               {taken.map((l) => (
                 <LoanRowLink key={l.id} loan={l} name={partyName(l)} balance={balanceOf(l)} />
               ))}
@@ -216,11 +220,10 @@ export default async function LoansPage() {
 </>
         )}
 
-      {me && (
-        <div className="text-center text-[11px] font-semibold t-tertiary pt-8 pb-2">
-          {me.name} · balances derived from transactions
-        </div>
-      )}
+      <p className="px-5 pt-5 text-center text-[11.5px] font-semibold t-tertiary leading-relaxed">
+        Repayments and interest are recorded from Add Transaction — these balances are
+        worked out from them.
+      </p>
     </div>
   );
 }
@@ -230,7 +233,7 @@ function ErrorState({ message }: { message: string }) {
     <div className="min-h-screen pb-28">
       <div className="flex items-center gap-3 px-5 pt-5 pb-4">
         <Link href="/app/dashboard" className="icon-btn" aria-label="Back">
-          <span aria-hidden="true" className="text-[16px] leading-none">‹</span>
+          <IconArrowLeft size={18} stroke={1.8} />
         </Link>
         <h1 className="text-[17px] font-bold">Loans</h1>
       </div>

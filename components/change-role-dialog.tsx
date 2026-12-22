@@ -3,17 +3,22 @@
 import { useState } from "react";
 import { useEsc } from "@/components/use-esc";
 import { useRouter } from "next/navigation";
+import { IconAlertCircle } from "@tabler/icons-react";
 import { createClient } from "@/lib/supabase/client";
-import { initials } from "@/lib/format";
+import { formatDayMonth, initials } from "@/lib/format";
 import type { UserRow } from "@/lib/types";
 
 export default function ChangeRoleDialog({
   member,
   meId,
+  familyName,
+  adminCount,
   onClose,
 }: {
   member: UserRow;
   meId: string;
+  familyName: string;
+  adminCount: number;
   onClose: () => void;
 }) {
   const router = useRouter();
@@ -21,21 +26,28 @@ export default function ChangeRoleDialog({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Family role only — admin or member. Project roles are changed from the project.
   const options: { value: UserRow["role"]; title: string; sub: string }[] = [
-    {
-      value: "admin",
-      title: "Admin",
-      sub: "Full family management — invite, remove, roles, categories.",
-    },
     {
       value: "member",
       title: "Member",
-      sub: "Full family visibility with management kept with admins.",
+      sub: "Manages their own spending, cards and loans, and joins projects they're invited to.",
+    },
+    {
+      value: "admin",
+      title: "Admin",
+      sub: "Everything a member can do, plus managing members, categories and budgets for the whole family.",
     },
   ];
 
+  const isLastAdmin = member.role === "admin" && adminCount <= 1;
+  const blocked = isLastAdmin && role === "member";
+  const joined = formatDayMonth(member.created_at);
+  const joinedYear = new Date(member.created_at).getFullYear();
+
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (blocked) return;
     setError(null);
     setBusy(true);
     const { error: err } = await createClient().rpc("fp_change_family_role", {
@@ -67,9 +79,13 @@ export default function ChangeRoleDialog({
             {initials(member.name)}
           </div>
           <div>
-            <h2 id="change-role-title" className="text-[16px] font-bold">{member.name}</h2>
+            <h2 id="change-role-title" className="text-[16px] font-bold">
+              {member.id === meId
+                ? "Change your role"
+                : `Change ${member.name}'s role`}
+            </h2>
             <p className="text-[11.5px] font-semibold t-secondary">
-              {member.id === meId ? "You" : "Member"} · change family role
+              {familyName} · joined {joined} {joinedYear}
             </p>
           </div>
         </div>
@@ -89,34 +105,63 @@ export default function ChangeRoleDialog({
                     background: selected ? "rgba(26,26,24,0.04)" : "var(--card)",
                   }}
                 >
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-3">
                     <span className="text-[14px] font-bold">
-                      {o.title} {member.role === o.value && <span className="t-tertiary text-[12px]">(current)</span>}
+                      {o.title}{" "}
+                      {member.role === o.value && (
+                        <span className="t-tertiary text-[12px]">(current)</span>
+                      )}
                     </span>
                     <span
-                      className="w-4.5 h-4.5 rounded-full border flex items-center justify-center"
+                      className="rounded-full border flex items-center justify-center shrink-0"
                       style={{
                         width: 18,
                         height: 18,
                         borderColor: selected ? "var(--text)" : "var(--border)",
                       }}
                     >
-                      {selected && <span className="w-2 h-2 rounded-full" style={{ background: "var(--text)" }} />}
+                      {selected && (
+                        <span
+                          className="w-2 h-2 rounded-full"
+                          style={{ background: "var(--text)" }}
+                        />
+                      )}
                     </span>
                   </div>
-                  <p className="text-[12px] font-semibold t-secondary mt-0.5">{o.sub}</p>
+                  <p className="text-[12px] font-semibold t-secondary mt-0.5 leading-relaxed">
+                    {o.sub}
+                  </p>
                 </button>
               );
             })}
           </div>
 
+          {blocked && (
+            <div className="perm-note mt-3" style={{ background: "rgba(176,86,47,0.08)" }}>
+              <IconAlertCircle size={16} stroke={1.8} className="t-red shrink-0" />
+              <p>
+                A family needs at least one admin. Promote someone else before stepping
+                down.
+              </p>
+            </div>
+          )}
+
           {error && <p className="text-[12.5px] font-semibold t-red mb-3 mt-2">{error}</p>}
           <div className="flex gap-2.5 mt-4">
-            <button type="button" className="btn btn-secondary flex-1" onClick={onClose} disabled={busy}>
+            <button
+              type="button"
+              className="btn btn-secondary flex-1"
+              onClick={onClose}
+              disabled={busy}
+            >
               Cancel
             </button>
-            <button type="submit" className="btn btn-primary flex-1" disabled={busy}>
-              {busy ? "Updating…" : role === member.role ? "Update role" : role === "admin" ? "Make admin" : "Make member"}
+            <button
+              type="submit"
+              className="btn btn-primary flex-1"
+              disabled={busy || blocked || role === member.role}
+            >
+              {busy ? "Saving…" : "Save role"}
             </button>
           </div>
         </form>

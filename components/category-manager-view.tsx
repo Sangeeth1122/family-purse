@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   IconArrowDown,
+  IconArrowLeft,
+  IconArrowsSort,
   IconGripVertical,
   IconPencil,
   IconPlus,
@@ -15,19 +17,29 @@ import { createClient } from "@/lib/supabase/client";
 import { formatINR } from "@/lib/format";
 import type { Category } from "@/lib/types";
 import EditCategorySheet from "@/components/edit-category-sheet";
+import DeleteCategoryDialog from "@/components/delete-category-dialog";
 
 export default function CategoryManagerView({
   categories,
   myBudget,
   tagged,
+  taggedAmount,
+  monthlyBudgetId,
+  allocationIds,
   familyId,
-  meId,
 }: {
   categories: Category[];
+  /** Category id → its allocation in the family's current monthly budget. */
   myBudget: Record<string, number>;
+  /** Category id → number of P&L transactions tagged to it. */
   tagged: Record<string, number>;
+  /** Category id → amount of those transactions, this month. */
+  taggedAmount: Record<string, number>;
+  /** The monthly budget allocations are carved out of, when one exists. */
+  monthlyBudgetId: string | null;
+  /** Category id → its allocation row id in that budget. */
+  allocationIds: Record<string, string>;
   familyId: string;
-  meId: string;
 }) {
   const router = useRouter();
   const [order, setOrder] = useState<string[]>(() => categories.filter((c) => c.active).map((c) => c.id));
@@ -39,6 +51,7 @@ export default function CategoryManagerView({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState<Category | null>(null);
+  const [deleting, setDeleting] = useState<Category | null>(null);
   const [creating, setCreating] = useState(false);
   const [toggling, setToggling] = useState<string | null>(null);
 
@@ -103,8 +116,8 @@ export default function CategoryManagerView({
   return (
     <div className="min-h-screen pb-24">
       <div className="flex items-center gap-3 px-5 pt-5 pb-1">
-        <Link href="/app/family" className="icon-btn" aria-label="Back">
-          <span aria-hidden="true" className="text-[16px] leading-none">‹</span>
+        <Link href="/app/profile" className="icon-btn" aria-label="Back">
+          <IconArrowLeft size={18} stroke={1.8} />
         </Link>
         <h1 className="text-[17px] font-bold">Categories</h1>
         <button
@@ -117,10 +130,12 @@ export default function CategoryManagerView({
         </button>
       </div>
 
-      <p className="mx-5 mt-3 text-[12px] font-semibold t-secondary leading-relaxed">
-        Drag to reorder the family categories. This order shows up everywhere —
-        in every member&apos;s expense picker and in reports.
-        {busy && <span className="t-tertiary"> Reordering…</span>}
+      <p className="mx-5 mt-3 flex items-start gap-1.5 text-[12px] font-semibold t-secondary leading-relaxed">
+        <IconArrowsSort size={15} className="shrink-0 mt-[1px]" />
+        <span>
+          Drag to reorder — this order sets how categories appear everywhere
+          {busy && <span className="t-tertiary"> · Reordering…</span>}
+        </span>
       </p>
       {error && <p className="mx-5 mt-2 text-[12.5px] font-semibold t-red">{error}</p>}
 
@@ -129,7 +144,6 @@ export default function CategoryManagerView({
           const c = byId.get(id);
           if (!c) return null;
           const budget = myBudget[c.id] ?? 0;
-          const count = tagged[c.id] ?? 0;
           return (
             <div
               key={c.id}
@@ -158,7 +172,6 @@ export default function CategoryManagerView({
                 <div className="text-[14px] font-bold truncate">{c.name}</div>
                 <div className="text-[11.5px] font-semibold t-tertiary">
                   {budget > 0 ? `${formatINR(budget)} / month` : "No budget set"}
-                  {count > 0 && ` · ${count} txn${count === 1 ? "" : "s"}`}
                 </div>
               </div>
               <button
@@ -171,12 +184,11 @@ export default function CategoryManagerView({
               </button>
               <button
                 type="button"
-                className="p-1.5 t-secondary"
-                aria-label={`Deactivate ${c.name}`}
-                onClick={() => toggleActive(c)}
-                disabled={toggling === c.id}
+                className="p-1.5 t-red"
+                aria-label={`Delete ${c.name}`}
+                onClick={() => setDeleting(c)}
               >
-                {toggling === c.id ? <IconX size={16} /> : <IconTrash size={16} />}
+                <IconTrash size={16} />
               </button>
             </div>
           );
@@ -193,7 +205,6 @@ export default function CategoryManagerView({
           </div>
           {inactiveCategories.map((c) => {
             const budget = myBudget[c.id] ?? 0;
-            const count = tagged[c.id] ?? 0;
             return (
               <div
                 key={c.id}
@@ -205,7 +216,6 @@ export default function CategoryManagerView({
                   <div className="text-[14px] font-bold truncate">{c.name}</div>
                   <div className="text-[11.5px] font-semibold t-tertiary">
                     {budget > 0 ? `${formatINR(budget)} / month` : "No budget set"}
-                    {count > 0 && ` · ${count} txn${count === 1 ? "" : "s"}`}
                   </div>
                 </div>
                 <button
@@ -229,28 +239,41 @@ export default function CategoryManagerView({
         style={{ borderStyle: "dashed" }}
         onClick={() => setCreating(true)}
       >
-        <IconPlus size={17} /> Add a new category
+        <IconPlus size={17} /> Add category
       </button>
 
       <p className="mx-5 mt-5 text-[11.5px] font-semibold t-tertiary leading-relaxed">
-        System categories such as &ldquo;Interest Paid&rdquo;, &ldquo;Interest
-        Received&rdquo;, and &ldquo;Balance Write-off&rdquo; power the loan engine
-        and stay fixed — they can&apos;t be renamed, recoloured, or deleted.
+        Deleting a category that still has transactions asks you to reassign them first.
+        System categories such as &ldquo;Interest Paid&rdquo; and &ldquo;Balance
+        Write-off&rdquo; power the loan engine and stay fixed.
       </p>
 
       {creating && (
         <EditCategorySheet
           familyId={familyId}
-          meId={meId}
+          monthly={{ budgetId: monthlyBudgetId, allocationId: null, amount: null }}
           onClose={() => setCreating(false)}
         />
       )}
       {editing && (
         <EditCategorySheet
           familyId={familyId}
-          meId={meId}
           category={editing}
+          monthly={{
+            budgetId: monthlyBudgetId,
+            allocationId: allocationIds[editing.id] ?? null,
+            amount: myBudget[editing.id] ?? null,
+          }}
           onClose={() => setEditing(null)}
+        />
+      )}
+      {deleting && (
+        <DeleteCategoryDialog
+          category={deleting}
+          options={categories.filter((c) => c.id !== deleting.id)}
+          tagged={tagged[deleting.id] ?? 0}
+          taggedAmount={taggedAmount[deleting.id] ?? 0}
+          onClose={() => setDeleting(null)}
         />
       )}
     </div>

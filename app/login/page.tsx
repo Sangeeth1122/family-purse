@@ -75,7 +75,7 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-[520px] flex flex-col px-1 pt-0 pb-8">
+    <div className="min-h-[520px] flex flex-col px-5 pt-8 pb-8">
       <div className="flex justify-center mb-5">
         <img
           src="/logo-mark.png"

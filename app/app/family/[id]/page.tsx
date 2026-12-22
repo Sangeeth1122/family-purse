@@ -18,13 +18,15 @@ export default async function MemberDetailPage({
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
-  const [{ data: me }, targetRes, familyRes, txnsRes, loansRes] = await Promise.all([
-    supabase.from("users").select("*").eq("id", user.id).maybeSingle(),
-    supabase.from("users").select("*").eq("id", id).maybeSingle(),
-    supabase.from("families").select("*").maybeSingle(),
-    supabase.from("transactions").select("*"),
-    supabase.from("loans").select("*"),
-  ]);
+  const [{ data: me }, targetRes, familyRes, txnsRes, loansRes, adminsRes] =
+    await Promise.all([
+      supabase.from("users").select("*").eq("id", user.id).maybeSingle(),
+      supabase.from("users").select("*").eq("id", id).maybeSingle(),
+      supabase.from("families").select("*").maybeSingle(),
+      supabase.from("transactions").select("*"),
+      supabase.from("loans").select("*"),
+      supabase.from("users").select("id").eq("role", "admin"),
+    ]);
 
   const meRow = (me ?? null) as UserRow | null;
   if (targetRes.error || familyRes.error || txnsRes.error || loansRes.error)
@@ -98,6 +100,7 @@ export default async function MemberDetailPage({
       byCategory={byCategory}
       openBalance={memberOpenBalance(loans, target.id)}
       isAdmin={meRow.role === "admin"}
+      adminCount={(adminsRes.data ?? []).length}
     />
   );
 }

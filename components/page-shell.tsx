@@ -23,7 +23,9 @@ export default function PageShell({ children }: { children: React.ReactNode }) {
   const manageRef = useRef<HTMLDivElement>(null);
 
   const active =
-    pathname.startsWith("/app/dashboard") || pathname.startsWith("/app/budgets")
+    pathname.startsWith("/app/dashboard") ||
+    pathname.startsWith("/app/categories") ||
+    pathname.startsWith("/app/transactions")
       ? "home"
       : pathname.startsWith("/app/reports")
         ? "reports"
@@ -32,7 +34,7 @@ export default function PageShell({ children }: { children: React.ReactNode }) {
             pathname.startsWith("/app/projects") ||
             pathname.startsWith("/app/budgets")
           ? "manage"
-          : pathname.startsWith("/app/profile")
+          : pathname.startsWith("/app/profile") || pathname.startsWith("/app/family")
             ? "profile"
             : "home";
 
@@ -43,8 +45,15 @@ export default function PageShell({ children }: { children: React.ReactNode }) {
         setManageOpen(false);
       }
     }
+    function handleKey(e: KeyboardEvent) {
+      if (e.key === "Escape") setManageOpen(false);
+    }
     document.addEventListener("mousedown", handleClick);
-    return () => document.removeEventListener("mousedown", handleClick);
+    document.addEventListener("keydown", handleKey);
+    return () => {
+      document.removeEventListener("mousedown", handleClick);
+      document.removeEventListener("keydown", handleKey);
+    };
   }, [manageOpen]);
 
   const nav = [
@@ -59,6 +68,16 @@ export default function PageShell({ children }: { children: React.ReactNode }) {
       {children}
 
       {adding && <AddTransactionSheet onClose={() => setAdding(false)} />}
+
+      {/* Mockup 35 dims the page behind the Manage menu. */}
+      {manageOpen && (
+        <div
+          className="fixed inset-0 z-30"
+          style={{ background: "rgba(0,0,0,0.18)" }}
+          onClick={() => setManageOpen(false)}
+          aria-hidden="true"
+        />
+      )}
 
       <nav className="bottom-nav">
         {nav.slice(0, 2).map((item) => {
@@ -92,7 +111,7 @@ export default function PageShell({ children }: { children: React.ReactNode }) {
 
           if (item.key === "manage") {
             return (
-              <div key="manage" ref={manageRef} className="relative">
+              <div key="manage" ref={manageRef} className="relative" style={{ zIndex: 60 }}>
                 <button
                   type="button"
                   className={`nav-item ${isActive ? "active" : ""}`}

@@ -2,14 +2,14 @@
 
 import { useRouter } from "next/navigation";
 import {
-  IconArrowLeftRight,
+  IconArrowsDiff,
   IconChartDonut4,
   IconChevronRight,
   IconGridDots,
   IconStack2,
   IconTargetArrow,
-  IconTrendingUp,
-  IconUsers,
+  IconChartLine,
+  IconUsersGroup,
 } from "@tabler/icons-react";
 
 type ReportEntry = {
@@ -36,7 +36,7 @@ const REPORTS: ReportEntry[] = [
     title: "What changed vs last period?",
     subtitle: "Category spending up or down",
     href: "/app/reports/vs-last-period",
-    Icon: IconArrowLeftRight,
+    Icon: IconArrowsDiff,
   },
   {
     title: "When do we actually spend?",
@@ -48,7 +48,7 @@ const REPORTS: ReportEntry[] = [
     title: "Is income staying ahead of expense?",
     subtitle: "Income and expense trend lines",
     href: "/app/reports/income-vs-expense",
-    Icon: IconTrendingUp,
+    Icon: IconChartLine,
   },
   {
     title: "Where did the savings come from?",
@@ -60,7 +60,7 @@ const REPORTS: ReportEntry[] = [
     title: "Who's contributing what?",
     subtitle: "Spend ranked per family member",
     href: "/app/reports/who-contributes",
-    Icon: IconUsers,
+    Icon: IconUsersGroup,
   },
 ];
 

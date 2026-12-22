@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { IconLock } from "@tabler/icons-react";
 import { createClient } from "@/lib/supabase/server";
-import type { Category, Transaction, UserRow, LegacyBudget } from "@/lib/types";
+import type { Category, Transaction, UserRow } from "@/lib/types";
 import CategoryManagerView from "@/components/category-manager-view";
 
 export default async function FamilyCategoriesPage() {
@@ -14,7 +14,11 @@ export default async function FamilyCategoriesPage() {
   const [{ data: me }, catsRes, budgetsRes, txnsRes] = await Promise.all([
     supabase.from("users").select("*").eq("id", user.id).maybeSingle(),
     supabase.from("categories").select("*").order("sort_order"),
-    supabase.from("budgets").select("*"),
+    supabase
+      .from("budgets")
+      .select("id, type, start_date, end_date, active, budget_category_allocations(id, category_id, amount)")
+      .eq("type", "monthly")
+      .eq("active", true),
     supabase.from("transactions").select("*").eq("kind", "pl"),
   ]);
 
@@ -40,28 +44,53 @@ export default async function FamilyCategoriesPage() {
 
   const categories = (catsRes.data ?? []) as Category[];
   const nonSystemCategories = categories.filter((c) => !c.system);
-  const budgets = (budgetsRes.data ?? []) as LegacyBudget[];
+  const budgets = (budgetsRes.data ?? []) as {
+    id: string;
+    start_date: string;
+    end_date: string;
+    budget_category_allocations: { id: string; category_id: string; amount: number }[];
+  }[];
   const txns = (txnsRes.data ?? []) as Transaction[];
 
-  const myBudget: Record<string, number> = {};
-  for (const b of budgets) {
-    if (b.scope_type === "personal" && b.scope_id === meRow.id && b.period === "monthly") {
-      myBudget[b.category_id] = b.amount;
-    }
+  // Budgets v2: the "₹x / month" line is the category's allocation inside the
+  // family's monthly budget for the current month.
+  const today = new Date().toISOString().slice(0, 10);
+  const currentMonthly =
+    budgets.find((b) => b.start_date <= today && b.end_date >= today) ??
+    [...budgets].sort((a, b) => b.start_date.localeCompare(a.start_date))[0] ??
+    null;
+  const monthlyAllocation: Record<string, number> = {};
+  for (const a of currentMonthly?.budget_category_allocations ?? []) {
+    monthlyAllocation[a.category_id] = a.amount;
   }
 
+  const monthlyAllocationIds: Record<string, string> = {};
+  for (const a of currentMonthly?.budget_category_allocations ?? []) {
+    monthlyAllocationIds[a.category_id] = a.id;
+  }
+
+  // Counts and amounts shown by the delete-and-reassign dialog (mockup
+  // shared-confirm-delete-category), scoped to the current month.
+  const monthStart = `${today.slice(0, 7)}-01`;
   const tagged: Record<string, number> = {};
+  const taggedAmount: Record<string, number> = {};
   for (const t of txns) {
-    if (t.category_id) tagged[t.category_id] = (tagged[t.category_id] ?? 0) + 1;
+    if (!t.category_id) continue;
+    tagged[t.category_id] = (tagged[t.category_id] ?? 0) + 1;
+    if (t.date >= monthStart) {
+      taggedAmount[t.category_id] = (taggedAmount[t.category_id] ?? 0) + t.amount;
+    }
   }
 
   return (
     <CategoryManagerView
       categories={nonSystemCategories}
-      myBudget={myBudget}
+      myBudget={monthlyAllocation}
       tagged={tagged}
+      taggedAmount={taggedAmount}
+      monthlyBudgetId={currentMonthly?.id ?? null}
+      allocationIds={monthlyAllocationIds}
       familyId={meRow.family_id}
-      meId={meRow.id}
     />
   );
 }

@@ -6,6 +6,7 @@ import { useGoBack } from "@/components/use-go-back";
 import {
   IconArrowDownLeft,
   IconArrowDownRight,
+  IconArrowLeft,
   IconArrowUpRight,
   IconBell,
   IconDots,
@@ -18,7 +19,7 @@ import {
   IconTrash,
 } from "@tabler/icons-react";
 import type { Loan } from "@/lib/types";
-import { formatDayMonth, formatINRExact } from "@/lib/format";
+import { formatDayMonth, formatINR, formatINRExact } from "@/lib/format";
 import { round2 } from "@/lib/balances";
 import AddTransactionSheet from "@/components/add-transaction-sheet";
 import AddLoanSheet from "@/components/add-loan-sheet";
@@ -177,15 +178,14 @@ export default function LoanDetailView({
     <div className="min-h-screen pb-24">
       {/* ---------- Top bar ---------- */}
       <div className="flex items-center justify-between px-5 pt-5 pb-2">
-        <button
-          type="button"
-          className="icon-btn"
-          aria-label="Back"
-          onClick={goBack}
-        >
-          <span className="text-[16px] leading-none">‹</span>
-        </button>
-        <h1 className="text-[17px] font-bold">Loans</h1>
+        <div className="flex items-center gap-3 min-w-0">
+          <button type="button" className="icon-btn shrink-0" aria-label="Back" onClick={goBack}>
+            <IconArrowLeft size={18} stroke={1.8} />
+          </button>
+          <h1 className="text-[19px] font-bold truncate" style={{ letterSpacing: "-0.01em" }}>
+            {partyName}
+          </h1>
+        </div>
         <div className="relative">
           {isAdmin && (
             <button
@@ -245,14 +245,13 @@ export default function LoanDetailView({
             <span
               className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide"
               style={{
-                background: isGiven ? "rgba(36,168,65,0.12)" : "rgba(176,86,47,0.12)",
+                background: isGiven ? "rgba(74,122,94,0.12)" : "rgba(176,86,47,0.12)",
                 color: isGiven ? "var(--green)" : "var(--red)",
               }}
             >
               {isGiven ? <IconArrowUpRight size={12} /> : <IconArrowDownLeft size={12} />}
               {isGiven ? "Given" : "Taken"}
             </span>
-            <div className="text-[22px] font-bold mt-2 tracking-tight">{partyName}</div>
           </div>
           <div style={{ color: accent }}>
             {isGiven ? <IconArrowUpRight size={26} /> : <IconArrowDownLeft size={26} />}
@@ -263,7 +262,7 @@ export default function LoanDetailView({
           <div className="text-[11.5px] font-bold uppercase tracking-wide t-secondary">{heroLabel}</div>
           <div className="text-[30px] font-bold num mt-1" style={{ color: accent }}>
             {heroSign}
-            {formatINRExact(heroAmount)}
+            {formatINR(heroAmount)}
           </div>
           <div className="text-[12px] font-semibold t-tertiary mt-1">{heroSub}</div>
         </div>
@@ -459,13 +458,13 @@ export default function LoanDetailView({
             </label>
             <textarea
               className="input w-full min-h-[70px] resize-none"
-              placeholder="Why is this balance being written off?"
+              placeholder="Why is this being written off? e.g. Bank waived late fee, family agreed to forgive, entry correction…"
               value={writeoffRemark}
               onChange={(e) => setWriteoffRemark(e.target.value)}
               required
             />
             <p className="text-[11px] font-semibold t-tertiary mt-1.5 mb-4">
-              Required — this becomes the permanent record of the write-off.
+              Required — this becomes the permanent record of why the balance was zeroed.
             </p>
             {writeoffError && (
               <p className="text-[12.5px] font-semibold t-red mb-3">{writeoffError}</p>
@@ -485,7 +484,7 @@ export default function LoanDetailView({
                 disabled={writeoffBusy || writeoffRemark.trim().length === 0}
                 onClick={onWriteOff}
               >
-                {writeoffBusy ? "Writing off…" : "Write off"}
+                {writeoffBusy ? "Writing off…" : "Confirm write-off"}
               </button>
             </div>
           </div>

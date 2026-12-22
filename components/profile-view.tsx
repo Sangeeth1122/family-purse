@@ -32,6 +32,7 @@ export default function ProfileView({
 }) {
   const router = useRouter();
   const [editingName, setEditingName] = useState(false);
+  const [editingFamily, setEditingFamily] = useState(false);
   const [inviting, setInviting] = useState(false);
 
   const isAdmin = me.role === "admin";
@@ -45,7 +46,13 @@ export default function ProfileView({
 
   return (
     <div className="min-h-screen pb-24">
-      <div className="flex flex-col items-center pt-10 pb-6">
+      <div className="px-5 pt-5 pb-1">
+        <h1 className="text-[20px] font-bold" style={{ letterSpacing: "-0.01em" }}>
+          Profile
+        </h1>
+      </div>
+
+      <div className="flex flex-col items-center pt-6 pb-6">
         <div className="relative">
           <div className="avatar" style={{ width: 76, height: 76, fontSize: 26 }}>
             {initials(me.name)}
@@ -60,7 +67,7 @@ export default function ProfileView({
             <IconPencil size={12} />
           </button>
         </div>
-        <h1 className="text-[17px] font-bold mt-3">{me.name}</h1>
+        <div className="text-[17px] font-bold mt-3">{me.name}</div>
         <p className="text-[12px] font-semibold t-tertiary mt-0.5">
           {me.role === "admin" ? "Admin" : "Member"}
           {family ? ` · ${family.name}` : ""}
@@ -69,14 +76,20 @@ export default function ProfileView({
 
       <div className="card mx-5 overflow-hidden">
         <Row leftIcon={<IconUser size={16} />} k="Name" v={me.name} onTap={() => setEditingName(true)} rightIcon={<IconPencil size={14} />} />
-        <Row leftIcon={<IconMail size={16} />} k="Email" v={defaultEmail} rightIcon={<IconPencil size={14} />} />
+        <Row leftIcon={<IconMail size={16} />} k="Email" v={defaultEmail} />
       </div>
 
       {family && (
         <>
-          <div className="section-label">Family Details</div>
+          <div className="section-label">Family</div>
           <div className="card mx-5 overflow-hidden">
-            <Row leftIcon={<IconHome size={16} />} k="Family" v={family.name} />
+            <Row
+              leftIcon={<IconHome size={16} />}
+              k="Family"
+              v={family.name}
+              onTap={isAdmin ? () => setEditingFamily(true) : undefined}
+              rightIcon={isAdmin ? <IconPencil size={14} /> : undefined}
+            />
             <Row
               leftIcon={<IconCalendar size={16} />}
               k="Member since"
@@ -146,7 +159,19 @@ export default function ProfileView({
       </div>
 
       {editingName && (
-        <EditNameSheet current={me.name} onClose={() => setEditingName(false)} />
+        <EditNameSheet
+          current={me.name}
+          familyName={family?.name ?? null}
+          onClose={() => setEditingName(false)}
+        />
+      )}
+      {editingFamily && family && (
+        <EditNameSheet
+          current={family.name}
+          target="family"
+          familyId={family.id}
+          onClose={() => setEditingFamily(false)}
+        />
       )}
       {inviting && family && (
         <InviteMembersSheet

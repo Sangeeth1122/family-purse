@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { IconUserPlus } from "@tabler/icons-react";
-import { formatINR, formatFullDate, initials } from "@/lib/format";
+import { formatDayMonth, formatINR, initials } from "@/lib/format";
 import type { Family, UserRow } from "@/lib/types";
 import type { FamilySpend } from "@/lib/family";
 import InviteMembersSheet from "@/components/invite-members-sheet";
@@ -26,7 +26,6 @@ export default function FamilyDashboardView({
   const [inviting, setInviting] = useState(false);
 
   const memberCount = members.length;
-  const ownerId = family.owner_id;
 
   return (
     <div className="min-h-screen pb-24">
@@ -59,11 +58,18 @@ export default function FamilyDashboardView({
             <div className="text-[11px] font-bold t-tertiary uppercase" style={{ letterSpacing: "0.04em", marginBottom: 4 }}>Projects</div>
             <div className="text-[15px] font-bold num">{formatINR(spend.projects)}</div>
           </div>
-          <div className="flex-1">
-            <div className="text-[11px] font-bold t-tertiary uppercase" style={{ letterSpacing: "0.04em", marginBottom: 4 }}>Loans paid</div>
-            <div className="text-[15px] font-bold num">{formatINR(spend.loansPaid)}</div>
+        </div>
+      </div>
+
+      {/* Settlements are never folded into spending (Plan §5 #22). */}
+      <div className="card mx-5 mt-2.5 px-4 py-3.5 flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <div className="text-[13px] font-semibold">Money moved this month</div>
+          <div className="text-[11px] font-semibold t-tertiary mt-0.5">
+            Card payments, loan repayments, transfers
           </div>
         </div>
+        <div className="text-[15px] font-bold num shrink-0">{formatINR(spend.moneyMoved)}</div>
       </div>
 
       {/* Members */}
@@ -75,8 +81,8 @@ export default function FamilyDashboardView({
       <div className="px-5 flex flex-col gap-2.5">
         {members.map((m) => {
           const spent = memberSpend[m.id] ?? 0;
-          const isOwner = m.id === ownerId;
-          const roleTag = isOwner ? "Owner" : m.role === "admin" ? "Admin" : "Member";
+          // Family roles are admin / member only — "owner" is a project role.
+          const roleTag = m.role === "admin" ? "Admin" : "Member";
           const you = m.id === me.id ? "You · " : "";
           return (
             <Link
@@ -93,7 +99,7 @@ export default function FamilyDashboardView({
                   <span className="role-tag">{roleTag}</span>
                 </div>
                 <div className="member-sub">
-                  {you}Joined {formatFullDate(m.created_at)}
+                  {you}Joined {formatDayMonth(m.created_at)}
                 </div>
               </div>
               <div className="text-right">

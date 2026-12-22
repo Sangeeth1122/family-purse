@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useGoBack } from "@/components/use-go-back";
 import {
   IconArchive,
+  IconArrowLeft,
   IconDots,
   IconLock,
   IconPencil,
@@ -14,7 +15,7 @@ import {
   IconWallet,
 } from "@tabler/icons-react";
 import { createClient } from "@/lib/supabase/client";
-import { formatINRExact, initials } from "@/lib/format";
+import { formatDayMonth, formatINR, initials } from "@/lib/format";
 import { categoryIcon } from "@/lib/category-icons";
 import type { Project, ProjectInvitation, ProjectMember, ProjectRole } from "@/lib/types";
 import AddTransactionSheet from "@/components/add-transaction-sheet";
@@ -34,28 +35,13 @@ export type ProjectTxnRow = {
   amount: number;
 };
 
-export type ProjectCatBudget = {
-  key: string;
-  categoryName: string;
-  categoryColor: string | null;
-  period: string;
-  amount: number;
-  spent: number;
-};
-
 export type ProjectPerson = {
   user_id: string;
   name: string;
   role: ProjectRole;
 };
 
-function dateLabel(date: string): string {
-  return new Date(date).toLocaleDateString("en-IN", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
-}
+
 
 export default function ProjectDetailView({
   project,
@@ -63,7 +49,6 @@ export default function ProjectDetailView({
   myRole,
   isAdmin,
   people,
-  catBudgets,
   txnRows,
   invitations,
   familyMembers,
@@ -73,7 +58,6 @@ export default function ProjectDetailView({
   myRole: ProjectRole | null;
   isAdmin: boolean;
   people: ProjectPerson[];
-  catBudgets: ProjectCatBudget[];
   txnRows: ProjectTxnRow[];
   invitations: ProjectInvitation[];
   familyMembers: { id: string; name: string }[];
@@ -93,6 +77,15 @@ export default function ProjectDetailView({
   const budget = project.budget;
   const pct = budget != null && budget > 0 ? Math.round((spent / budget) * 100) : null;
   const over = budget != null && spent > budget;
+
+  // Mockup 16 reads the people row as "You & Revathi" rather than a bare list.
+  const peopleLabel = (() => {
+    const names = people.map((p) => (p.user_id === meId ? "You" : p.name));
+    if (names.length === 0) return "Just you";
+    if (names.length === 1) return names[0];
+    if (names.length === 2) return `${names[0]} & ${names[1]}`;
+    return `${names.slice(0, -1).join(", ")} & ${names[names.length - 1]}`;
+  })();
 
   const canManageMembers = (myRole === "owner" || isAdmin) && project.status === "active";
   const canAddTxn = myRole !== null && myRole !== "viewer" && project.status === "active";
@@ -147,7 +140,7 @@ export default function ProjectDetailView({
             aria-label="Back"
             onClick={goBack}
           >
-            <span className="text-[17px] leading-none">‹</span>
+            <IconArrowLeft size={18} stroke={1.8} />
           </button>
           <h1 className="text-[17px] font-bold truncate">{project.name}</h1>
         </div>
@@ -213,10 +206,10 @@ export default function ProjectDetailView({
               Spent so far
             </div>
             <div>
-              <span className="text-[24px] font-bold num">{formatINRExact(spent)}</span>
+              <span className="text-[24px] font-bold num">{formatINR(spent)}</span>
               {budget != null && budget > 0 && (
                 <span className="text-[13px] font-semibold t-tertiary ml-1">
-                  of {formatINRExact(budget)}
+                  of {formatINR(budget)}
                 </span>
               )}
             </div>
@@ -239,15 +232,15 @@ export default function ProjectDetailView({
             </div>
             <div className="flex justify-between items-center text-[12px] font-semibold t-tertiary">
               <span className={over ? "t-red" : ""}>
-                {pct}% of budget used{over ? ` · ${formatINRExact(spent - budget)} over` : ""}
+                {pct}% of budget used{over ? ` · ${formatINR(spent - budget)} over` : ""}
               </span>
-              <span>Started {dateLabel(project.created_at)}</span>
+              <span>Started {formatDayMonth(project.created_at)}</span>
             </div>
           </>
         ) : (
           <div className="flex justify-between items-center text-[12px] font-semibold t-tertiary">
             <span>no overall budget set</span>
-            <span>Started {dateLabel(project.created_at)}</span>
+            <span>Started {formatDayMonth(project.created_at)}</span>
           </div>
         )}
       </div>
@@ -278,7 +271,7 @@ export default function ProjectDetailView({
             )}
           </div>
           <span className="text-[13px] font-semibold t-secondary truncate">
-            {people.map((p) => p.name).join(", ")}
+            {peopleLabel}
           </span>
         </div>
         {canManageMembers && (
@@ -309,67 +302,6 @@ export default function ProjectDetailView({
         />
       )}
 
-      {/* ---------- Category budgets ---------- */}
-      {catBudgets.length > 0 && (
-        <>
-          <div className="section-label">Category budgets</div>
-          <div className="mx-5 rounded-lg overflow-hidden" style={{ border: "1px solid var(--border)" }}>
-            {catBudgets.map((b, i) => {
-              const fill = b.amount > 0 ? Math.min(100, Math.round((b.spent / b.amount) * 100)) : 0;
-              const bust = b.amount > 0 && b.spent > b.amount;
-              return (
-                <div
-                  key={b.key}
-                  className={`px-4 py-3.5 ${i > 0 ? "border-t" : ""}`}
-                  style={{ borderColor: "var(--border)" }}
-                >
-                  <div className="flex items-center gap-2.5">
-                    <span className="dot" style={{ background: b.categoryColor ?? "var(--border)" }} />
-                    <span className="flex-1 text-[13px] font-bold truncate">{b.categoryName}</span>
-                    <span className="text-[10.5px] font-semibold t-tertiary">{b.period}</span>
-                  </div>
-                  <div className="flex items-baseline gap-2 mt-1.5">
-                    <span className={`text-[13.5px] font-bold num ${bust ? "t-red" : ""}`}>
-                      {formatINRExact(b.spent)}
-                    </span>
-                    <span className="text-[11px] font-semibold t-tertiary">
-                      of {formatINRExact(b.amount)}
-                    </span>
-                  </div>
-                  <div className="h-[5px] rounded-full overflow-hidden mt-1.5" style={{ background: "rgba(0,0,0,0.06)" }}>
-                    <div
-                      className="h-full rounded-full"
-                      style={{
-                        width: `${fill}%`,
-                        background: bust ? "var(--red)" : "var(--text)",
-                      }}
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </>
-      )}
-
-      {/* ---------- Add transaction ---------- */}
-      {canAddTxn && (
-        <button
-          type="button"
-          className="flex items-center gap-3 mx-5 mt-5 px-4 py-3.5 w-[calc(100%-40px)] border-2 border-dashed rounded-lg"
-          style={{ borderColor: "var(--border)", color: "var(--text-secondary)" }}
-          onClick={() => setAddingTxn(true)}
-        >
-          <span
-            className="w-9 h-9 rounded-full flex items-center justify-center"
-            style={{ background: "rgba(0,0,0,0.05)" }}
-          >
-            <IconPlus size={18} />
-          </span>
-          <span className="text-[13.5px] font-bold">Add transaction to this project</span>
-        </button>
-      )}
-
       {/* ---------- Transactions ---------- */}
       <div className="section-label">Transactions · {txnRows.length}</div>
 
@@ -392,19 +324,35 @@ export default function ProjectDetailView({
                   </div>
                   <div className="min-w-0">
                     <div className="txn-title truncate">{r.note ?? r.categoryName}</div>
-                    <div className="txn-sub">
-                      {r.via} · {r.categoryName} · {dateLabel(r.date)}
-                    </div>
+                    <div className="txn-sub">{r.via}</div>
                   </div>
                 </div>
                 <span className="txn-amt flex-shrink-0" style={!r.isExpense ? { color: "var(--green)" } : undefined}>
                   {r.isExpense ? "−" : "+"}
-                  {formatINRExact(r.amount)}
+                  {formatINR(r.amount)}
                 </span>
               </div>
             );
           })}
         </div>
+      )}
+
+      {/* ---------- Add transaction ---------- */}
+      {canAddTxn && (
+        <button
+          type="button"
+          className="flex items-center gap-3 mx-5 mt-5 px-4 py-3.5 w-[calc(100%-40px)] border-2 border-dashed rounded-lg"
+          style={{ borderColor: "var(--border)", color: "var(--text-secondary)" }}
+          onClick={() => setAddingTxn(true)}
+        >
+          <span
+            className="w-9 h-9 rounded-full flex items-center justify-center"
+            style={{ background: "rgba(0,0,0,0.05)" }}
+          >
+            <IconPlus size={18} />
+          </span>
+          <span className="text-[13.5px] font-bold">Add transaction to this project</span>
+        </button>
       )}
 
       {project.status === "archived" && (

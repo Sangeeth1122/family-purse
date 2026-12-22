@@ -12,7 +12,7 @@ import {
   IconX,
 } from "@tabler/icons-react";
 import { createClient } from "@/lib/supabase/client";
-import { formatFullDate, formatINR } from "@/lib/format";
+import { formatDayMonth, formatINR } from "@/lib/format";
 import { useEsc } from "@/components/use-esc";
 import type { Reminder } from "@/lib/types";
 
@@ -126,7 +126,7 @@ export default function RemindersBell({
                 No reminders right now.
               </p>
             ) : (
-              <div className="px-5">
+              <div>
                 {groups.overdue.length > 0 && (
                   <>
                     <div className="flex items-center gap-1.5 px-1 pt-1 pb-2.5">
@@ -143,7 +143,11 @@ export default function RemindersBell({
                         <ReminderRow
                           key={r.id}
                           r={r}
-                          overdueMeta={`Was due ${-daysFrom(r.due_date)} day${-daysFrom(r.due_date) === 1 ? "" : "s"} ago`}
+                          overdueMeta={
+                            -daysFrom(r.due_date) === 1
+                              ? "Was due yesterday"
+                              : `Was due ${-daysFrom(r.due_date)} days ago`
+                          }
                           today={today}
                           canDismiss={isAdmin}
                           onDismiss={() => dismiss(r.id)}
@@ -175,7 +179,9 @@ export default function RemindersBell({
                         const meta =
                           inDays === 0
                             ? "Due today"
-                            : `Due in ${inDays} days · ${formatFullDate(r.due_date)}`;
+                            : inDays === 1
+                              ? `Due tomorrow · ${formatDayMonth(r.due_date)}`
+                              : `Due in ${inDays} days · ${formatDayMonth(r.due_date)}`;
                         return (
                           <ReminderRow
                             key={r.id}

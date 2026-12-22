@@ -5,6 +5,7 @@
   --card: #fdfcfa;
   --border: rgba(0, 0, 0, 0.07);
   --shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+  --shadow-modal: 0 8px 24px rgba(0, 0, 0, 0.12);
   --text: #1a1a18;
   --text-secondary: #8a867c;
   --text-tertiary: #a8a398;
@@ -13,6 +14,7 @@
   --blue: #3e7ca6;
   --radius-card: 12px;
   --radius-btn: 8px;
+  --radius-sheet: 20px;
   --radius-lg: 28px;
   --frame-bg: #e9e4d8;
 }
@@ -56,7 +58,7 @@ body {
   background: var(--bg);
   border-radius: var(--radius-lg);
   border: 1px solid rgba(0, 0, 0, 0.08);
-  padding: 20px 40px calc(84px + env(safe-area-inset-bottom));
+  padding: 0 0 calc(84px + env(safe-area-inset-bottom));
   box-sizing: border-box;
 }
 
@@ -221,6 +223,7 @@ body {
   padding: 22px 20px 8px;
   font-size: 12px; font-weight: 700; color: var(--text-secondary);
   text-transform: uppercase; letter-spacing: 0.05em;
+  display: flex; align-items: center; justify-content: space-between;
 }
 .section-label .action { font-size: 12px; font-weight: 700; color: var(--text); text-transform: none; letter-spacing: 0; }
 
@@ -286,7 +289,7 @@ body {
 .sheet-close-float:active { transform: scale(0.94); }
 .sheet {
   width: 100%; max-width: 430px; background: var(--bg);
-  border-radius: 20px 20px 0 0; padding: 10px 20px calc(24px + env(safe-area-inset-bottom));
+  border-radius: var(--radius-sheet) var(--radius-sheet) 0 0; padding: 10px 20px calc(24px + env(safe-area-inset-bottom));
   max-height: 92vh; overflow-y: auto;
 }
 .handle { width: 36px; height: 4px; border-radius: 3px; background: rgba(0, 0, 0, 0.15); margin: 6px auto 14px; }
@@ -357,3 +360,174 @@ body {
   outline: 2px solid var(--blue);
   outline-offset: 2px;
 }
+/* ---- Toggle switch (mockup 11: "Set a monthly budget") ---- */
+.toggle {
+  width: 44px; height: 26px; border-radius: 14px;
+  background: rgba(0, 0, 0, 0.12);
+  position: relative; cursor: pointer; flex-shrink: 0;
+  border: none; padding: 0;
+}
+.toggle.on { background: var(--text); }
+.toggle .knob {
+  width: 20px; height: 20px; border-radius: 50%; background: #fff;
+  position: absolute; top: 3px; left: 3px; transition: left 0.15s;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+.toggle.on .knob { left: 21px; }
+
+/* ---- Colour swatch (mockup 11) ---- */
+.swatch {
+  width: 34px; height: 34px; border-radius: 50%; position: relative; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; border: none; padding: 0;
+  color: #fff;
+}
+.swatch.selected::after {
+  content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 2px solid var(--text);
+}
+
+/* ---- Budget type chips (mockup 31) ---- */
+.type-row { display: flex; gap: 10px; }
+.type-chip {
+  flex: 1; display: flex; align-items: center; justify-content: center; gap: 7px;
+  padding: 12px; border-radius: var(--radius-btn); border: 1px solid var(--border);
+  background: var(--card); font-size: 14px; font-weight: 600;
+  color: var(--text-secondary); cursor: pointer; font-family: inherit;
+}
+.type-chip.active { background: var(--text); color: var(--bg); border-color: var(--text); }
+.type-chip:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.date-row { display: flex; gap: 10px; }
+.date-row .field { flex: 1; margin-bottom: 0; }
+
+/* ---- Category allocations (mockup 31) ---- */
+.alloc-head {
+  display: flex; align-items: baseline; justify-content: space-between;
+  font-size: 12px; font-weight: 700; color: var(--text-secondary);
+  text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 10px;
+}
+.alloc-remaining {
+  font-size: 11.5px; font-weight: 700; color: var(--text);
+  text-transform: none; letter-spacing: 0; font-variant-numeric: tabular-nums;
+}
+.alloc-remaining.over { color: var(--red); }
+.alloc-list {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: var(--radius-card); box-shadow: var(--shadow);
+  overflow: hidden; margin-bottom: 8px;
+}
+.alloc-row {
+  display: flex; align-items: center; gap: 10px; padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+}
+.alloc-row:last-child { border-bottom: none; }
+.alloc-name { flex: 1; font-size: 14.5px; font-weight: 600; }
+.alloc-input {
+  width: 106px; padding: 9px 11px; border-radius: var(--radius-btn);
+  border: 1px solid var(--border); background: var(--bg); font-family: inherit;
+  font-size: 14px; font-weight: 700; color: var(--text); text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.alloc-input::placeholder { color: var(--text-tertiary); font-weight: 500; }
+
+/* ---- Budget list card (mockup 29) ---- */
+.budget-card {
+  background: var(--card); border: 1px solid var(--border);
+  box-shadow: var(--shadow); border-radius: var(--radius-card);
+  padding: 15px 16px; display: flex; flex-direction: column; gap: 10px;
+}
+.badge.inactive { color: var(--text-tertiary); background: rgba(0, 0, 0, 0.05); }
+
+/* ---- Member row (mockup 17 / 26) ---- */
+.role-tag {
+  font-size: 9.5px; font-weight: 700; padding: 2px 7px; border-radius: 20px;
+  background: rgba(0, 0, 0, 0.06); color: var(--text-secondary); white-space: nowrap;
+}
+.member-sub { font-size: 12px; color: var(--text-tertiary); font-weight: 500; margin-top: 2px; }
+
+/* ---- Counterparty picker (mockup 21) ---- */
+.avatar-row { display: flex; gap: 10px; overflow-x: auto; padding: 2px 0; }
+.avatar-chip { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 6px; width: 60px; }
+.avatar-chip .avatar {
+  background: var(--card); border: 2px solid var(--border);
+  font-size: 15px; font-weight: 700; color: var(--text-secondary);
+}
+.avatar-chip.selected .avatar { border-color: var(--text); background: var(--text); color: var(--bg); }
+.avatar-chip span { font-size: 11px; font-weight: 600; color: var(--text-secondary); text-align: center; }
+.avatar-chip.selected span { color: var(--text); }
+
+/* ---- "or" divider (mockup 21) ---- */
+.divider-text {
+  display: flex; align-items: center; gap: 10px; margin: 14px 0;
+  font-size: 11px; font-weight: 700; color: var(--text-tertiary);
+}
+.divider-text::before, .divider-text::after {
+  content: ""; flex: 1; height: 1px; background: var(--border);
+}
+
+/* ---- Invite landing (34) ---- */
+.invite-brand { display: flex; align-items: center; gap: 9px; margin-bottom: 34px; }
+.invite-brand .mark {
+  width: 30px; height: 30px; border-radius: 9px; background: var(--text); color: var(--bg);
+  display: flex; align-items: center; justify-content: center;
+}
+.invite-brand .name { font-size: 14.5px; font-weight: 700; letter-spacing: -0.01em; }
+.icon-circle {
+  width: 56px; height: 56px; border-radius: 16px; background: rgba(74, 122, 94, 0.1);
+  display: flex; align-items: center; justify-content: center; margin-bottom: 16px;
+  color: var(--green);
+}
+.icon-circle.warn { background: rgba(176, 86, 47, 0.1); color: var(--red); }
+.invite-headline { font-size: 19px; font-weight: 700; letter-spacing: -0.01em; margin-bottom: 7px; }
+.invite-subtext {
+  font-size: 13.5px; font-weight: 600; color: var(--text-secondary);
+  line-height: 1.5; margin-bottom: 22px;
+}
+.invite-subtext b { color: var(--text); }
+.detail-card {
+  background: var(--card); border: 1px solid var(--border); box-shadow: var(--shadow);
+  border-radius: var(--radius-card); padding: 16px 18px; margin-bottom: 22px;
+}
+.d-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 7px 0; }
+.d-k { font-size: 12.5px; font-weight: 600; color: var(--text-secondary); }
+.d-v { font-size: 13.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.role-pill {
+  font-size: 10.5px; font-weight: 700; padding: 3px 9px; border-radius: 999px;
+  text-transform: uppercase; letter-spacing: 0.04em;
+  color: var(--green); background: rgba(74, 122, 94, 0.11);
+}
+.avatars { display: flex; }
+.avatars span {
+  width: 24px; height: 24px; border-radius: 50%; background: rgba(0, 0, 0, 0.07);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10.5px; font-weight: 700; color: var(--text-secondary);
+  margin-left: -6px; border: 2px solid var(--card);
+}
+.avatars span:first-child { margin-left: 0; }
+.perm-note {
+  display: flex; gap: 9px; padding: 13px 14px; border-radius: var(--radius-btn);
+  background: rgba(0, 0, 0, 0.035);
+}
+.perm-note > svg { color: var(--text-secondary); flex-shrink: 0; margin-top: 1px; }
+.perm-note p { font-size: 11.5px; font-weight: 500; color: var(--text-secondary); line-height: 1.5; }
+.btn-stack { display: flex; flex-direction: column; gap: 10px; margin-top: 24px; }
+.btn-quiet { background: transparent; color: var(--text-secondary); border-color: var(--border); }
+
+/* ---- Invite sheet (24) ---- */
+.sheet-sub { font-size: 12.5px; font-weight: 500; color: var(--text-secondary); margin-bottom: 20px; }
+.role-row { display: flex; gap: 8px; }
+.role-chip {
+  flex: 1; padding: 10px; border-radius: var(--radius-btn); border: 1px solid var(--border);
+  background: var(--card); text-align: center; font-size: 12.5px; font-weight: 700;
+  color: var(--text-secondary); cursor: pointer; font-family: inherit;
+}
+.role-chip.active { background: var(--text); color: var(--bg); border-color: var(--text); }
+
+/* ---- Password rules (32) ---- */
+.rule-list { margin: 4px 0 18px; }
+.rule {
+  display: flex; align-items: center; gap: 8px; font-size: 11.5px; font-weight: 600;
+  color: var(--text-tertiary); padding: 3px 0;
+}
+.rule.met { color: var(--green); }
+.rule.unmet { color: var(--red); }
+.foot-note { font-size: 11.5px; font-weight: 500; color: var(--text-tertiary); line-height: 1.5; margin-top: 16px; }

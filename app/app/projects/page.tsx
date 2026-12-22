@@ -38,6 +38,7 @@ export default async function ProjectsPage() {
       status: p.status,
       budget: p.budget,
       target_date: p.target_date,
+      created_at: p.created_at,
       spent: prog.spent,
       pctUsed: prog.pctUsed,
       over: prog.over,

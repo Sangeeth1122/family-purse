@@ -140,7 +140,7 @@ export default function ReportFrame({
           onClick={openMoreFilters}
         >
           <IconAdjustmentsHorizontal size={16} stroke={2} />
-          Custom range
+          More filters
         </button>
         <button
           type="button"

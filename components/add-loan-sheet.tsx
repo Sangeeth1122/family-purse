@@ -193,7 +193,7 @@ function LoanSheetBody({
       </div>
 
       <div className="field">
-        <span className="field-label">Counterparty</span>
+        <span className="field-label">Who&apos;s this with</span>
         <div className="segmented">
           <button
             type="button"
@@ -257,7 +257,10 @@ function LoanSheetBody({
             onChange={(e) => setExternalName(e.target.value)}
             maxLength={80}
           />
-          <p className="field-hint">Enter the name of the person, bank, or institution outside the family.</p>
+          <p className="field-hint">
+            Pick a family member, or type a name for anyone outside the family — a person,
+            a bank or an institution.
+          </p>
         </div>
       )}
 

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { IconFilter } from "@tabler/icons-react";
-import { formatINR, initials } from "@/lib/format";
+import { formatDayMonth, formatINR, initials } from "@/lib/format";
 import { AddProjectButton } from "@/components/project-sheet";
 import type { ProjectRole } from "@/lib/types";
 
@@ -13,6 +13,7 @@ export type ProjectCardData = {
   status: "active" | "archived";
   budget: number | null;
   target_date: string | null;
+  created_at: string;
   spent: number;
   pctUsed: number | null;
   over: boolean;
@@ -28,11 +29,8 @@ const ROLE_LABEL: Record<ProjectRole, string> = {
 
 function chipOf(p: ProjectCardData) {
   return (
-    <span
-      className={`badge ${p.status === "active" ? "green" : "neutral"}`}
-      style={{ textTransform: "capitalize" }}
-    >
-      {p.status}
+    <span className={`badge ${p.status === "active" ? "green" : "neutral"}`}>
+      {p.status === "active" ? "Active" : "Completed"}
     </span>
   );
 }
@@ -46,8 +44,6 @@ export default function ProjectsView({
 }) {
   const [filter, setFilter] = useState<"all" | "active" | "archived">("all");
   const shown = projects.filter((p) => filter === "all" || p.status === filter);
-  const activeCount = projects.filter((p) => p.status === "active").length;
-  const archivedCount = projects.length - activeCount;
 
   return (
     <div className="min-h-screen pb-28">
@@ -65,9 +61,9 @@ export default function ProjectsView({
         <div className="px-5 pt-3 flex gap-2">
           {(
             [
-              ["all", `All ${projects.length}`] as const,
-              ["active", activeCount ? `Active ${activeCount}` : "Active"] as const,
-              ["archived", archivedCount ? `Completed ${archivedCount}` : "Completed"] as const,
+              ["all", "All"] as const,
+              ["active", "Active"] as const,
+              ["archived", "Completed"] as const,
             ]
           ).map(([key, label]) => (
             <button
@@ -113,8 +109,12 @@ export default function ProjectsView({
                   <div className="flex-1 min-w-0">
                     <h2 className="text-[15.5px] font-bold truncate">{p.name}</h2>
                     <p className="text-[12px] font-semibold t-tertiary mt-0.5">
+                      {p.status === "active"
+                        ? `Started ${formatDayMonth(p.created_at)}`
+                        : `Ran from ${formatDayMonth(p.created_at)}`}
+                      {" · "}
                       {p.txnCount} {p.txnCount === 1 ? "transaction" : "transactions"}
-                      {p.target_date ? ` · target ${p.target_date}` : ""}
+                      {p.target_date ? ` · target ${formatDayMonth(p.target_date)}` : ""}
                     </p>
                   </div>
                   {chipOf(p)}
@@ -124,7 +124,14 @@ export default function ProjectsView({
                   <div className="bar-track mb-2.5">
                     <div
                       className="bar-fill"
-                      style={{ width: `${Math.min(100, p.pctUsed ?? 0)}%` }}
+                      style={{
+                        width: `${Math.min(100, p.pctUsed ?? 0)}%`,
+                        background: p.over
+                          ? "var(--red)"
+                          : p.status === "active"
+                            ? "var(--text)"
+                            : "var(--text-tertiary)",
+                      }}
                     />
                   </div>
                 )}
@@ -135,7 +142,7 @@ export default function ProjectsView({
                     <span className="text-[12px] font-semibold t-tertiary">
                       {p.budget !== null && p.budget > 0
                         ? `/ ${formatINR(p.budget)} budget${p.over ? " · over" : ""}`
-                        : "no budget set"}
+                        : "No budget set"}
                     </span>
                   </span>
                   <div className="flex items-center">
