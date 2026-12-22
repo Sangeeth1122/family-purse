@@ -9,7 +9,12 @@
 -- =====================================================================
 
 -- 1. Accounts Table
-create type public.account_type as enum ('bank', 'savings', 'cash', 'wallet');
+do $$
+begin
+  if not exists (select 1 from pg_type where typnamespace = 'public'::regnamespace and typname = 'account_type') then
+    create type public.account_type as enum ('bank', 'savings', 'cash', 'wallet');
+  end if;
+end $$;
 
 create table if not exists public.accounts (
   id              uuid primary key default gen_random_uuid(),
@@ -28,6 +33,7 @@ create index if not exists idx_accounts_user on public.accounts(user_id);
 
 alter table public.accounts enable row level security;
 
+drop policy if exists accounts_select on public.accounts;
 create policy accounts_select on public.accounts
   for select using (
     exists (
@@ -36,6 +42,7 @@ create policy accounts_select on public.accounts
     )
   );
 
+drop policy if exists accounts_insert on public.accounts;
 create policy accounts_insert on public.accounts
   for insert with check (
     exists (
@@ -44,6 +51,7 @@ create policy accounts_insert on public.accounts
     )
   );
 
+drop policy if exists accounts_update on public.accounts;
 create policy accounts_update on public.accounts
   for update using (
     exists (
@@ -76,6 +84,7 @@ create index if not exists idx_recurring_bills_family on public.recurring_bills(
 
 alter table public.recurring_bills enable row level security;
 
+drop policy if exists recurring_bills_select on public.recurring_bills;
 create policy recurring_bills_select on public.recurring_bills
   for select using (
     exists (
@@ -84,6 +93,7 @@ create policy recurring_bills_select on public.recurring_bills
     )
   );
 
+drop policy if exists recurring_bills_insert on public.recurring_bills;
 create policy recurring_bills_insert on public.recurring_bills
   for insert with check (
     exists (
@@ -92,6 +102,7 @@ create policy recurring_bills_insert on public.recurring_bills
     )
   );
 
+drop policy if exists recurring_bills_update on public.recurring_bills;
 create policy recurring_bills_update on public.recurring_bills
   for update using (
     exists (
