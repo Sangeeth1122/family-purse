@@ -55,22 +55,26 @@ export default async function DashboardPage() {
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
-  const [membersRes, catsRes, txnsRes, budgetsRes, remindersRes] = await Promise.all([
+  const [membersRes, catsRes, txnsRes, budgetsRes, allocsRes, remindersRes, billsRes] = await Promise.all([
     supabase.from("users").select("*").order("created_at"),
     supabase.from("categories").select("*").order("sort_order"),
     supabase.from("transactions").select("*"),
     supabase.rpc("fp_list_budgets", { p_active_only: false }),
-    supabase.from("reminders").select("*").eq("status", "pending").order("due_date").limit(5),
+    supabase.from("budget_category_allocations").select("*"),
+    supabase.from("reminders").select("*").eq("status", "pending").order("due_date"),
+    supabase.from("recurring_bills").select("*").eq("active", true),
   ]);
 
-  if (membersRes.error || catsRes.error || txnsRes.error || budgetsRes.error || remindersRes.error)
+  if (membersRes.error || catsRes.error || txnsRes.error)
     throw new Error("Could not load your dashboard.");
 
   const members = (membersRes.data ?? []) as UserRow[];
   const categories = (catsRes.data ?? []) as Category[];
   const allTxns = (txnsRes.data ?? []) as Transaction[];
   const budgets = (budgetsRes.data ?? []) as BudgetListItem[];
-  const reminders = (remindersRes.data ?? []) as Reminder[];
+  const activeBudgets = budgets.filter((b) => b.active);
+  const rawReminders = (remindersRes.data ?? []) as Reminder[];
+  const recurringBills = (billsRes.data ?? []) as { id: string; name: string; amount: number; due_day: number; category_id: string | null }[];
 
   // Dashboard month. Normally the current calendar month; when it has no
   // transactions (e.g. the month just rolled over and the family's canonical
@@ -110,15 +114,43 @@ export default async function DashboardPage() {
       : Number(to.slice(-2));
   const daysInMonth = Number(to.slice(-2));
 
-  // Budget pace (Budgets v2): the family's monthly budget for the month on screen.
-  // The whole month's P&L spend is paced against that budget's total amount.
+  // Budget pace (Budgets v2): the family's monthly budget for the month on screen,
+  // falling back to whatever monthly budget is active if that month has none.
   const monthKeyOnScreen = from.slice(0, 7);
   const monthlyBudget =
-    budgets.find(
+    activeBudgets.find(
       (b) => b.type === "monthly" && b.start_date.slice(0, 7) === monthKeyOnScreen,
-    ) ?? null;
+    ) ??
+    activeBudgets.find((b) => b.type === "monthly") ??
+    null;
+
+  // Rollover: what the previous month's budget left unspent, carried into this one.
+  const prevMonthKey = prevBounds.from.slice(0, 7);
+  const prevBudget = budgets.find(
+    (b) => b.type === "monthly" && b.start_date.slice(0, 7) === prevMonthKey,
+  );
+  const rolloverSurplus =
+    prevBudget && prevBudget.total_amount > (prevBudget.total_spent ?? 0)
+      ? Math.round(prevBudget.total_amount - (prevBudget.total_spent ?? 0))
+      : 0;
+
+  // Per-category allocations of that budget, used for the threshold alerts.
+  const budgetAllocations = (
+    (allocsRes.data ?? []) as { budget_id: string; category_id: string; amount: number }[]
+  ).filter((a) => a.budget_id === monthlyBudget?.id);
+  const catBudgetMap = new Map(budgetAllocations.map((a) => [a.category_id, a.amount]));
+
+  const pace = categories
+    .filter((c) => catBudgetMap.has(c.id))
+    .map((c) => ({
+      category: c,
+      budget: catBudgetMap.get(c.id)!,
+      spent: report.byCategory.find((r) => r.categoryId === c.id)?.amount ?? 0,
+    }))
+    .sort((a, b) => b.spent / b.budget - a.spent / a.budget);
+
   const paceTotal = report.expense;
-  const budgetTotal = monthlyBudget?.total_amount ?? 0;
+  const budgetTotal = (monthlyBudget?.total_amount ?? 0) + rolloverSurplus;
   const paceLabel = `${bounds.label.split(" ")[0]} budget pace`;
 
   // Top mover: the category that moved most against last month.
@@ -133,6 +165,64 @@ export default async function DashboardPage() {
     .sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta));
   const topMover = movers.find((m) => m.spent > 0) ?? null;
   const moverDelta = topMover?.delta ?? 0;
+
+  // Compile active reminders + proactive budget threshold alerts + recurring bills
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const dynamicAlerts: Reminder[] = [];
+
+  // 1. Budget Alerts: warn if family budget or any category exceeds 85%
+  if (monthlyBudget && budgetTotal > 0) {
+    const totalPct = (paceTotal / budgetTotal) * 100;
+    if (totalPct >= 85) {
+      dynamicAlerts.push({
+        id: `alert-budget-${monthlyBudget.id}`,
+        loan_id: null,
+        card_id: null,
+        category_id: null,
+        due_date: todayStr,
+        status: "pending",
+        type: "budget_threshold",
+        title: `${monthlyBudget.name}: ${Math.round(totalPct)}% used (${formatINR(paceTotal)} of ${formatINR(budgetTotal)})`,
+        amount: Math.max(0, budgetTotal - paceTotal),
+      });
+    }
+  }
+  for (const p of pace) {
+    if (p.budget > 0 && p.spent >= p.budget * 0.9) {
+      dynamicAlerts.push({
+        id: `alert-cat-${p.category.id}`,
+        loan_id: null,
+        card_id: null,
+        category_id: p.category.id,
+        due_date: todayStr,
+        status: "pending",
+        type: "budget_threshold",
+        title: `${p.category.name} at ${Math.round((p.spent / p.budget) * 100)}% of allocation`,
+        amount: Math.max(0, p.budget - p.spent),
+      });
+    }
+  }
+
+  // 2. Recurring bills dues
+  const curY = new Date().getFullYear();
+  const curM = String(new Date().getMonth() + 1).padStart(2, "0");
+  for (const bill of recurringBills) {
+    const dueDay = Math.min(bill.due_day, 28);
+    const billDueDate = `${curY}-${curM}-${String(dueDay).padStart(2, "0")}`;
+    dynamicAlerts.push({
+      id: `bill-${bill.id}`,
+      loan_id: null,
+      card_id: null,
+      category_id: bill.category_id,
+      due_date: billDueDate,
+      status: "pending",
+      type: "card_payment_due",
+      title: `Recurring: ${bill.name}`,
+      amount: bill.amount,
+    });
+  }
+
+  const reminders = [...rawReminders, ...dynamicAlerts];
 
   return (
     <div className="min-h-screen leading-[1.2] px-5 pt-5">
@@ -187,6 +277,7 @@ export default async function DashboardPage() {
               <span className="t-secondary">{paceLabel}</span>
               <span className="t-primary num">
                 {formatINR(paceTotal)} / {budgetTotal.toLocaleString("en-IN")}
+                {rolloverSurplus > 0 ? " (+rollover)" : ""}
               </span>
             </div>
             <div

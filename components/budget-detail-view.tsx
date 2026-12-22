@@ -47,6 +47,7 @@ export default function BudgetDetailView({
   unallocatedRows,
   isAdmin,
   nowMs,
+  rolloverAmount,
 }: {
   detail: BudgetDetail;
   totalSpent: number;
@@ -54,6 +55,8 @@ export default function BudgetDetailView({
   isAdmin: boolean;
   /** Server-rendered "now", so the pace numbers match between server and client. */
   nowMs: number;
+  /** Unspent amount carried over from the previous monthly budget, 0 when none. */
+  rolloverAmount: number;
 }) {
   const router = useRouter();
   const { budget, allocations } = detail;
@@ -184,6 +187,11 @@ export default function BudgetDetailView({
             of {formatINR(budget.total_amount)}
           </span>
         </div>
+        {rolloverAmount > 0 && (
+          <div className="text-[11.5px] font-semibold t-tertiary mb-2.5">
+            Plus {formatINR(rolloverAmount)} rolled over from last month
+          </div>
+        )}
         <div className="bar-track">
           <div
             className="bar-fill"

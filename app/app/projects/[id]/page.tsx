@@ -132,6 +132,8 @@ export default async function ProjectDetailPage({
             : "Manual",
       isExpense,
       amount: t.amount,
+      creatorId: t.created_by,
+      creatorName: users.find((u) => u.id === t.created_by)?.name ?? "Family member",
     };
   });
 

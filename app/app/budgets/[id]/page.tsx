@@ -68,6 +68,32 @@ export default async function BudgetDetailPage({ params }: { params: Promise<{ i
     })
     .sort((a, b) => b.amount - a.amount);
 
+  // Rollover fund calculation from previous month
+  let rolloverAmount = 0;
+  if (budget.type === "monthly") {
+    const { data: prevBudget } = await supabase
+      .from("budgets")
+      .select("id, total_amount, start_date, end_date")
+      .eq("type", "monthly")
+      .eq("active", true)
+      .lt("start_date", budget.start_date)
+      .order("start_date", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (prevBudget) {
+      const { data: prevSpentData } = await supabase
+        .from("transactions")
+        .select("amount")
+        .eq("kind", "pl")
+        .in("type", ["expense", "interest_expense"])
+        .gte("date", prevBudget.start_date)
+        .lte("date", prevBudget.end_date);
+      const prevSpent = (prevSpentData ?? []).reduce((s: number, t: { amount: number }) => s + t.amount, 0);
+      rolloverAmount = Math.max(0, Math.round(prevBudget.total_amount - prevSpent));
+    }
+  }
+
   return (
     <BudgetDetailView
       detail={detail}
@@ -75,6 +101,7 @@ export default async function BudgetDetailPage({ params }: { params: Promise<{ i
       unallocatedRows={unallocatedRows}
       isAdmin={me?.role === "admin"}
       nowMs={currentTimeMs()}
+      rolloverAmount={rolloverAmount}
     />
   );
 }
