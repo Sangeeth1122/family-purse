@@ -52,7 +52,12 @@ export default function LoginPage() {
       const { error } = await supabase.auth.signUp({
         email,
         password,
-        options: { data: { name } },
+        options: {
+          data: { name },
+          // Without this the confirmation link uses Supabase's Site URL, which
+          // is not necessarily the address the person signed up on.
+          emailRedirectTo: `${window.location.origin}/login`,
+        },
       });
       if (error) {
         setStatus({ kind: "error", message: error.message });
