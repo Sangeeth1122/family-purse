@@ -57,7 +57,7 @@ export default async function ProjectDetailPage({
       supabase.from("transactions").select("*"),
       supabase.from("categories").select("*").order("sort_order"),
       supabase.from("users").select("*").order("name"),
-      supabase.from("cards").select("id, name"),
+      supabase.from("credit_cards").select("id, name"),
       supabase
         .from("project_invitations")
         .select("*")

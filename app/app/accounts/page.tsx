@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { IconArrowLeft, IconBuildingBank, IconCash, IconWallet } from "@tabler/icons-react";
 import { createClient } from "@/lib/supabase/server";
+import { logSupabaseError } from "@/lib/log-supabase-error";
 import { formatINR } from "@/lib/format";
 import { accountBalances, round2 } from "@/lib/balances";
 import type { Account, Transaction, UserRow } from "@/lib/types";
@@ -32,6 +33,9 @@ export default async function AccountsPage() {
     supabase.from("transactions").select("*"),
     supabase.from("users").select("*").order("name"),
   ]);
+
+  logSupabaseError("accounts", accountsRes.error);
+  logSupabaseError("accounts/transactions", txnsRes.error);
 
   const accounts = (accountsRes.data ?? []) as Account[];
   const txns = (txnsRes.data ?? []) as Transaction[];

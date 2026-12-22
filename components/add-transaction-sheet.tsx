@@ -126,6 +126,8 @@ export default function AddTransactionSheet({
   const [loans, setLoans] = useState<Loan[]>([]);
   const [txns, setTxns] = useState<Transaction[]>([]);
   const [projects, setProjects] = useState<{ id: string; name: string }[]>([]);
+  const [accounts, setAccounts] = useState<{ id: string; name: string }[]>([]);
+  const [accountId, setAccountId] = useState<string | null>(initial?.account_id ?? null);
 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -138,7 +140,7 @@ export default function AddTransactionSheet({
       const { data: user } = await supabase.auth.getUser();
       if (!alive || !user.user) return;
 
-      const [meRes, membersRes, catsRes, cardsRes, loansRes, txnsRes, projectsRes] = await Promise.all([
+      const [meRes, membersRes, catsRes, cardsRes, loansRes, txnsRes, projectsRes, accountsRes] = await Promise.all([
         supabase.from("users").select("*").eq("id", user.user.id).maybeSingle(),
         supabase.from("users").select("*").neq("id", user.user.id).order("name"),
         supabase.from("categories").select("*").order("sort_order"),
@@ -150,6 +152,7 @@ export default function AddTransactionSheet({
           .order("start_date"),
         supabase.from("transactions").select("*"),
         supabase.from("projects").select("id, name"),
+        supabase.from("accounts").select("id, name").eq("status", "active").order("created_at"),
       ]);
 
       if (!alive) return;
@@ -160,6 +163,7 @@ export default function AddTransactionSheet({
       if (loansRes.data) setLoans(loansRes.data as Loan[]);
       if (txnsRes.data) setTxns(txnsRes.data as Transaction[]);
       if (projectsRes.data) setProjects(projectsRes.data as { id: string; name: string }[]);
+      if (accountsRes.data) setAccounts(accountsRes.data as { id: string; name: string }[]);
     })();
     return () => {
       alive = false;
@@ -174,6 +178,12 @@ export default function AddTransactionSheet({
     categories.find((c) => c.system && c.name === "Balance Write-off")?.id ?? null;
 
   const isAdmin = me?.role === "admin";
+  // A member may record a transfer between themselves and another member.
+  // Everything else under Transfer, and every settlement edit, is admin-only.
+  const settlementBlocked =
+    !isAdmin &&
+    ((tab === "transfer" && !editing && subTab !== "person") ||
+      (editing && initial!.kind === "settlement"));
   const projectMode = !!prefill?.projectId;
   const editingProject = editing && initial!.scope_type === "project";
   const lockedToProject = projectMode || editingProject;
@@ -250,8 +260,12 @@ export default function AddTransactionSheet({
 
   async function savePayload(payload: Write | Write[]) {
     const supabase = createClient();
+    // Every row this sheet creates carries the chosen account, so account
+    // balances move with the money instead of sitting at their opening figure.
+    const stamp = (w: Write) => ({ ...w, account_id: accountId });
+    const withAccount = Array.isArray(payload) ? payload.map(stamp) : stamp(payload);
     const { error: err } = await supabase.rpc("fp_create_transaction", {
-      p_payload: payload,
+      p_payload: withAccount,
     });
     return err;
   }
@@ -689,9 +703,9 @@ export default function AddTransactionSheet({
                     </button>
                   </div>
 
-                  {!isAdmin && (
+                  {!isAdmin && subTab !== "person" && (
                     <p className="text-[12px] font-semibold t-secondary mb-3">
-                      Settlements are managed by the family admin.
+                      Card and loan settlements are managed by the family admin.
                     </p>
                   )}
                 </>
@@ -830,7 +844,14 @@ export default function AddTransactionSheet({
                             </button>
                           )}
                           {categories
-                              .filter((c) => c.active || c.system)
+                              // System categories ("Interest Paid",
+                              // "Interest Received", "Balance Write-off") drive the
+                              // loan and card engines. Tagging an ordinary spend with
+                              // "Balance Write-off" would subtract it from a card's
+                              // outstanding instead of adding it, so they are not
+                              // offered here. The interest flows set them themselves.
+                              // The row being edited keeps its own category visible.
+                              .filter((c) => (c.active && !c.system) || c.id === categoryId)
                               .map((c) => (
                             <button
                               key={c.id}
@@ -868,6 +889,16 @@ export default function AddTransactionSheet({
                             label: `${(l.counterparty_user_id ? memberNameOf(l.counterparty_user_id) ?? "Family member" : l.counterparty_name) ?? "External"}`,
                           }))}
                         onPick={(id) => setLoanId(id)}
+                      />
+                    )}
+
+                    {!editing && accounts.length > 0 && (
+                      <SelectBox
+                        label="Account (optional)"
+                        placeholder="Not tracked against an account"
+                        value={accountId ? accounts.find((a) => a.id === accountId)?.name ?? null : null}
+                        options={accounts.map((a) => ({ id: a.id, label: a.name }))}
+                        onPick={(id) => setAccountId(accountId === id ? null : id)}
                       />
                     )}
 
@@ -1075,7 +1106,8 @@ export default function AddTransactionSheet({
                 disabled={
                   busy ||
                   awaitingNudge ||
-                  (nudge === 3 && !writeoffNote.trim())
+                  (nudge === 3 && !writeoffNote.trim()) ||
+                  settlementBlocked
                 }
               >
                 {busy ? "Saving…" : editing ? "Save changes" : "Save transaction"}

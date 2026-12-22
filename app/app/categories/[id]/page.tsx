@@ -67,7 +67,7 @@ export default async function CategoryTransactionsPage({
       .eq("type", "monthly")
       .eq("active", true),
     supabase.from("users").select("*"),
-    supabase.from("cards").select("id, name"),
+    supabase.from("credit_cards").select("id, name"),
     supabase.from("projects").select("id, name"),
   ]);
 

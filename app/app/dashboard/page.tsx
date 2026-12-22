@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { IconTrendingUp } from "@tabler/icons-react";
 import { createClient } from "@/lib/supabase/server";
-import { failed } from "@/lib/log-supabase-error";
+import { failed, logSupabaseError } from "@/lib/log-supabase-error";
 import { formatINR } from "@/lib/format";
 import { summarizeMonth, reportTransactions } from "@/lib/report";
 import RemindersBell from "@/components/reminders/reminders-panel";
@@ -56,6 +56,13 @@ export default async function DashboardPage() {
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
+  // Reminders are derived, not entered. fp_sync_reminders() writes the ones
+  // the family is due (card payments, loan due dates, loan interest check-ins,
+  // a monthly budget crossing 90%). It never duplicates and never brings a
+  // dismissed reminder back, so it is safe to call on every load.
+  const syncRes = await supabase.rpc("fp_sync_reminders");
+  if (syncRes.error) logSupabaseError("dashboard/sync-reminders", syncRes.error);
+
   const [membersRes, catsRes, txnsRes, budgetsRes, allocsRes, remindersRes, billsRes] = await Promise.all([
     supabase.from("users").select("*").order("created_at"),
     supabase.from("categories").select("*").order("sort_order"),
@@ -68,6 +75,14 @@ export default async function DashboardPage() {
 
   if (membersRes.error || catsRes.error || txnsRes.error)
     throw failed("dashboard", "Could not load your dashboard.", membersRes, catsRes, txnsRes);
+
+  // These four are not fatal to the screen, but a silent failure here is what
+  // hid the missing table grants: the dashboard rendered a plausible empty
+  // state instead of saying anything.
+  logSupabaseError("dashboard/budgets", budgetsRes.error);
+  logSupabaseError("dashboard/allocations", allocsRes.error);
+  logSupabaseError("dashboard/reminders", remindersRes.error);
+  logSupabaseError("dashboard/recurring-bills", billsRes.error);
 
   const members = (membersRes.data ?? []) as UserRow[];
   const categories = (catsRes.data ?? []) as Category[];
@@ -171,23 +186,10 @@ export default async function DashboardPage() {
   const todayStr = new Date().toISOString().slice(0, 10);
   const dynamicAlerts: Reminder[] = [];
 
-  // 1. Budget Alerts: warn if family budget or any category exceeds 85%
-  if (monthlyBudget && budgetTotal > 0) {
-    const totalPct = (paceTotal / budgetTotal) * 100;
-    if (totalPct >= 85) {
-      dynamicAlerts.push({
-        id: `alert-budget-${monthlyBudget.id}`,
-        loan_id: null,
-        card_id: null,
-        category_id: null,
-        due_date: todayStr,
-        status: "pending",
-        type: "budget_threshold",
-        title: `${monthlyBudget.name}: ${Math.round(totalPct)}% used (${formatINR(paceTotal)} of ${formatINR(budgetTotal)})`,
-        amount: Math.max(0, budgetTotal - paceTotal),
-      });
-    }
-  }
+  // The whole-budget alert is no longer built here. fp_sync_reminders() stores
+  // one, measured the way the Budgets screen measures spend, so a dynamic copy
+  // measured the dashboard's way would show the same budget twice at two
+  // different percentages. Per-category alerts stay: nothing else produces them.
   for (const p of pace) {
     if (p.budget > 0 && p.spent >= p.budget * 0.9) {
       dynamicAlerts.push({

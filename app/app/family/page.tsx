@@ -13,17 +13,25 @@ export default async function FamilyPage() {
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
-  const [{ data: me }, membersRes, familyRes, txnsRes] = await Promise.all([
-    supabase.from("users").select("*").eq("id", user.id).maybeSingle(),
+  // "me" is read first so the family lookup can name the family by id.
+  // Without the filter this returned every family row the policy allowed,
+  // and maybeSingle() then failed once a second family existed.
+  const { data: me } = await supabase
+    .from("users")
+    .select("*")
+    .eq("id", user.id)
+    .maybeSingle();
+  const meRow = (me ?? null) as UserRow | null;
+  if (!meRow?.family_id) redirect("/setup");
+
+  const [membersRes, familyRes, txnsRes] = await Promise.all([
     supabase.from("users").select("*").order("created_at"),
-    supabase.from("families").select("*").maybeSingle(),
+    supabase.from("families").select("*").eq("id", meRow.family_id).maybeSingle(),
     supabase.from("transactions").select("*"),
   ]);
 
-  const meRow = (me ?? null) as UserRow | null;
   if (membersRes.error || familyRes.error || txnsRes.error)
     throw failed("family", "Could not load family overview.", membersRes, familyRes, txnsRes);
-  if (!meRow?.family_id) redirect("/setup");
 
   const family = (familyRes.data ?? null) as Family | null;
   if (!family) redirect("/setup");

@@ -19,20 +19,26 @@ export default async function MemberDetailPage({
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
-  const [{ data: me }, targetRes, familyRes, txnsRes, loansRes, adminsRes] =
+  // "me" is read first so the family lookup can name the family by id.
+  const { data: me } = await supabase
+    .from("users")
+    .select("*")
+    .eq("id", user.id)
+    .maybeSingle();
+  const meRow = (me ?? null) as UserRow | null;
+  if (!meRow?.family_id) redirect("/setup");
+
+  const [targetRes, familyRes, txnsRes, loansRes, adminsRes] =
     await Promise.all([
-      supabase.from("users").select("*").eq("id", user.id).maybeSingle(),
       supabase.from("users").select("*").eq("id", id).maybeSingle(),
-      supabase.from("families").select("*").maybeSingle(),
+      supabase.from("families").select("*").eq("id", meRow.family_id).maybeSingle(),
       supabase.from("transactions").select("*"),
       supabase.from("loans").select("*"),
-      supabase.from("users").select("id").eq("role", "admin"),
+      supabase.from("users").select("id").eq("role", "admin").eq("family_id", meRow.family_id),
     ]);
 
-  const meRow = (me ?? null) as UserRow | null;
   if (targetRes.error || familyRes.error || txnsRes.error || loansRes.error)
     throw failed("family/[id]", "Could not load this member's overview.", targetRes, familyRes, txnsRes, loansRes);
-  if (!meRow?.family_id) redirect("/setup");
 
   const target = (targetRes.data ?? null) as UserRow | null;
   if (!target || target.family_id !== meRow.family_id) {

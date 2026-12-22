@@ -21,3 +21,21 @@ export function failed(where: string, userMessage: string, ...results: { error: 
   }
   return new Error(userMessage);
 }
+
+/**
+ * Logs one query's error without failing the screen. For data a page can live
+ * without (reminders, recurring bills, budget allocations): the screen still
+ * renders, but the cause is readable in the server log instead of vanishing.
+ */
+export function logSupabaseError(where: string, error: unknown): void {
+  const e = error as PostgrestError | null;
+  if (!e) return;
+  console.error(
+    `[${where}] supabase error: ${JSON.stringify({
+      code: e.code,
+      message: e.message,
+      details: e.details,
+      hint: e.hint,
+    })}`,
+  );
+}

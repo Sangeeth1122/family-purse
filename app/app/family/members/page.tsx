@@ -12,17 +12,23 @@ export default async function FamilyMembersPage() {
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
-  const [{ data: me }, membersRes, familyRes, loansRes] = await Promise.all([
-    supabase.from("users").select("*").eq("id", user.id).maybeSingle(),
+  // "me" is read first so the family lookup can name the family by id.
+  const { data: me } = await supabase
+    .from("users")
+    .select("*")
+    .eq("id", user.id)
+    .maybeSingle();
+  const meRow = (me ?? null) as UserRow | null;
+  if (!meRow?.family_id) redirect("/setup");
+
+  const [membersRes, familyRes, loansRes] = await Promise.all([
     supabase.from("users").select("*").order("created_at"),
-    supabase.from("families").select("*").maybeSingle(),
+    supabase.from("families").select("*").eq("id", meRow.family_id).maybeSingle(),
     supabase.from("loans").select("*"),
   ]);
 
-  const meRow = (me ?? null) as UserRow | null;
   if (membersRes.error || familyRes.error || loansRes.error)
     throw failed("family/members", "Could not load family members.", membersRes, familyRes, loansRes);
-  if (!meRow?.family_id) redirect("/setup");
 
   const family = (familyRes.data ?? null) as Family | null;
   if (!family) redirect("/setup");

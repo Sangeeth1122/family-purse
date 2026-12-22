@@ -68,6 +68,12 @@ export default function RemindersBell({
     return { overdue, upcoming };
   }, [items]);
 
+  // Alerts the dashboard derives on the fly use a synthetic id and have no row
+  // in the reminders table.
+  function isStored(id: string): boolean {
+    return !id.startsWith("alert-") && !id.startsWith("bill-");
+  }
+
   async function dismiss(id: string) {
     setItems((it) => it.filter((r) => r.id !== id));
     await createClient().from("reminders").update({ status: "dismissed" }).eq("id", id);
@@ -149,7 +155,9 @@ export default function RemindersBell({
                               : `Was due ${-daysFrom(r.due_date)} days ago`
                           }
                           today={today}
-                          canDismiss={isAdmin}
+                          // Derived alerts carry no stored row, so dismissing one could
+                          // not stick. Only stored reminders offer it.
+                          canDismiss={isAdmin && isStored(r.id)}
                           onDismiss={() => dismiss(r.id)}
                           onOpen={() => {
                             const href = detailHref(r);
@@ -188,7 +196,7 @@ export default function RemindersBell({
                             r={r}
                             overdueMeta={meta}
                             today={today}
-                            canDismiss={isAdmin}
+                            canDismiss={isAdmin && isStored(r.id)}
                             onDismiss={() => dismiss(r.id)}
                             onOpen={() => {
                               const href = detailHref(r);
