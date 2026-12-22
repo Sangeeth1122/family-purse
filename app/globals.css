@@ -236,7 +236,11 @@ body {
 
 /* ---- Bottom nav ---- */
 .bottom-nav {
-  position: fixed; bottom: 0; left: 0; right: 0;
+  /* position: fixed makes this a stacking context, so the manage menu inside it
+     cannot rise above anything painted higher than the nav itself. Without a
+     z-index here the nav sits at 0 and the manage-menu scrim (30) covers both
+     the nav and the open menu, swallowing every click. */
+  position: fixed; z-index: 40; bottom: 0; left: 0; right: 0;
   width: 100%; max-width: 390px; margin: 0 auto;
   background: var(--card);
   display: flex; align-items: center; justify-content: space-around;
