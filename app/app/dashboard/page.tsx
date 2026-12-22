@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { IconTrendingUp } from "@tabler/icons-react";
 import { createClient } from "@/lib/supabase/server";
+import { failed } from "@/lib/log-supabase-error";
 import { formatINR } from "@/lib/format";
 import { summarizeMonth, reportTransactions } from "@/lib/report";
 import RemindersBell from "@/components/reminders/reminders-panel";
@@ -66,7 +67,7 @@ export default async function DashboardPage() {
   ]);
 
   if (membersRes.error || catsRes.error || txnsRes.error)
-    throw new Error("Could not load your dashboard.");
+    throw failed("dashboard", "Could not load your dashboard.", membersRes, catsRes, txnsRes);
 
   const members = (membersRes.data ?? []) as UserRow[];
   const categories = (catsRes.data ?? []) as Category[];

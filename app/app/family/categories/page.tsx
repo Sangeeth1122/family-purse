@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { IconLock } from "@tabler/icons-react";
 import { createClient } from "@/lib/supabase/server";
+import { failed } from "@/lib/log-supabase-error";
 import type { Category, Transaction, UserRow } from "@/lib/types";
 import CategoryManagerView from "@/components/category-manager-view";
 
@@ -24,7 +25,7 @@ export default async function FamilyCategoriesPage() {
 
   const meRow = (me ?? null) as UserRow | null;
   if (catsRes.error || budgetsRes.error || txnsRes.error)
-    throw new Error("Could not load categories.");
+    throw failed("family/categories", "Could not load categories.", catsRes, budgetsRes, txnsRes);
   if (!meRow?.family_id) redirect("/setup");
 
   if (meRow.role !== "admin") {

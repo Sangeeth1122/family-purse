@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import { failed } from "@/lib/log-supabase-error";
 import { monthBounds, memberOpenBalance } from "@/lib/family";
 import { reportTransactions } from "@/lib/report";
 import type { Family, Loan, Transaction, UserRow } from "@/lib/types";
@@ -30,7 +31,7 @@ export default async function MemberDetailPage({
 
   const meRow = (me ?? null) as UserRow | null;
   if (targetRes.error || familyRes.error || txnsRes.error || loansRes.error)
-    throw new Error("Could not load this member's overview.");
+    throw failed("family/[id]", "Could not load this member's overview.", targetRes, familyRes, txnsRes, loansRes);
   if (!meRow?.family_id) redirect("/setup");
 
   const target = (targetRes.data ?? null) as UserRow | null;

@@ -1,5 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { failed } from "@/lib/log-supabase-error";
 import { formatINR, initials } from "@/lib/format";
 import type { Category, Loan, Transaction, UserRow } from "@/lib/types";
 import TransactionDetailView from "@/components/transaction-detail-view";
@@ -22,7 +23,7 @@ export default async function TransactionDetailPage({
     supabase.from("users").select("*").eq("id", user.id).maybeSingle(),
   ]);
 
-  if (txnRes.error) throw new Error("Could not load this transaction.");
+  if (txnRes.error) throw failed("transactions/[id]", "Could not load this transaction.", txnRes);
 
   const txn = txnRes.data as Transaction | null;
   if (!txn) notFound();

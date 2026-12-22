@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { failed } from "@/lib/log-supabase-error";
 import { memberOpenBalance } from "@/lib/family";
 import type { Family, Loan, UserRow } from "@/lib/types";
 import MembersView from "@/components/members-view";
@@ -20,7 +21,7 @@ export default async function FamilyMembersPage() {
 
   const meRow = (me ?? null) as UserRow | null;
   if (membersRes.error || familyRes.error || loansRes.error)
-    throw new Error("Could not load family members.");
+    throw failed("family/members", "Could not load family members.", membersRes, familyRes, loansRes);
   if (!meRow?.family_id) redirect("/setup");
 
   const family = (familyRes.data ?? null) as Family | null;

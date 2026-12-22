@@ -635,6 +635,11 @@ begin
       'total_spent', coalesce(sp.total_spent, 0),
       'total_allocated', coalesce(al.total_allocated, 0)
     )
+    -- The ordering belongs inside jsonb_agg. As a trailing "order by" it made
+    -- this an aggregate query sorted by an ungrouped column, which Postgres
+    -- refuses at run time with: column "b.start_date" must appear in the GROUP
+    -- BY clause or be used in an aggregate function.
+    order by b.start_date desc, b.created_at desc
   ) into v_result
   from public.budgets b
   left join lateral (
@@ -657,8 +662,7 @@ begin
     where budget_id = b.id
   ) al on true
   where b.family_id = v_family
-    and (not p_active_only or b.active)
-  order by b.start_date desc, b.created_at desc;
+    and (not p_active_only or b.active);
 
   return coalesce(v_result, '[]'::jsonb);
 end;

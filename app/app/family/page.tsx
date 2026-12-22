@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { failed } from "@/lib/log-supabase-error";
 import { monthBounds, familySpend } from "@/lib/family";
 import { memberSpend, reportTransactions } from "@/lib/report";
 import type { Family, Transaction, UserRow } from "@/lib/types";
@@ -21,7 +22,7 @@ export default async function FamilyPage() {
 
   const meRow = (me ?? null) as UserRow | null;
   if (membersRes.error || familyRes.error || txnsRes.error)
-    throw new Error("Could not load family overview.");
+    throw failed("family", "Could not load family overview.", membersRes, familyRes, txnsRes);
   if (!meRow?.family_id) redirect("/setup");
 
   const family = (familyRes.data ?? null) as Family | null;

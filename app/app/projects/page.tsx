@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { failed } from "@/lib/log-supabase-error";
 import type { Project, ProjectMember, Transaction, UserRow } from "@/lib/types";
 import { projectProgress, projectTransactions } from "@/lib/projects";
 import ProjectsView, { type ProjectCardData } from "@/components/projects-view";
@@ -20,7 +21,7 @@ export default async function ProjectsPage() {
   ]);
 
   if (meRes.error || projectsRes.error || membersRes.error || usersRes.error || txnsRes.error)
-    throw new Error("Could not load projects.");
+    throw failed("projects", "Could not load projects.", meRes, projectsRes, membersRes, usersRes, txnsRes);
 
   const me = meRes.data as UserRow | null;
   const projects = (projectsRes.data ?? []) as Project[];

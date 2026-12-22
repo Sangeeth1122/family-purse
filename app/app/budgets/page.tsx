@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { IconWallet, IconCalendar, IconFolderOpen } from "@tabler/icons-react";
 import { createClient } from "@/lib/supabase/server";
 import { formatINR } from "@/lib/format";
+import { failed } from "@/lib/log-supabase-error";
 import type { BudgetListItem } from "@/lib/types";
 import { AddBudgetButton, AddBudgetRow } from "@/components/add-budget-sheet";
 
@@ -89,7 +90,9 @@ export default async function BudgetsPage() {
   ]);
 
   const me = meRes.data as { role: string; family_id: string | null } | null;
-  if (meRes.error || budgetsRes.error) throw new Error("Could not load budgets.");
+  if (meRes.error || budgetsRes.error) {
+    throw failed("budgets", "Could not load budgets.", meRes, budgetsRes);
+  }
 
   const budgets = (budgetsRes.data ?? []) as BudgetListItem[];
   const active = budgets.filter((b) => b.active);

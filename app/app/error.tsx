@@ -12,9 +12,9 @@ export default function AppError({
   const router = useRouter();
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center px-8 text-center">
+    <div className="min-h-screen flex flex-col items-center justify-center px-8 py-16 text-center">
       <div
-        className="w-16 h-16 rounded-2xl flex items-center justify-center text-[26px] font-black"
+        className="w-16 h-16 rounded-2xl flex items-center justify-center text-[26px] font-black leading-none"
         style={{ background: "rgba(176,86,47,0.12)", color: "var(--red)" }}
         aria-hidden="true"
       >
