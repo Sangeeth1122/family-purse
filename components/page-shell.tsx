@@ -34,6 +34,8 @@ const MANAGE = [
 export default function PageShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [adding, setAdding] = useState(false);
+  // The printable report is a page on its own: no nav, no add button, no frame.
+  const bare = pathname.endsWith("/print");
   const [manageOpen, setManageOpen] = useState(false);
   const manageRef = useRef<HTMLDivElement>(null);
 
@@ -81,6 +83,8 @@ export default function PageShell({ children }: { children: React.ReactNode }) {
     { key: "manage", label: "Manage", icon: IconFolder },
     { key: "profile", label: "Profile", icon: IconUser, href: "/app/profile" },
   ];
+
+  if (bare) return <>{children}</>;
 
   return (
     <>

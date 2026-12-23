@@ -403,3 +403,69 @@ export type MemberWithSpend = UserRow & {
   /** Family-wide P&L spend this month (for the family view). */
   spend_this_month: number;
 };
+/** Everything the monthly report draws, from one call to `fp_report`. */
+export type ReportData = {
+  from: string;
+  to: string;
+  today: string;
+  small: number;
+  first_record: string | null;
+  months_of_data: number;
+  /** Names of members who keep their entries Private, so their figures are absent. */
+  income_hidden: string[];
+  money: { amount: number | null; from: "check" | "accounts" | "none"; as_of?: string };
+  untracked: number;
+  series: {
+    month: string;
+    label: string;
+    income: number;
+    expense: number;
+    nonessential_pct: number | null;
+  }[];
+  essential: { yes: number; no: number };
+  categories: {
+    id: string;
+    name: string;
+    color: string;
+    essential: boolean;
+    amount: number;
+    entries: number;
+  }[];
+  budget: {
+    id: string;
+    name: string;
+    amount: number;
+    start: string;
+    end: string;
+    spent: number;
+    pace: { date: string; total: number }[];
+  } | null;
+  who: { user_id: string; name: string; amount: number }[];
+  personal: { user_id: string; name: string; privacy: string; amount: number | null }[];
+  small_spends: {
+    count: number;
+    total: number;
+    days: { date: string; n: number; amount: number }[];
+  };
+  interest: { paid: number; earned: number };
+  sources: {
+    mine: { name: string; amount: number }[];
+    others: {
+      user_id: string;
+      name: string;
+      view: "full" | "total" | "none";
+      total: number | null;
+      items: { name: string; amount: number }[] | null;
+    }[];
+  };
+  projects: {
+    id: string;
+    name: string;
+    status: string;
+    income: number;
+    spent: number;
+    profit: number;
+  }[];
+  transfers: { count: number; out: number; in: number };
+  layout: { order?: string[]; hidden?: string[] };
+};

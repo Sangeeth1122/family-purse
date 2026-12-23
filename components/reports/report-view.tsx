@@ -1,0 +1,728 @@
+"use client";
+
+import { useCallback, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import {
+  IconChevronLeft,
+  IconChevronRight,
+  IconFileText,
+  IconGripVertical,
+  IconLayoutGrid,
+} from "@tabler/icons-react";
+import { formatINR, formatDayMonth } from "@/lib/format";
+import type { ReportData } from "@/lib/types";
+import { useRpc } from "@/components/use-rpc";
+import {
+  DayGrid,
+  GroupedBars,
+  Legend,
+  LineChart,
+  OTHER,
+  ProfitBars,
+  RankedBars,
+  SERIES,
+  SplitBar,
+  short,
+  useTip,
+} from "./chart-kit";
+import * as copy from "@/lib/report-copy";
+import { CARD_NAMES, DEFAULT_ORDER } from "@/lib/report-cards";
+
+
+function Card({
+  id,
+  title,
+  sub,
+  take,
+  editing,
+  first,
+  last,
+  onHide,
+  onMove,
+  onGrip,
+  lifted,
+  children,
+}: {
+  id: string;
+  title: string;
+  sub?: string;
+  take?: string | null;
+  editing: boolean;
+  first: boolean;
+  last: boolean;
+  onHide: () => void;
+  onMove: (dir: -1 | 1) => void;
+  onGrip: (e: React.PointerEvent) => void;
+  lifted: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <div
+      data-card={id}
+      className={`card p-4 mb-3 relative ${editing ? "pr-[54px] pb-[54px]" : ""}`}
+      style={lifted ? { opacity: 0.6, boxShadow: "var(--shadow-modal)" } : undefined}
+    >
+      <div className="text-[15.5px] font-extrabold">{title}</div>
+      {sub && <div className="text-[12.5px] font-semibold t-tertiary leading-snug mt-0.5">{sub}</div>}
+      {children}
+      {take && (
+        <div className="text-[14.5px] font-semibold leading-relaxed mt-3.5 pt-3 border-t" style={{ borderColor: "var(--border)" }}>
+          {take}
+        </div>
+      )}
+      {editing && (
+        <>
+          <button
+            onClick={onHide}
+            className="absolute top-2.5 right-[52px] text-[12px] font-bold px-2.5 py-[7px] rounded-lg border"
+            style={{ borderColor: "var(--border)", background: "var(--bg)" }}
+          >
+            Hide
+          </button>
+          <div
+            onPointerDown={onGrip}
+            role="button"
+            aria-label={`Move ${title}`}
+            tabIndex={0}
+            className="absolute top-2.5 right-2.5 w-[34px] h-[34px] rounded-lg border flex items-center justify-center t-secondary"
+            style={{ borderColor: "var(--border)", background: "var(--bg)", touchAction: "none" }}
+          >
+            <IconGripVertical size={18} stroke={1.8} />
+          </div>
+          <div className="absolute bottom-2.5 right-2.5 flex gap-1.5">
+            <button
+              onClick={() => onMove(-1)}
+              disabled={first}
+              aria-label="Move up"
+              className="w-[34px] h-[34px] rounded-lg border font-extrabold t-secondary disabled:opacity-35"
+              style={{ borderColor: "var(--border)", background: "var(--bg)" }}
+            >
+              ↑
+            </button>
+            <button
+              onClick={() => onMove(1)}
+              disabled={last}
+              aria-label="Move down"
+              className="w-[34px] h-[34px] rounded-lg border font-extrabold t-secondary disabled:opacity-35"
+              style={{ borderColor: "var(--border)", background: "var(--bg)" }}
+            >
+              ↓
+            </button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+export default function ReportView({
+  data,
+  view,
+  offset,
+  label,
+  printHref,
+}: {
+  data: ReportData;
+  view: "month" | "week";
+  offset: number;
+  label: string;
+  printHref: string;
+}) {
+  const { call } = useRpc();
+  const { bind, node: tipNode } = useTip();
+  const [editing, setEditing] = useState(false);
+  const [order, setOrder] = useState<string[]>(() => {
+    const saved = (data.layout?.order ?? []).filter((k) => CARD_NAMES[k]);
+    return [...saved, ...DEFAULT_ORDER.filter((k) => !saved.includes(k))];
+  });
+  const [hidden, setHidden] = useState<string[]>(() =>
+    (data.layout?.hidden ?? []).filter((k) => CARD_NAMES[k]),
+  );
+
+  const persist = useCallback(
+    (o: string[], h: string[]) => {
+      void call("fp_set_report_layout", { p_layout: { order: o, hidden: h } });
+    },
+    [call],
+  );
+
+  /* ── Drag to reorder ────────────────────────────────────────────────
+     Everything is measured ONCE, when the grip is pressed. While the
+     finger moves, only a transform changes — nothing is re-laid out and
+     no scroll or resize event is listened to, which is what used to lock
+     the phone up. The order is committed on release. */
+  const [lifted, setLifted] = useState<string | null>(null);
+  const dragRef = useRef<{
+    key: string;
+    startY: number;
+    boxes: { key: string; mid: number }[];
+    target: number;
+    el: HTMLElement | null;
+  } | null>(null);
+
+  const visible = useMemo(() => order.filter((k) => !hidden.includes(k)), [order, hidden]);
+
+  const onGrip = (key: string) => (e: React.PointerEvent) => {
+    e.preventDefault();
+    const boxes = visible.map((k) => {
+      const el = document.querySelector<HTMLElement>(`[data-card="${k}"]`);
+      const r = el?.getBoundingClientRect();
+      return { key: k, mid: r ? r.top + r.height / 2 : 0 };
+    });
+    dragRef.current = {
+      key,
+      startY: e.clientY,
+      boxes,
+      target: visible.indexOf(key),
+      el: document.querySelector<HTMLElement>(`[data-card="${key}"]`),
+    };
+    (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
+    setLifted(key);
+  };
+
+  const onDragMove = (e: React.PointerEvent) => {
+    const d = dragRef.current;
+    if (!d) return;
+    if (d.el) d.el.style.transform = `translateY(${e.clientY - d.startY}px)`;
+    let t = 0;
+    for (const b of d.boxes) if (e.clientY > b.mid) t++;
+    d.target = Math.min(Math.max(t, 0), d.boxes.length - 1);
+  };
+
+  const onDragEnd = () => {
+    const d = dragRef.current;
+    dragRef.current = null;
+    setLifted(null);
+    if (!d) return;
+    if (d.el) d.el.style.transform = "";
+    const from = visible.indexOf(d.key);
+    if (from === d.target) return;
+    const nextVisible = [...visible];
+    nextVisible.splice(from, 1);
+    nextVisible.splice(d.target, 0, d.key);
+    const next = [...nextVisible, ...order.filter((k) => hidden.includes(k))];
+    setOrder(next);
+    persist(next, hidden);
+  };
+
+  const move = (key: string, dir: -1 | 1) => {
+    const i = visible.indexOf(key);
+    const j = i + dir;
+    if (j < 0 || j >= visible.length) return;
+    const nextVisible = [...visible];
+    [nextVisible[i], nextVisible[j]] = [nextVisible[j], nextVisible[i]];
+    const next = [...nextVisible, ...order.filter((k) => hidden.includes(k))];
+    setOrder(next);
+    persist(next, hidden);
+  };
+  const hide = (key: string) => {
+    const h = [...hidden, key];
+    setHidden(h);
+    persist(order, h);
+  };
+  const show = (key: string) => {
+    const h = hidden.filter((k) => k !== key);
+    setHidden(h);
+    persist(order, h);
+  };
+
+  const href = (v: "month" | "week", o: number) => `/app/reports?v=${v}&o=${o}`;
+  const hiddenFigures = data.income_hidden.length > 0;
+  const nowSlice = data.series[data.series.length - 1];
+  const nothingHere =
+    data.essential.yes + data.essential.no === 0 && (nowSlice?.income ?? 0) === 0;
+  // Only the period that holds the very first entry is "your first".
+  const isFirstPeriod =
+    !!data.first_record && data.first_record >= data.from && data.first_record <= data.to;
+
+  const body: Record<string, () => React.ReactNode> = {
+    stand: () => {
+      const b = data.budget;
+      return (
+        <>
+          <div className="flex items-end justify-between gap-3 mt-3">
+            <div>
+              <div className="text-[13px] font-semibold t-secondary mb-1">Money on hand</div>
+              <div className="text-[34px] font-bold num" style={{ letterSpacing: "-0.5px" }}>
+                {data.money.amount === null ? "—" : formatINR(data.money.amount)}
+              </div>
+            </div>
+            {b && (
+              <span
+                className={`badge ${b.spent > b.amount ? "red" : "green"}`}
+                style={
+                  b.spent > b.amount
+                    ? { background: "rgba(176,86,47,.13)", color: "var(--red)" }
+                    : undefined
+                }
+              >
+                {b.spent > b.amount ? "Over" : "Inside"} the budget
+              </span>
+            )}
+          </div>
+          <div className="text-[12.5px] font-semibold t-tertiary mt-2.5 leading-snug">
+            {data.money.from === "check"
+              ? `From your balance check${data.money.as_of ? ` on ${formatDayMonth(data.money.as_of)}` : ""}, plus everything recorded since.`
+              : data.money.from === "accounts"
+                ? "From your account balances. A weekly balance check makes this sharper."
+                : "Add an account or do a balance check and this becomes a real figure."}
+          </div>
+          {copy.untrackedTake(data) && (
+            <div className="text-[13px] font-semibold t-secondary mt-2.5 leading-relaxed">
+              {copy.untrackedTake(data)}
+            </div>
+          )}
+        </>
+      );
+    },
+
+    series: () => (
+      <div className="mt-3">
+        <GroupedBars
+          rows={data.series.map((s) => ({
+            label: s.label,
+            a: s.income,
+            b: s.expense,
+            tip: `${s.label}: in ${formatINR(s.income)}, out ${formatINR(s.expense)}, kept ${formatINR(s.income - s.expense)}`,
+          }))}
+          bind={bind}
+        />
+        <Legend
+          items={[
+            { label: "Money in", color: "var(--green)" },
+            { label: "Money out", color: "var(--red)" },
+          ]}
+        />
+      </div>
+    ),
+
+    essential: () => {
+      const e = data.essential;
+      const total = e.yes + e.no;
+      const trend = data.series.filter((s) => s.nonessential_pct !== null);
+      if (total === 0) return <div className="text-[14px] font-semibold t-tertiary mt-3">No spending in this period.</div>;
+      return (
+        <div className="mt-3">
+          <SplitBar
+            parts={[
+              { value: e.yes, color: SERIES[2], tip: `Essential ${formatINR(e.yes)}` },
+              { value: e.no, color: SERIES[1], tip: `Chose to ${formatINR(e.no)}` },
+            ]}
+            bind={bind}
+          />
+          <Legend
+            items={[
+              { label: "Essential", color: SERIES[2], value: formatINR(e.yes) },
+              { label: "Chose to", color: SERIES[1], value: formatINR(e.no) },
+            ]}
+          />
+          {trend.length > 1 && (
+            <div className="mt-4">
+              <div className="text-[12.5px] font-semibold t-tertiary mb-1.5">
+                The share you chose to spend, month by month
+              </div>
+              <LineChart
+                points={trend.map((s) => s.nonessential_pct ?? 0)}
+                labels={trend.map((s) => s.label)}
+                format={(n) => `${Math.round(n)}%`}
+                tips={trend.map((s) => `${s.label}: ${s.nonessential_pct}% chosen`)}
+                bind={bind}
+              />
+            </div>
+          )}
+          <Link href="/app/categories" className="text-[13px] font-bold t-secondary underline mt-3 inline-block">
+            Change which categories are essential
+          </Link>
+        </div>
+      );
+    },
+
+    categories: () => {
+      const rows = data.categories.slice(0, 9);
+      if (!rows.length) return <div className="text-[14px] font-semibold t-tertiary mt-3">Nothing yet.</div>;
+      return (
+        <div className="mt-3">
+          <RankedBars
+            rows={rows.map((c) => ({
+              label: c.name,
+              value: c.amount,
+              color: c.essential ? SERIES[2] : SERIES[1],
+              tip: `${c.name}: ${formatINR(c.amount)} over ${c.entries} ${c.entries === 1 ? "entry" : "entries"} · ${c.essential ? "essential" : "chose to"}`,
+            }))}
+            bind={bind}
+          />
+          <Legend
+            items={[
+              { label: "Essential", color: SERIES[2] },
+              { label: "Chose to", color: SERIES[1] },
+            ]}
+          />
+        </div>
+      );
+    },
+
+    pace: () => {
+      const b = data.budget;
+      if (!b)
+        return (
+          <div className="mt-3">
+            <div className="text-[14px] font-semibold t-tertiary leading-relaxed">
+              No family budget is set for this month, so there is no pace to show.
+            </div>
+            <Link href="/app/budgets/new" className="text-[13px] font-bold underline mt-2 inline-block">
+              Set one
+            </Link>
+          </div>
+        );
+      return (
+        <div className="mt-4">
+          <div className="flex items-end justify-between gap-3 mb-3">
+            <div className="text-[22px] font-bold num">{formatINR(b.spent)}</div>
+            <div className="text-[13px] font-semibold t-secondary num">of {formatINR(b.amount)}</div>
+          </div>
+          <LineChart
+            points={b.pace.map((p) => p.total)}
+            labels={[new Date(b.start).getDate().toString(), new Date(b.end).getDate().toString()]}
+            guide={b.amount}
+            guideLabel={`Budget ${short(b.amount)}`}
+            diagonal
+            tips={b.pace.map((p) => `${new Date(p.date).getDate()} — ${formatINR(p.total)} spent so far`)}
+            bind={bind}
+          />
+          <Legend
+            items={[
+              { label: "You", color: SERIES[0] },
+              { label: "Even pace", color: "var(--text-tertiary)" },
+            ]}
+          />
+        </div>
+      );
+    },
+
+    who: () => {
+      const rows = data.who.filter((w) => w.amount > 0);
+      if (!rows.length) return <div className="text-[14px] font-semibold t-tertiary mt-3">No family spending yet.</div>;
+      const total = rows.reduce((s, w) => s + w.amount, 0);
+      return (
+        <div className="mt-3">
+          <SplitBar
+            parts={rows.map((w, i) => ({
+              value: w.amount,
+              color: SERIES[i % SERIES.length],
+              tip: `${w.name}: ${formatINR(w.amount)} · ${Math.round((w.amount / total) * 100)}%`,
+            }))}
+            bind={bind}
+          />
+          <Legend
+            items={rows.map((w, i) => ({
+              label: w.name,
+              color: SERIES[i % SERIES.length],
+              value: formatINR(w.amount),
+            }))}
+          />
+        </div>
+      );
+    },
+
+    small: () => {
+      const s = data.small_spends;
+      const start = new Date(data.from);
+      const end = new Date(data.to);
+      const days: { label: string; n: number; tip: string }[] = [];
+      for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+        const key = d.toISOString().slice(0, 10);
+        const hit = s.days.find((x) => x.date === key);
+        days.push({
+          label: key,
+          n: hit?.n ?? 0,
+          tip: hit
+            ? `${new Date(key).getDate()} — ${hit.n} small spend${hit.n === 1 ? "" : "s"}, ${formatINR(hit.amount)}`
+            : `${new Date(key).getDate()} — none`,
+        });
+      }
+      return (
+        <div className="mt-3">
+          <div className="flex items-end justify-between gap-3 mb-3.5">
+            <div>
+              <div className="text-[22px] font-bold num">{formatINR(s.total)}</div>
+              <div className="text-[12.5px] font-semibold t-tertiary mt-1">
+                {s.count} {s.count === 1 ? "entry" : "entries"} under {formatINR(data.small)}
+              </div>
+            </div>
+          </div>
+          <DayGrid days={days} bind={bind} />
+        </div>
+      );
+    },
+
+    interest: () => {
+      const { paid, earned } = data.interest;
+      const max = Math.max(paid, earned, 1);
+      if (paid === 0 && earned === 0)
+        return (
+          <div className="text-[14px] font-semibold t-tertiary mt-3 leading-relaxed">
+            No loan interest went either way this period.
+          </div>
+        );
+      return (
+        <div className="mt-3.5">
+          <div className="flex items-center justify-between gap-3 mb-1.5">
+            <span className="text-[13px] font-semibold t-secondary">Paid on money you took</span>
+            <span className="text-[13px] font-bold num t-red">{formatINR(paid)}</span>
+          </div>
+          <div className="bar-track">
+            <div className="bar-fill" style={{ width: `${(paid / max) * 100}%`, background: "var(--red)" }} />
+          </div>
+          <div className="flex items-center justify-between gap-3 mt-3 mb-1.5">
+            <span className="text-[13px] font-semibold t-secondary">Earned on money you gave</span>
+            <span className="text-[13px] font-bold num t-green">{formatINR(earned)}</span>
+          </div>
+          <div className="bar-track">
+            <div className="bar-fill" style={{ width: `${(earned / max) * 100}%`, background: "var(--green)" }} />
+          </div>
+        </div>
+      );
+    },
+
+    sources: () => (
+      <div className="mt-3">
+        {data.sources.mine.length ? (
+          <RankedBars
+            rows={data.sources.mine.map((s) => ({
+              label: s.name,
+              value: s.amount,
+              color: "var(--green)",
+              tip: `${s.name}: ${formatINR(s.amount)}`,
+            }))}
+            bind={bind}
+          />
+        ) : (
+          <div className="text-[14px] font-semibold t-tertiary">No income recorded in this period.</div>
+        )}
+        {data.sources.others.map((o) => (
+          <div key={o.user_id} className="mt-3.5 pt-3 border-t" style={{ borderColor: "var(--border)" }}>
+            {o.view === "full" && o.items?.length ? (
+              <>
+                <div className="text-[13px] font-bold t-secondary mb-2">{o.name}</div>
+                <RankedBars
+                  rows={o.items.map((s) => ({
+                    label: s.name,
+                    value: s.amount,
+                    color: SERIES[4],
+                    tip: `${o.name} — ${s.name}: ${formatINR(s.amount)}`,
+                  }))}
+                  bind={bind}
+                />
+              </>
+            ) : (
+              <>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-[13.5px] font-bold">{o.name}</span>
+                  <span className="text-[13.5px] font-extrabold num">
+                    {o.total === null ? "Not shown" : formatINR(o.total)}
+                  </span>
+                </div>
+                <div className="text-[12.5px] font-semibold t-tertiary mt-1.5 leading-snug">
+                  {o.total === null
+                    ? `${o.name} keeps their entries private, so their income is left out of every figure here rather than hidden inside one.`
+                    : "Total only. No figure on this screen is built out of one of their entries."}
+                </div>
+              </>
+            )}
+          </div>
+        ))}
+      </div>
+    ),
+
+    projects: () => {
+      const moved = data.projects.filter((p) => p.income > 0 || p.spent > 0);
+      if (!moved.length)
+        return (
+          <div className="text-[14px] font-semibold t-tertiary mt-3 leading-relaxed">
+            {data.projects.length
+              ? "No money has gone through a project this period."
+              : "No projects yet. A poultry batch, a trip or a build is a project."}
+          </div>
+        );
+      return (
+        <div className="mt-3.5">
+          <ProfitBars
+            rows={moved.map((p) => ({
+              label: p.name.length > 9 ? p.name.slice(0, 8) + "…" : p.name,
+              value: p.status === "active" ? -(p.spent - p.income) : p.profit,
+              running: p.status === "active",
+              tip:
+                p.status === "active"
+                  ? `${p.name}: running · ${formatINR(p.income)} in, ${formatINR(p.spent)} spent`
+                  : `${p.name}: ${p.profit >= 0 ? "profit" : "loss"} ${formatINR(Math.abs(p.profit))}`,
+            }))}
+            bind={bind}
+          />
+          <Legend
+            items={[
+              { label: "Closed", color: SERIES[2] },
+              { label: "Still running", color: OTHER },
+            ]}
+          />
+        </div>
+      );
+    },
+
+    personal: () => (
+      <div className="mt-3">
+        {data.personal.map((p) => (
+          <div key={p.user_id} className="flex items-center justify-between gap-3 py-2">
+            <span className="text-[14px] font-bold">{p.name}</span>
+            <span className="text-[14px] font-extrabold num">
+              {p.amount === null ? <span className="t-tertiary font-semibold text-[13px]">Not shown</span> : formatINR(p.amount)}
+            </span>
+          </div>
+        ))}
+      </div>
+    ),
+
+    transfers: () =>
+      data.transfers.count === 0 ? (
+        <div className="text-[14px] font-semibold t-tertiary mt-3">
+          Neither of you moved money to the other this period.
+        </div>
+      ) : (
+      <div className="mt-3">
+        <div className="flex items-center justify-between gap-3 py-1.5">
+          <span className="text-[13.5px] font-semibold t-secondary">Out of your pocket</span>
+          <span className="text-[14px] font-bold num">{formatINR(data.transfers.out)}</span>
+        </div>
+        <div className="flex items-center justify-between gap-3 py-1.5">
+          <span className="text-[13.5px] font-semibold t-secondary">Into your pocket</span>
+          <span className="text-[14px] font-bold num">{formatINR(data.transfers.in)}</span>
+        </div>
+      </div>
+    ),
+  };
+
+  const subs: Record<string, string> = {
+    series: "Last 6 months",
+    essential: "Everything you spent this period, not only the family budget. Each category is marked once; a single entry can be changed.",
+    categories: "Family spending, biggest first. Colour says essential or not.",
+    pace: "What you have spent, against spending it evenly",
+    who: "Family spending only. Personal spends are never in here.",
+    small: "Each square is a day. Darker means more of them.",
+    interest: "What your loans cost, against what they earn",
+    sources: "Your sources, biggest first",
+    projects: "Profit when a project is closed. Grey means still running.",
+    personal: "Outside the family budget. Each person chooses what the other sees.",
+    transfers: "Not spending — money changing pockets",
+  };
+  const takes: Record<string, string | null> = {
+    stand: copy.standTake(data),
+    series: copy.seriesTake(data),
+    essential: copy.essentialTake(data),
+    categories: copy.categoryTake(data),
+    pace: copy.paceTake(data),
+    who: copy.whoTake(data),
+    small: copy.smallTake(data),
+    interest: copy.interestTake(data),
+    sources: copy.sourcesTake(data),
+    projects: copy.projectTake(data),
+    personal: null,
+    transfers: copy.transferTake(data),
+  };
+
+  return (
+    <div onPointerMove={onDragMove} onPointerUp={onDragEnd} onPointerCancel={onDragEnd}>
+      {/* one slim line: the period, and nothing else */}
+      <div className="flex items-center gap-2 px-5 pb-3">
+        <Link href={href(view, offset - 1)} className="icon-btn !w-9 !h-9" aria-label="Earlier">
+          <IconChevronLeft size={17} stroke={2} />
+        </Link>
+        <div className="flex-1 min-w-0 text-center">
+          <div className="text-[15px] font-extrabold truncate">{label}</div>
+        </div>
+        <Link
+          href={href(view, offset + 1)}
+          className={`icon-btn !w-9 !h-9 ${offset >= 0 ? "pointer-events-none opacity-35" : ""}`}
+          aria-label="Later"
+          aria-disabled={offset >= 0}
+        >
+          <IconChevronRight size={17} stroke={2} />
+        </Link>
+        <div className="segmented shrink-0">
+          {(["month", "week"] as const).map((v) => (
+            <Link key={v} href={href(v, 0)} className={`seg !py-[7px] !px-2.5 !text-[12.5px] ${view === v ? "active" : ""}`}>
+              {v === "month" ? "Month" : "Week"}
+            </Link>
+          ))}
+        </div>
+      </div>
+
+      <div className="px-5">
+        {hiddenFigures && (
+          <div className="nudge !mb-3">
+            <div className="nudge-head !mb-0">
+              <p>
+                {`${data.income_hidden.join(" and ")} ${data.income_hidden.length === 1 ? "keeps" : "keep"} their entries private, so the family figures below leave them out rather than hide them inside a total.`}
+              </p>
+            </div>
+          </div>
+        )}
+
+        {nothingHere ? (
+          <div className="text-[13px] font-semibold t-tertiary leading-relaxed mb-3">
+            {`Nothing was recorded in this ${view === "week" ? "week" : "month"}.`}
+          </div>
+        ) : isFirstPeriod && data.months_of_data <= 1 ? (
+          <div className="text-[13px] font-semibold t-tertiary leading-relaxed mb-3">
+            {`This is your first ${view === "week" ? "week" : "month"} of entries, so nothing here is compared with anything yet. The comparisons start from the next one.`}
+          </div>
+        ) : null}
+
+        {editing && hidden.length > 0 && (
+          <div className="mb-3">
+            <div className="text-[12.5px] font-semibold t-secondary mb-2">Hidden — tap to bring back</div>
+            {hidden.map((k) => (
+              <button
+                key={k}
+                onClick={() => show(k)}
+                className="inline-flex items-center text-[12.5px] font-bold px-3 py-2 rounded-full mr-1.5 mb-1.5 t-secondary"
+                style={{ border: "1px dashed rgba(0,0,0,.2)" }}
+              >
+                + {CARD_NAMES[k]}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {visible.map((k, i) => (
+          <Card
+            key={k}
+            id={k}
+            title={CARD_NAMES[k]}
+            sub={subs[k]}
+            take={takes[k]}
+            editing={editing}
+            first={i === 0}
+            last={i === visible.length - 1}
+            onHide={() => hide(k)}
+            onMove={(dir) => move(k, dir)}
+            onGrip={onGrip(k)}
+            lifted={lifted === k}
+          >
+            {body[k]?.()}
+          </Card>
+        ))}
+
+        <div className="flex gap-2 mt-4 mb-6">
+          <button onClick={() => setEditing((v) => !v)} className={`btn flex-1 ${editing ? "btn-primary" : "btn-secondary"}`}>
+            <IconLayoutGrid size={17} stroke={1.8} />
+            {editing ? "Done" : "Arrange"}
+          </button>
+          <a href={printHref} target="_blank" rel="noopener" className="btn btn-secondary flex-1">
+            <IconFileText size={17} stroke={1.8} />
+            Save as PDF
+          </a>
+        </div>
+      </div>
+      {tipNode}
+    </div>
+  );
+}

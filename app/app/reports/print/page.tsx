@@ -1,0 +1,230 @@
+import { createClient } from "@/lib/supabase/server";
+import { failed } from "@/lib/log-supabase-error";
+import { getMe } from "@/lib/session";
+import { formatINR } from "@/lib/format";
+import { parseOffset, parseView, reportPeriod } from "@/lib/report-period";
+import type { ReportData } from "@/lib/types";
+import { CARD_NAMES, DEFAULT_ORDER } from "@/lib/report-cards";
+import PrintButton from "@/components/reports/print-button";
+import { GroupedBars, ProfitBars, RankedBars, SERIES, SplitBar } from "@/components/reports/chart-kit";
+import * as copy from "@/lib/report-copy";
+import { SMALL_SPEND } from "../page";
+
+function Section({
+  k,
+  children,
+  take,
+}: {
+  k: string;
+  children?: React.ReactNode;
+  take?: string | null;
+}) {
+  return (
+    <section className="p-sec">
+      <h2>{CARD_NAMES[k]}</h2>
+      {children}
+      {take && <p className="p-take">{take}</p>}
+    </section>
+  );
+}
+
+/**
+ * The report as one printable page.
+ *
+ * It opens in a new tab rather than inside the installed app, because that is
+ * where an iPhone offers Print and Save to Files. The page carries no app
+ * chrome and no interaction, only the same figures in the same order, with
+ * the same cards hidden — and, because it is built by the same database
+ * function, under the same privacy rules. A PDF can never show more than the
+ * person who made it can see on screen.
+ */
+export default async function ReportPrintPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ v?: string; o?: string }>;
+}) {
+  const { v, o } = await searchParams;
+  const view = parseView(v);
+  const offset = parseOffset(o);
+  const period = reportPeriod(view, offset);
+
+  const supabase = await createClient();
+  const [me, res] = await Promise.all([
+    getMe(),
+    supabase.rpc("fp_report", { p_from: period.from, p_to: period.to, p_small: SMALL_SPEND }),
+  ]);
+  if (res.error) throw failed("reports-print", "Could not build your report.", res);
+  const d = res.data as ReportData | null;
+  if (!d) return <div style={{ padding: 24 }}>Nothing to print yet.</div>;
+
+  const saved = (d.layout?.order ?? []).filter((k) => CARD_NAMES[k]);
+  const hidden = d.layout?.hidden ?? [];
+  const order = [...saved, ...DEFAULT_ORDER.filter((k) => !saved.includes(k))].filter(
+    (k) => !hidden.includes(k),
+  );
+
+  const blocks: Record<string, React.ReactNode> = {
+    stand: (
+      <Section k="stand" take={copy.standTake(d)}>
+        <p className="p-big">{d.money.amount === null ? "—" : formatINR(d.money.amount)}</p>
+        <p className="p-sub">Money on hand</p>
+        {d.budget && (
+          <p className="p-row">
+            <span>Family budget</span>
+            <span>
+              {formatINR(d.budget.spent)} of {formatINR(d.budget.amount)}
+            </span>
+          </p>
+        )}
+      </Section>
+    ),
+    series: (
+      <Section k="series" take={copy.seriesTake(d)}>
+        <GroupedBars
+          rows={d.series.map((s) => ({ label: s.label, a: s.income, b: s.expense, tip: "" }))}
+        />
+        <p className="p-sub">Green is money in, terracotta is money out.</p>
+      </Section>
+    ),
+    essential: (
+      <Section k="essential" take={copy.essentialTake(d)}>
+        <SplitBar
+          parts={[
+            { value: d.essential.yes, color: SERIES[2], tip: "" },
+            { value: d.essential.no, color: SERIES[1], tip: "" },
+          ]}
+        />
+        <p className="p-row">
+          <span>Essential</span>
+          <span>{formatINR(d.essential.yes)}</span>
+        </p>
+        <p className="p-row">
+          <span>Chose to</span>
+          <span>{formatINR(d.essential.no)}</span>
+        </p>
+      </Section>
+    ),
+    categories: (
+      <Section k="categories" take={copy.categoryTake(d)}>
+        <RankedBars
+          rows={d.categories.slice(0, 9).map((c) => ({
+            label: c.name,
+            value: c.amount,
+            color: c.essential ? SERIES[2] : SERIES[1],
+            tip: "",
+          }))}
+        />
+      </Section>
+    ),
+    pace: d.budget ? (
+      <Section k="pace" take={copy.paceTake(d)}>
+        <p className="p-row">
+          <span>Spent so far</span>
+          <span>
+            {formatINR(d.budget.spent)} of {formatINR(d.budget.amount)}
+          </span>
+        </p>
+      </Section>
+    ) : null,
+    who: (
+      <Section k="who" take={copy.whoTake(d)}>
+        {d.who.map((w) => (
+          <p className="p-row" key={w.user_id}>
+            <span>{w.name}</span>
+            <span>{formatINR(w.amount)}</span>
+          </p>
+        ))}
+      </Section>
+    ),
+    small: (
+      <Section k="small" take={copy.smallTake(d)}>
+        <p className="p-row">
+          <span>
+            {d.small_spends.count} entries under {formatINR(d.small)}
+          </span>
+          <span>{formatINR(d.small_spends.total)}</span>
+        </p>
+      </Section>
+    ),
+    interest: (
+      <Section k="interest" take={copy.interestTake(d)}>
+        <p className="p-row">
+          <span>Paid</span>
+          <span>{formatINR(d.interest.paid)}</span>
+        </p>
+        <p className="p-row">
+          <span>Earned</span>
+          <span>{formatINR(d.interest.earned)}</span>
+        </p>
+      </Section>
+    ),
+    sources: (
+      <Section k="sources" take={copy.sourcesTake(d)}>
+        {d.sources.mine.map((s) => (
+          <p className="p-row" key={s.name}>
+            <span>{s.name}</span>
+            <span>{formatINR(s.amount)}</span>
+          </p>
+        ))}
+        {d.sources.others.map((other) => (
+          <p className="p-row" key={other.user_id}>
+            <span>{other.name}</span>
+            <span>{other.total === null ? "Not shown" : formatINR(other.total)}</span>
+          </p>
+        ))}
+      </Section>
+    ),
+    projects: d.projects.length ? (
+      <Section k="projects" take={copy.projectTake(d)}>
+        <ProfitBars
+          rows={d.projects.map((p) => ({
+            label: p.name.length > 9 ? p.name.slice(0, 8) + "…" : p.name,
+            value: p.status === "active" ? -(p.spent - p.income) : p.profit,
+            running: p.status === "active",
+            tip: "",
+          }))}
+        />
+        <p className="p-sub">Grey is a project that is still running, so its bar is cost, not profit.</p>
+      </Section>
+    ) : null,
+    personal: (
+      <Section k="personal">
+        {d.personal.map((p) => (
+          <p className="p-row" key={p.user_id}>
+            <span>{p.name}</span>
+            <span>{p.amount === null ? "Not shown" : formatINR(p.amount)}</span>
+          </p>
+        ))}
+      </Section>
+    ),
+    transfers: <Section k="transfers" take={copy.transferTake(d)} />,
+  };
+
+  return (
+    <div className="p-page">
+      <div className="p-bar">
+        <PrintButton />
+        <span>On an iPhone: Share, then Print, then pinch the preview open to save it as a PDF.</span>
+      </div>
+
+      <header className="p-head">
+        <h1>Family Purse — {period.label}</h1>
+        <p>
+          Made by {me.name} on{" "}
+          {new Date().toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}. It shows what {me.name.split(" ")[0]} can
+          see, and nothing more.
+        </p>
+        {d.income_hidden.length > 0 && (
+          <p className="p-warn">
+            {`${d.income_hidden.join(" and ")} ${d.income_hidden.length === 1 ? "keeps" : "keep"} their entries private, so they are left out of every figure here.`}
+          </p>
+        )}
+      </header>
+
+      {order.map((k) => (
+        <div key={k}>{blocks[k] ?? null}</div>
+      ))}
+      <p className="p-foot">Family Purse</p>
+    </div>
+  );
+}

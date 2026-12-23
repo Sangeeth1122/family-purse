@@ -597,3 +597,58 @@ input[type="date"].input { min-width: 0; min-height: 52px; -webkit-appearance: n
   .sheet-wrap { max-width: 390px; }
   .sheet { max-width: 390px; }
 }
+
+/* ---- Report charts ---- */
+:root { --grid-ink: rgba(0, 0, 0, 0.08); }
+.r-ax {
+  font-size: 10.5px; font-weight: 700; fill: var(--text-tertiary);
+  font-family: inherit;
+}
+.r-vl {
+  font-size: 11px; font-weight: 800; fill: var(--text-secondary);
+  font-family: inherit; font-variant-numeric: tabular-nums;
+}
+.r-cat {
+  font-size: 12.5px; font-weight: 700; fill: var(--text); font-family: inherit;
+}
+
+/* ---- The printable report ----
+   A separate page, opened in a new tab, because that is where an iPhone
+   offers Print and Save to Files. No app frame, no bottom nav, nothing that
+   moves. */
+.p-page {
+  max-width: 640px; margin: 0 auto; padding: 20px 20px 60px;
+  background: #fff; color: #1a1a18;
+}
+.p-bar {
+  display: flex; flex-direction: column; gap: 8px; align-items: flex-start;
+  padding: 14px; margin-bottom: 20px; border-radius: 10px;
+  background: #f1ede4; font-size: 13px; font-weight: 600; color: #6b665c; line-height: 1.5;
+}
+.p-btn {
+  padding: 11px 16px; border-radius: 8px; border: none; cursor: pointer;
+  background: #1a1a18; color: #fff; font-family: inherit; font-size: 14px; font-weight: 700;
+}
+.p-head { border-bottom: 2px solid #1a1a18; padding-bottom: 14px; margin-bottom: 8px; }
+.p-head h1 { font-size: 21px; font-weight: 800; }
+.p-head p { font-size: 12.5px; font-weight: 600; color: #6b665c; margin-top: 6px; line-height: 1.5; }
+.p-head .p-warn { color: #b0562f; font-weight: 700; }
+.p-sec { padding: 16px 0; border-bottom: 1px solid rgba(0, 0, 0, 0.1); break-inside: avoid; }
+.p-sec h2 { font-size: 15px; font-weight: 800; margin-bottom: 10px; }
+.p-big { font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.p-sub { font-size: 12px; font-weight: 600; color: #6b665c; margin-top: 6px; }
+.p-row {
+  display: flex; justify-content: space-between; gap: 16px; padding: 5px 0;
+  font-size: 13.5px; font-weight: 600; font-variant-numeric: tabular-nums;
+}
+.p-row span:last-child { font-weight: 800; }
+.p-take { font-size: 13.5px; font-weight: 600; line-height: 1.55; margin-top: 11px; color: #3a3832; }
+.p-foot { margin-top: 24px; font-size: 11px; font-weight: 700; color: #a8a398; text-align: center; }
+@media print {
+  .p-bar { display: none; }
+  .p-page { padding: 0; max-width: none; }
+  @page { margin: 14mm; }
+}
+
+/* The printable report fills the window: no phone frame, no nav gap. */
+.app-frame:has(.p-page) { padding-bottom: 0; }

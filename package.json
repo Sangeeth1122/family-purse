@@ -13,7 +13,6 @@
     "db:test-cards": "tsx scripts/test-cards.ts",
     "db:test-loans": "tsx scripts/test-loans.ts",
     "db:test-projects": "tsx scripts/test-projects.ts",
-    "db:test-reports": "tsx scripts/test-reports.ts",
     "db:test-pwa": "tsx scripts/test-pwa.ts",
     "db:test-invitations": "tsx scripts/test-invitations.ts",
     "db:test-budgets": "tsx scripts/test-budgets.ts",
