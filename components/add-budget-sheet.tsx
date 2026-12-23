@@ -1,9 +1,10 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Link from "next/link";
 import { useEsc } from "@/components/use-esc";
 import { useRouter } from "next/navigation";
-import { IconPlus, IconX, IconCalendar, IconFolderOpen } from "@tabler/icons-react";
+import { IconPlus, IconX, IconCalendar, IconFolderOpen, IconArrowLeft } from "@tabler/icons-react";
 import { createClient } from "@/lib/supabase/client";
 import { formatINR, parseINR, toINRInput } from "@/lib/format";
 import type { Category } from "@/lib/types";
@@ -45,33 +46,21 @@ function getMonthBounds(monthValue: string): { start: string; end: string } {
   return { start, end };
 }
 
+/** Both triggers go to /app/budgets/new, a full screen rather than a sheet. */
 export function AddBudgetButton({ className = "" }: { className?: string } = {}) {
-  const [open, setOpen] = useState(false);
   return (
-    <>
-      <button
-        type="button"
-        className={`icon-btn ${className}`}
-        aria-label="Add budget"
-        onClick={() => setOpen(true)}
-      >
-        <IconPlus size={18} />
-      </button>
-      {open && <AddBudgetSheet open onClose={() => setOpen(false)} />}
-    </>
+    <Link href="/app/budgets/new" className={`icon-btn ${className}`} aria-label="Add budget">
+      <IconPlus size={18} />
+    </Link>
   );
 }
 
 /** The dashed "Add budget" row at the foot of mockup 29. */
 export function AddBudgetRow() {
-  const [open, setOpen] = useState(false);
   return (
-    <>
-      <button type="button" className="btn btn-ghost w-full" onClick={() => setOpen(true)}>
-        <IconPlus size={16} /> Add budget
-      </button>
-      {open && <AddBudgetSheet open onClose={() => setOpen(false)} />}
-    </>
+    <Link href="/app/budgets/new" className="btn btn-ghost w-full">
+      <IconPlus size={16} /> Add budget
+    </Link>
   );
 }
 
@@ -80,12 +69,21 @@ export default function AddBudgetSheet({
   onClose,
   budget,
   onDeleted,
+  variant = "sheet",
 }: {
   open: boolean;
   onClose: () => void;
   budget?: EditableBudget | null;
   /** Edit mode only: called after the budget has been deactivated. */
   onDeleted?: () => void;
+  /**
+   * "page" renders the same form as an ordinary screen: no overlay, no
+   * scroll lock on the page behind, no sticky action bar, no keyboard-aware
+   * sizing. This form is the tallest in the app and the one people fill in
+   * with the keyboard up, and it froze a phone as a sheet. A screen that
+   * scrolls the way every other screen scrolls cannot.
+   */
+  variant?: "sheet" | "page";
 }) {
   const router = useRouter();
   const editing = !!budget;
@@ -110,7 +108,7 @@ export default function AddBudgetSheet({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEsc(true, onClose);
+  useEsc(variant === "sheet", onClose);
 
   useEffect(() => {
     let alive = true;
@@ -242,21 +240,9 @@ export default function AddBudgetSheet({
     router.refresh();
   }
 
-  if (!open) return null;
+  const formBody = (
+    <>
 
-  return (
-    <div className="sheet-overlay" role="dialog" aria-modal="true" aria-labelledby="add-budget-title">
-      <div className="sheet-wrap">
-        <div className="sheet sheet-sticky-action">
-          <div className="handle" />
-          <div className="sheet-head">
-            <h2 id="add-budget-title">{editing ? "Edit budget" : "Add budget"}</h2>
-            <button type="button" className="close-btn" aria-label="Close" onClick={onClose}>
-              <IconX size={16} />
-            </button>
-          </div>
-
-          <form onSubmit={onSubmit}>
             <div className="field">
               <span className="field-label">Budget type</span>
               <div className="type-row">
@@ -306,7 +292,7 @@ export default function AddBudgetSheet({
                   ₹
                 </span>
                 <input
-                  className="input pl-8 num"
+                  className="input pl-9 num"
                   inputMode="decimal"
                   value={totalAmount}
                   onChange={(e) => setTotalAmount(toINRInput(e.target.value))}
@@ -446,7 +432,44 @@ export default function AddBudgetSheet({
                 )}
               </div>
             </div>
-          </form>
+    </>
+  );
+
+  if (!open) return null;
+
+  const title = editing ? "Edit budget" : "Add budget";
+
+  if (variant === "page") {
+    return (
+      <div className="min-h-screen pb-24">
+        <div className="flex items-center gap-3 px-5 pt-5 pb-3">
+          <button type="button" className="icon-btn" aria-label="Back" onClick={onClose}>
+            <IconArrowLeft size={18} />
+          </button>
+          <h1 className="text-[22px] font-bold" style={{ letterSpacing: "-0.01em" }}>
+            {title}
+          </h1>
+        </div>
+        <div className="px-5">
+          <form onSubmit={onSubmit}>{formBody}</form>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="sheet-overlay" role="dialog" aria-modal="true" aria-labelledby="add-budget-title">
+      <div className="sheet-wrap">
+        <div className="sheet sheet-sticky-action">
+          <div className="handle" />
+          <div className="sheet-head">
+            <h2 id="add-budget-title">{title}</h2>
+            <button type="button" className="close-btn" aria-label="Close" onClick={onClose}>
+              <IconX size={16} />
+            </button>
+          </div>
+
+          <form onSubmit={onSubmit}>{formBody}</form>
         </div>
       </div>
     </div>

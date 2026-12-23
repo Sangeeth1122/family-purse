@@ -287,11 +287,10 @@ body {
 .sheet-overlay {
   /* Pinned to the visible part of the screen, not the whole page. When the
      keyboard is up on an iPhone those are not the same thing, and the
-     difference is what used to hide the save button. The two variables are
-     kept current by components/visual-viewport.tsx; the fallbacks are what a
-     browser without visualViewport gets. */
-  position: fixed; left: 0; right: 0;
-  top: var(--vv-top, 0px);
+     difference is what used to hide the save button. --vv-height is kept
+     current by components/visual-viewport.tsx; the fallback is what a browser
+     without visualViewport gets. */
+  position: fixed; left: 0; right: 0; top: 0;
   height: var(--vv-height, 100dvh);
   background: rgba(0, 0, 0, 0.35);
   display: flex; align-items: flex-end; justify-content: center; z-index: 50;
@@ -356,9 +355,11 @@ body {
 .sheet.sheet-reminders .rem-row { border-bottom: 1px solid var(--border); }
 .sheet.sheet-reminders .rem-row:last-child { border-bottom: none; }
 
-/* A sheet whose action button must stay reachable with the keyboard up. */
+/* A sheet whose action button must stay reachable with the keyboard up.
+   Scoped to .sheet: the same form rendered as a full page wants an ordinary
+   button at the end, not a bar stuck to the bottom of the window. */
 .sheet.sheet-sticky-action { padding-bottom: 0; }
-.sheet-actions {
+.sheet .sheet-actions {
   position: sticky; bottom: 0; z-index: 2;
   background: var(--bg);
   padding: 10px 0 calc(16px + env(safe-area-inset-bottom));

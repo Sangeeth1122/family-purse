@@ -68,6 +68,7 @@ export default function BudgetEditPage() {
 
   return (
     <AddBudgetSheet
+      variant="page"
       open
       budget={budget}
       onClose={() => router.push(`/app/budgets/${id}`)}

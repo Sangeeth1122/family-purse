@@ -13,7 +13,6 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import { formatINR } from "@/lib/format";
 import type { BudgetDetail } from "@/lib/types";
-import AddBudgetSheet from "@/components/add-budget-sheet";
 
 export type UnallocatedRow = {
   categoryId: string;
@@ -61,7 +60,6 @@ export default function BudgetDetailView({
   const router = useRouter();
   const { budget, allocations } = detail;
   const [menuOpen, setMenuOpen] = useState(false);
-  const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -145,7 +143,7 @@ export default function BudgetDetailView({
             style={{ borderColor: "var(--border)" }}
             onClick={() => {
               setMenuOpen(false);
-              setEditing(true);
+              router.push(`/app/budgets/${budget.id}/edit`);
             }}
           >
             <IconPencil size={16} stroke={1.8} /> Edit budget
@@ -241,7 +239,11 @@ export default function BudgetDetailView({
       <div className="section-label">
         Category allocations
         {isAdmin && (
-          <button type="button" className="action" onClick={() => setEditing(true)}>
+          <button
+            type="button"
+            className="action"
+            onClick={() => router.push(`/app/budgets/${budget.id}/edit`)}
+          >
             Edit
           </button>
         )}
@@ -332,33 +334,6 @@ export default function BudgetDetailView({
         the budget total minus everything allocated, so it can run out on its own.
       </p>
 
-      {editing && (
-        <AddBudgetSheet
-          open
-          budget={{
-            budget: {
-              id: budget.id,
-              name: budget.name,
-              type: budget.type,
-              total_amount: budget.total_amount,
-              start_date: budget.start_date,
-              end_date: budget.end_date,
-              project_id: budget.project_id,
-              active: budget.active,
-            },
-            allocations: allocations.map((a) => ({
-              id: a.id,
-              category_id: a.category_id,
-              amount: a.amount,
-            })),
-          }}
-          onClose={() => setEditing(false)}
-          onDeleted={() => {
-            setEditing(false);
-            router.push("/app/budgets");
-          }}
-        />
-      )}
     </div>
   );
 }

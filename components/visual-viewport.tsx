@@ -3,41 +3,43 @@
 import { useEffect } from "react";
 
 /**
- * Keeps two CSS variables on <html> in step with the *visual* viewport — the
- * part of the screen the on-screen keyboard has not covered:
+ * Keeps `--vv-height` on <html> equal to the height of the part of the screen
+ * the on-screen keyboard has not covered, so a bottom sheet can be sized to
+ * fit above the keyboard. iOS does not shrink the layout viewport for the
+ * keyboard and ignores `interactive-widget: resizes-content`, so there is no
+ * CSS unit that tracks this.
  *
- *   --vv-height  how tall that part is
- *   --vv-top     how far down the page it starts
+ * Two deliberate restrictions, because the first version of this froze the
+ * app on a phone:
  *
- * iOS Safari does not shrink the layout viewport when the keyboard opens, and
- * it ignores `interactive-widget: resizes-content`. It slides the page up
- * instead, which took the top of a bottom sheet off the screen and left its
- * save button underneath the keyboard. Sizing `.sheet-overlay` from these two
- * values pins a sheet to the space that is actually visible, on every phone.
+ *  - It listens to `resize` only, never `scroll`. The visual viewport scrolls
+ *    constantly on iOS — every touch drag and every rubber-band — and writing
+ *    a style on each one re-laid out the overlay, which fed another scroll
+ *    event straight back in. The page never settled.
+ *  - It rounds, and writes nothing when the rounded value has not moved.
+ *    iOS reports fractional heights that flicker between two values, so even
+ *    a resize-only listener can otherwise keep re-laying out for ever.
+ *
+ * It does not track `offsetTop`. That only matters in Safari's tab UI, where
+ * the page slides under the keyboard, and reading it was the other half of
+ * the feedback loop. In the installed home-screen app it is always zero.
  */
 export function VisualViewport() {
   useEffect(() => {
     const vv = window.visualViewport;
     if (!vv) return;
 
-    let frame = 0;
+    let last = -1;
     const apply = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        const root = document.documentElement;
-        root.style.setProperty("--vv-height", `${vv.height}px`);
-        root.style.setProperty("--vv-top", `${vv.offsetTop}px`);
-      });
+      const h = Math.round(vv.height);
+      if (h === last) return;
+      last = h;
+      document.documentElement.style.setProperty("--vv-height", `${h}px`);
     };
 
     apply();
     vv.addEventListener("resize", apply);
-    vv.addEventListener("scroll", apply);
-    return () => {
-      cancelAnimationFrame(frame);
-      vv.removeEventListener("resize", apply);
-      vv.removeEventListener("scroll", apply);
-    };
+    return () => vv.removeEventListener("resize", apply);
   }, []);
 
   return null;
