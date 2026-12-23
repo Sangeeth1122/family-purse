@@ -129,8 +129,8 @@ export default function BalanceCheckSheet({ onClose }: { onClose: () => void }) 
             <p className="text-[14px] font-semibold t-secondary leading-relaxed mb-4">
               Open your bank app and add up what you actually have, across every
               account and any cash. Answering changes none of your entries — it
-              only measures how much has gone unrecorded. It works best at the end of
-              the day, once that day&apos;s spends are in.
+              only measures how much has gone unrecorded. Enter today&apos;s spends
+              first; anything you add afterwards is taken off from here.
             </p>
 
             <div className="amt-field">

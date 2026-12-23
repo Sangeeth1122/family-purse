@@ -90,3 +90,41 @@ export function initials(name: string): string {
     .join("")
     .toUpperCase();
 }
+
+/** Today in India, for code that runs on the server, whose own clock is UTC. */
+export function todayInIndia(): string {
+  return new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+}
+
+/** "5 Dec 2026". */
+export function formatDate(date: string): string {
+  return new Date(date).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+}
+
+/** "2026-12" to its first day, last day and name. */
+export function monthSpan(month: string): { from: string; to: string; label: string } {
+  const [y, m] = month.split("-").map(Number);
+  const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  return {
+    from: `${month}-01`,
+    to: `${month}-${String(last).padStart(2, "0")}`,
+    label: new Date(y, m - 1, 1).toLocaleDateString("en-IN", { month: "long", year: "numeric" }),
+  };
+}
+
+/** The month before or after: shiftMonth("2026-12", 1) is "2027-01". */
+export function shiftMonth(month: string, by: number): string {
+  const [y, m] = month.split("-").map(Number);
+  const d = new Date(Date.UTC(y, m - 1 + by, 1));
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+}
+
+/** "1–31 Aug", or "12 Aug – 4 Sep 2026" when it spans months. */
+export function periodLabel(start: string, end: string): string {
+  const s = new Date(start);
+  const e = new Date(end);
+  const mon = (d: Date) => d.toLocaleDateString("en-IN", { month: "short" });
+  if (start.slice(0, 7) === end.slice(0, 7)) return `${s.getDate()}–${e.getDate()} ${mon(e)} ${e.getFullYear()}`;
+  const startYear = s.getFullYear() === e.getFullYear() ? "" : ` ${s.getFullYear()}`;
+  return `${s.getDate()} ${mon(s)}${startYear} – ${e.getDate()} ${mon(e)} ${e.getFullYear()}`;
+}

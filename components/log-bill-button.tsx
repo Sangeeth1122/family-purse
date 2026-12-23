@@ -2,48 +2,56 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
-import { localToday } from "@/lib/format";
+import { formatINR, localToday, parseINR, toINRInput } from "@/lib/format";
+import ConfirmDialog from "@/components/confirm-dialog";
+import { useRpc } from "@/components/use-rpc";
 
 /**
- * Confirms a recurring bill as a spend. One tap: the amount, category and
- * spend type are already on the bill, which is the whole point — rent is the
- * same number every month and typing it out again is what stops it being
- * entered at all.
+ * Confirms a recurring bill as a spend. The amount is already filled in, and
+ * can be changed for the bills that differ a little each month.
  */
-export default function LogBillButton({
-  billId,
-  label = "Log it",
-}: {
-  billId: string;
-  label?: string;
-}) {
+export default function LogBillButton({ billId, amount }: { billId: string; amount: number }) {
   const router = useRouter();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { busy, error, setError, call } = useRpc();
+  const [open, setOpen] = useState(false);
+  const [value, setValue] = useState(String(amount));
 
   async function log() {
-    setBusy(true);
-    setError(null);
-    const supabase = createClient();
-    const { error: err } = await supabase.rpc("fp_log_recurring_bill", {
+    if (!(parseINR(value) > 0)) return setError("Enter the amount.");
+    const ok = await call("fp_log_recurring_bill", {
       p_bill_id: billId,
       p_date: localToday(),
+      p_amount: parseINR(value),
     });
-    setBusy(false);
-    if (err) {
-      setError(err.message);
-      return;
-    }
+    if (!ok) return;
+    setOpen(false);
     router.refresh();
   }
 
   return (
-    <div className="shrink-0 text-right">
-      <button type="button" className="chip" onClick={log} disabled={busy}>
-        {busy ? "…" : label}
+    <>
+      <button type="button" className="chip shrink-0" onClick={() => setOpen(true)}>
+        Log it
       </button>
-      {error && <p className="text-[12.5px] font-semibold t-red mt-1">{error}</p>}
-    </div>
+      {open && (
+        <ConfirmDialog
+          title="Paid this bill?"
+          action="Log it"
+          busy={busy}
+          error={error}
+          onClose={() => setOpen(false)}
+          onConfirm={log}
+        >
+          <input
+            className="input text-center"
+            aria-label="Amount paid"
+            inputMode="decimal"
+            value={value}
+            onChange={(e) => setValue(toINRInput(e.target.value))}
+          />
+          <p className="mt-2.5">Usually {formatINR(amount)}. Recorded with today&apos;s date.</p>
+        </ConfirmDialog>
+      )}
+    </>
   );
 }

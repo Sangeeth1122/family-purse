@@ -5,7 +5,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   IconHome,
-  IconChartBar,
   IconFolder,
   IconUser,
   IconPlus,
@@ -15,8 +14,20 @@ import {
   IconWallet,
   IconBuildingBank,
   IconReceipt,
+  IconList,
+  IconPig,
 } from "@tabler/icons-react";
 import AddTransactionSheet from "@/components/add-transaction-sheet";
+
+const MANAGE = [
+  { href: "/app/budgets", label: "Budgets", icon: IconWallet },
+  { href: "/app/bills", label: "Bills", icon: IconReceipt },
+  { href: "/app/accounts", label: "Accounts", icon: IconBuildingBank },
+  { href: "/app/cards", label: "Cards", icon: IconCreditCard },
+  { href: "/app/loans", label: "Loans", icon: IconScale },
+  { href: "/app/projects", label: "Projects", icon: IconFolderOpen },
+  { href: "/app/investments", label: "Investments", icon: IconPig },
+];
 
 export default function PageShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -26,16 +37,17 @@ export default function PageShell({ children }: { children: React.ReactNode }) {
 
   const active =
     pathname.startsWith("/app/dashboard") ||
-    pathname.startsWith("/app/categories") ||
-    pathname.startsWith("/app/transactions")
+    pathname.startsWith("/app/categories")
       ? "home"
-      : pathname.startsWith("/app/reports")
-        ? "reports"
+      : pathname.startsWith("/app/entries") || pathname.startsWith("/app/transactions")
+        ? "entries"
         : pathname.startsWith("/app/cards") ||
             pathname.startsWith("/app/loans") ||
             pathname.startsWith("/app/projects") ||
             pathname.startsWith("/app/budgets") ||
-            pathname.startsWith("/app/accounts")
+            pathname.startsWith("/app/accounts") ||
+            pathname.startsWith("/app/investments") ||
+            pathname.startsWith("/app/bills")
           ? "manage"
           : pathname.startsWith("/app/profile") || pathname.startsWith("/app/family")
             ? "profile"
@@ -61,7 +73,7 @@ export default function PageShell({ children }: { children: React.ReactNode }) {
 
   const nav = [
     { key: "home", label: "Home", icon: IconHome, href: "/app/dashboard" },
-    { key: "reports", label: "Reports", icon: IconChartBar, href: "/app/reports" },
+    { key: "entries", label: "Entries", icon: IconList, href: "/app/entries" },
     { key: "manage", label: "Manage", icon: IconFolder },
     { key: "profile", label: "Profile", icon: IconUser, href: "/app/profile" },
   ];
@@ -127,54 +139,17 @@ export default function PageShell({ children }: { children: React.ReactNode }) {
                 </button>
                 {manageOpen && (
                   <div className="manage-menu">
-                    <Link
-                      href="/app/cards"
-                      className="manage-menu-item"
-                      onClick={() => setManageOpen(false)}
-                    >
-                      <IconCreditCard size={17} stroke={1.8} />
-                      Cards
-                    </Link>
-                    <Link
-                      href="/app/loans"
-                      className="manage-menu-item"
-                      onClick={() => setManageOpen(false)}
-                    >
-                      <IconScale size={17} stroke={1.8} />
-                      Loans
-                    </Link>
-                    <Link
-                      href="/app/projects"
-                      className="manage-menu-item"
-                      onClick={() => setManageOpen(false)}
-                    >
-                      <IconFolderOpen size={17} stroke={1.8} />
-                      Projects
-                    </Link>
-                    <Link
-                      href="/app/budgets"
-                      className="manage-menu-item"
-                      onClick={() => setManageOpen(false)}
-                    >
-                      <IconWallet size={17} stroke={1.8} />
-                      Budgets
-                    </Link>
-                    <Link
-                      href="/app/accounts"
-                      className="manage-menu-item"
-                      onClick={() => setManageOpen(false)}
-                    >
-                      <IconBuildingBank size={17} stroke={1.8} />
-                      Accounts
-                    </Link>
-                    <Link
-                      href="/app/bills"
-                      className="manage-menu-item"
-                      onClick={() => setManageOpen(false)}
-                    >
-                      <IconReceipt size={17} stroke={1.8} />
-                      Bills
-                    </Link>
+                    {MANAGE.map((m) => (
+                      <Link
+                        key={m.href}
+                        href={m.href}
+                        className="manage-menu-item"
+                        onClick={() => setManageOpen(false)}
+                      >
+                        <m.icon size={17} stroke={1.8} />
+                        {m.label}
+                      </Link>
+                    ))}
                   </div>
                 )}
               </div>

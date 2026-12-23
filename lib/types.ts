@@ -25,6 +25,19 @@ export type Transaction = {
   /** The spend type: personal or family. Null for income, for settlements,
    *  and for project rows, which have the project as their home. */
   purse?: "personal" | "family" | null;
+  /** A specific budget this spend belongs to, instead of the family's month. */
+  budget_id?: string | null;
+  /** Own-account transfers: where the money landed. */
+  to_account_id?: string | null;
+  investment_id?: string | null;
+  grams?: number | null;
+  /** Transfers: true when this row is money coming in to its owner. */
+  incoming?: boolean;
+  transfer_reason?: "moving" | "shared" | "paying_back" | null;
+  income_source_id?: string | null;
+  covered_for?: string | null;
+  covered_amount?: number | null;
+  recurring_bill_id?: string | null;
   created_at: string;
   updated_at?: string;
   updated_by?: string | null;
@@ -51,6 +64,16 @@ export type Budget = {
   project_id: string | null;
   created_by: string;
   active: boolean;
+  /** A pot of money with no project behind it, such as a trip. */
+  specific: boolean;
+  shared: boolean;
+  closed_at: string | null;
+  /** What had been spent when it was closed. Later changes do not move it. */
+  closed_spent: number | null;
+  closed_by_name?: string | null;
+  owner_name?: string | null;
+  can_edit?: boolean;
+  ended?: boolean;
   created_at: string;
   updated_at: string;
 };
@@ -68,19 +91,9 @@ export type LegacyBudget = {
   end_date: string | null;
 };
 
-export type BudgetListItem = {
-  id: string;
-  name: string;
-  type: "monthly" | "project";
-  total_amount: number;
-  start_date: string;
-  end_date: string;
-  project_id: string | null;
-  active: boolean;
-  created_at: string;
+export type BudgetListItem = Budget & {
   total_spent: number;
   total_allocated: number;
-  rollover_amount?: number;
 };
 
 /** A budget with its category allocations, as the report and category screens read it. */
@@ -111,21 +124,40 @@ export type BudgetDetail = {
   budget: Budget;
   allocations: (BudgetAllocation & { category_name: string; category_color: string; spent: number })[];
   total_spent: number;
-  rollover_amount?: number;
 };
 
 export type AccountType = "bank" | "savings" | "cash" | "wallet";
 
-export type Account = {
+/** An account as fp_list_accounts returns it. `balance` is null when it was
+ *  only lent to you: you can pay from it, not look inside. */
+export type AccountItem = {
   id: string;
-  family_id: string;
-  user_id: string | null;
   name: string;
   type: AccountType;
-  opening_balance: number;
   status: "active" | "closed";
-  created_at: string;
-  updated_at: string;
+  user_id: string | null;
+  owner_name: string | null;
+  shared: boolean;
+  mine: boolean;
+  lent: boolean;
+  allowed_user_ids: string[];
+  opening_balance: number | null;
+  balance: number | null;
+};
+
+/** A card as fp_list_cards returns it. */
+export type CardItem = {
+  id: string;
+  name: string;
+  status: "active" | "closed";
+  due_day: number | null;
+  user_id: string;
+  owner_name: string;
+  shared: boolean;
+  mine: boolean;
+  lent: boolean;
+  allowed_user_ids: string[];
+  outstanding: number | null;
 };
 
 export type RecurringBill = {
@@ -161,14 +193,22 @@ export type UserRow = {
   name: string;
   role: "admin" | "member";
   family_id: string | null;
+  privacy: Privacy;
+  can_manage_budgets: boolean;
+  track_owes: boolean;
+  home_tab: "me" | "family";
   created_at: string;
 };
+
+/** What the family sees of someone's personal entries. */
+export type Privacy = "open" | "totals" | "private";
 
 export type Family = {
   id: string;
   name: string;
   owner_id: string;
   invite_code: string;
+  default_privacy: Privacy;
   created_at: string;
 };
 
@@ -194,6 +234,124 @@ export type Loan = {
   created_by: string;
   created_at: string;
   note: string | null;
+  style: LoanStyle;
+  emi_amount: number | null;
+  emi_day: number | null;
+};
+
+export type LoanStyle = "emi" | "interest_only" | "informal";
+
+/** A loan as fp_list_loans returns it, with its figures worked out. */
+export type LoanItem = Loan & {
+  with_name: string;
+  owner_name: string;
+  left: number;
+  interest_total: number;
+  paid_this_month: boolean;
+  can_edit: boolean;
+};
+
+export type InvestmentKind = "rd" | "sip" | "gold" | "deposit" | "chit" | "other";
+
+export type InvestmentItem = {
+  id: string;
+  owner_id: string;
+  owner_name: string;
+  mine: boolean;
+  name: string;
+  kind: InvestmentKind;
+  shared: boolean;
+  monthly_amount: number | null;
+  due_day: number | null;
+  maturity_date: string | null;
+  note: string | null;
+  status: "active" | "closed";
+  total: number;
+  this_month: number;
+  grams: number;
+};
+
+export type InvestmentOverview = {
+  items: InvestmentItem[];
+  members: { user_id: string; name: string; total: number; this_month: number }[];
+};
+
+export type IncomeSource = {
+  id: string;
+  name: string;
+  regular: boolean;
+  expected_day: number | null;
+  project_id: string | null;
+  active: boolean;
+};
+
+export type AttentionItem = {
+  key: string;
+  kind: "bill" | "loan" | "missed" | "card" | "budget" | "close" | "quiet" | "gap" | "income" | "invest";
+  family: boolean;
+  title: string;
+  detail: string | null;
+  amount: number | null;
+  due: string | null;
+  href: string;
+  ref: string | null;
+};
+
+export type MemberPeriod = {
+  user_id: string;
+  name: string;
+  role: "admin" | "member";
+  privacy: Privacy;
+  family: number;
+  project: number;
+  /** Null when that person keeps their personal spending private. */
+  personal: number | null;
+  /** Specific budgets. Only ever filled in for yourself. */
+  other: number | null;
+  family_by_category: { category_id: string | null; amount: number }[];
+};
+
+type TopCategory = { id: string; name: string; color: string; amount: number };
+
+/** Everything the home screen shows, from one call. */
+export type HomeData = {
+  today: string;
+  month: string;
+  money: {
+    user_id: string;
+    name: string;
+    amount: number | null;
+    from: "check" | "accounts" | "none" | "hidden";
+    as_of?: string;
+  }[];
+  people: MemberPeriod[];
+  my_income: number;
+  my_interest: number;
+  my_top: TopCategory[];
+  family_top: TopCategory[];
+  budgets: BudgetListItem[];
+  cards: CardItem[];
+  loans: LoanItem[];
+  projects: { id: string; name: string; income: number; spent: number }[];
+  investments: InvestmentOverview["members"];
+  owes: { user_id: string; name: string; amount: number }[];
+  last_check: { checked_on: string; amount: number } | null;
+  attention: AttentionItem[];
+};
+
+/** What the add-entry screen offers this person, from one call. */
+export type EntryOptions = {
+  me: string;
+  track_owes: boolean;
+  members: { id: string; name: string }[];
+  categories: (Category & { uses: number })[];
+  cards: CardItem[];
+  accounts: AccountItem[];
+  loans: LoanItem[];
+  projects: { id: string; name: string }[];
+  budgets: { id: string; name: string; shared: boolean }[];
+  sources: IncomeSource[];
+  investments: InvestmentItem[];
 };
 
 export type Reminder = {

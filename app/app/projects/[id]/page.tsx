@@ -1,156 +1,157 @@
 import Link from "next/link";
-import { IconArrowLeft } from "@tabler/icons-react";
-import { notFound, redirect } from "next/navigation";
-import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { IconPencil } from "@tabler/icons-react";
 import { createClient } from "@/lib/supabase/server";
-import type {
-  Category,
-  Project,
-  ProjectInvitation,
-  ProjectMember,
-  Transaction,
-  UserRow,
-} from "@/lib/types";
-import { projectTransactions } from "@/lib/projects";
-import ProjectDetailView, {
-  type ProjectPerson,
-  type ProjectTxnRow,
-} from "@/components/project-detail-view";
+import { failed } from "@/lib/log-supabase-error";
+import { entryRow } from "@/lib/entry-row";
+import { formatDayMonth, formatINR } from "@/lib/format";
+import { getPeople } from "@/lib/people";
+import type { ProjectTotals } from "@/lib/projects";
+import { getMe } from "@/lib/session";
+import type { Project, ProjectMember, Transaction } from "@/lib/types";
+import AddEntryButton from "@/components/add-entry-button";
+import RemoveButton from "@/components/remove-button";
+import RpcButton from "@/components/rpc-button";
+import TransactionRow from "@/components/transaction-row";
+import { Line, ScreenHead } from "@/components/ui";
 
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}): Promise<Metadata> {
+export default async function ProjectPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const supabase = await createClient();
-  const { data } = await supabase
-    .from("projects")
-    .select("name")
-    .eq("id", id)
-    .maybeSingle();
-  return {
-    title:
-      data && "name" in data && data.name
-        ? `${data.name} — Project — Family Purse`
-        : "Project — Family Purse",
-  };
-}
+  const [me, people, projectRes, membersRes, entriesRes, catsRes, totalsRes] = await Promise.all([
+    getMe(),
+    getPeople(),
+    supabase.from("projects").select("*").eq("id", id).maybeSingle(),
+    supabase.from("project_members").select("*").eq("project_id", id),
+    supabase
+      .from("transactions")
+      .select("*")
+      .eq("scope_type", "project")
+      .eq("scope_id", id)
+      .order("date", { ascending: false })
+      .order("created_at", { ascending: false }),
+    supabase.from("categories").select("id, name, color"),
+    supabase.rpc("fp_project_totals"),
+  ]);
+  if (projectRes.error || entriesRes.error || totalsRes.error)
+    throw failed("projects/[id]", "Could not load this project.", projectRes, entriesRes, totalsRes);
+  const project = projectRes.data as Project | null;
+  if (!project) notFound();
 
-export default async function ProjectDetailPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
-  const { id } = await params;
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
+  const entries = (entriesRes.data ?? []) as Transaction[];
+  const members = (membersRes.data ?? []) as ProjectMember[];
+  const { income, spent } = ((totalsRes.data ?? {}) as ProjectTotals)[id] ?? { income: 0, spent: 0 };
+  const profit = income - spent;
+  const role = members.find((m) => m.user_id === me.id)?.role;
+  const running = project.status === "active";
+  const canManage = me.role === "admin" || role === "owner";
+  const canAdd = running && (role === "owner" || role === "contributor");
+  const cats = catsRes.data ?? [];
+  const names = { meId: me.id, users: people, categories: cats };
+  const nameOf = (uid: string) => (uid === me.id ? "You" : (people.find((p) => p.id === uid)?.name ?? "Family member"));
 
-  const [projectRes, meRes, membersRes, txnsRes, catsRes, usersRes, cardsRes, invitationsRes] =
-    await Promise.all([
-      supabase.from("projects").select("*").eq("id", id).maybeSingle(),
-      supabase.from("users").select("*").eq("id", user.id).maybeSingle(),
-      supabase.from("project_members").select("*"),
-      supabase.from("transactions").select("*"),
-      supabase.from("categories").select("*").order("sort_order"),
-      supabase.from("users").select("*").order("name"),
-      supabase.from("credit_cards").select("id, name"),
-      supabase
-        .from("project_invitations")
-        .select("*")
-        .eq("project_id", id)
-        .eq("status", "pending")
-        .order("created_at"),
-    ]);
-
-  if (projectRes.error) {
-    return (
-      <div className="min-h-screen pb-24">
-        <div className="flex items-center gap-3 px-5 pt-5 pb-4">
-          <Link href="/app/projects" className="icon-btn" aria-label="Back">
-            <IconArrowLeft size={18} stroke={1.8} />
-          </Link>
-          <h1 className="text-[19px] font-bold">Projects</h1>
-        </div>
-        <div className="card mx-5 p-6 text-center">
-          <p className="text-[15px] font-bold mb-1">Couldn&apos;t load this project</p>
-          <p className="text-[14px] font-semibold t-secondary mb-4">
-            {projectRes.error.message}
-          </p>
-          <Link href="/app/projects" className="btn btn-secondary w-full">
-            Back to projects
-          </Link>
-        </div>
-      </div>
-    );
+  const byCategory = new Map<string, number>();
+  const byPerson = new Map<string, number>();
+  for (const t of entries) {
+    if (t.type !== "expense") continue;
+    const c = cats.find((x) => x.id === t.category_id)?.name ?? "Uncategorised";
+    byCategory.set(c, (byCategory.get(c) ?? 0) + t.amount);
+    byPerson.set(t.created_by, (byPerson.get(t.created_by) ?? 0) + t.amount);
   }
 
-  const project = projectRes.data as Project | null;
-  if (!project) notFound(); // RLS hides foreign projects -> 404
-
-  const me = meRes.data as UserRow | null;
-  const members = (membersRes.data ?? []) as ProjectMember[];
-  const txns = (txnsRes.data ?? []) as Transaction[];
-  const cats = (catsRes.data ?? []) as Category[];
-  const users = (usersRes.data ?? []) as UserRow[];
-  const cards = (cardsRes.data ?? []) as { id: string; name: string }[];
-  const invitations = (invitationsRes.data ?? []) as ProjectInvitation[];
-
-  const projectMembers = members.filter((m) => m.project_id === project.id);
-  const myRole = projectMembers.find((m) => m.user_id === user.id)?.role ?? null;
-  const people: ProjectPerson[] = projectMembers.map((m) => ({
-    user_id: m.user_id,
-    name: users.find((u) => u.id === m.user_id)?.name ?? "Family member",
-    role: m.role,
-  }));
-
-  const scoped = projectTransactions(txns, project.id).sort((a, b) =>
-    a.date === b.date
-      ? b.created_at.localeCompare(a.created_at)
-      : b.date.localeCompare(a.date),
-  );
-
-  const catOf = (cid: string | null) => cats.find((c) => c.id === cid);
-
-  const txnRows: ProjectTxnRow[] = scoped.map((t) => {
-    const cat = catOf(t.category_id);
-    const isExpense = t.type === "expense" || t.type === "interest_expense";
-    return {
-      key: t.id,
-      date: t.date,
-      categoryName: cat?.name ?? "Uncategorised",
-      categoryColor: cat?.color ?? null,
-      note: t.note,
-      via:
-        t.spent_through === "credit_card"
-          ? `Credit Card · ${cards.find((c) => c.id === t.card_id)?.name ?? "Card"}`
-          : cat
-            ? `Manual · ${cat.name}`
-            : "Manual",
-      isExpense,
-      amount: t.amount,
-      creatorId: t.created_by,
-      creatorName: users.find((u) => u.id === t.created_by)?.name ?? "Family member",
-    };
-  });
-
-  const familyMembers = users
-    .filter((u) => u.family_id === me?.family_id)
-    .map((u) => ({ id: u.id, name: u.name }));
-
   return (
-    <ProjectDetailView
-      project={project}
-      meId={user.id}
-      myRole={myRole}
-      isAdmin={me?.role === "admin"}
-      people={people}
-      txnRows={txnRows}
-      invitations={invitations}
-      familyMembers={familyMembers}
-    />
+    <div className="min-h-screen pb-10">
+      <ScreenHead title={project.name} back="/app/projects">
+        {canManage && running && (
+          <Link href={`/app/projects/${id}/edit`} className="icon-btn" aria-label="Edit project">
+            <IconPencil size={18} />
+          </Link>
+        )}
+      </ScreenHead>
+
+      <div className="card mx-5 p-4">
+        <div className="text-[13.5px] font-semibold t-secondary mb-1.5">
+          {running ? (profit < 0 ? "Loss so far" : "Profit so far") : profit < 0 ? "Final loss" : "Final profit"}
+        </div>
+        <div className={`text-[28px] font-semibold num mb-2 ${profit < 0 ? "t-red" : profit > 0 ? "t-green" : ""}`}>
+          {formatINR(Math.abs(profit))}
+        </div>
+        <Line k="Income" v={formatINR(income)} />
+        <Line k="Spent" v={formatINR(spent)} />
+        <div className="text-[12.5px] font-semibold t-tertiary mt-2">
+          {[
+            running ? null : "Finished",
+            `started ${formatDayMonth(project.created_at.slice(0, 10))}`,
+            project.target_date ? `expected finish ${formatDayMonth(project.target_date)}` : null,
+            members.map((m) => nameOf(m.user_id)).join(", "),
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </div>
+      </div>
+
+      {canAdd && (
+        <div className="px-5 mt-3">
+          <AddEntryButton prefill={{ projectId: id }}>Add to this project</AddEntryButton>
+        </div>
+      )}
+
+      {byCategory.size > 0 && (
+        <>
+          <div className="section-label">Where it went</div>
+          <div className="card mx-5 px-4 py-2.5">
+            {[...byCategory]
+              .sort((a, b) => b[1] - a[1])
+              .map(([c, v]) => (
+                <Line key={c} k={c} v={formatINR(v)} />
+              ))}
+            {byPerson.size > 1 && (
+              <p className="text-[12.5px] font-semibold t-tertiary mt-1.5">
+                Paid by: {[...byPerson].map(([uid, v]) => `${nameOf(uid)} ${formatINR(v)}`).join(" · ")}
+              </p>
+            )}
+          </div>
+        </>
+      )}
+
+      <div className="section-label">Entries</div>
+      <div className="px-5 flex flex-col gap-2">
+        {entries.length === 0 && <p className="text-[14px] font-semibold t-tertiary">Nothing yet.</p>}
+        {entries.map((t) => (
+          <TransactionRow
+            key={t.id}
+            t={{
+              ...entryRow(t, names),
+              subtitle: `${formatDayMonth(t.date)} · ${nameOf(t.created_by)}`,
+            }}
+          />
+        ))}
+      </div>
+
+      {canManage && (
+        <div className="px-5 mt-8 flex flex-col gap-2.5">
+          <RpcButton
+            fn="fp_update_project"
+            args={{ p_id: id, p_payload: { status: running ? "archived" : "active" } }}
+          >
+            {running ? "Finish project" : "Reopen project"}
+          </RpcButton>
+          {me.role === "admin" && (
+            <RemoveButton
+              fn="fp_delete_project"
+              args={{ p_id: id }}
+              label="Delete project"
+              title="Delete this project?"
+              action="Delete"
+              then="/app/projects"
+            >
+              {entries.length > 0
+                ? `Its ${entries.length} entries stay. Spends become Family spends and count in the monthly budget of their month. To keep the profit record, finish the project instead.`
+                : "It has no entries."}
+            </RemoveButton>
+          )}
+        </div>
+      )}
+    </div>
   );
 }

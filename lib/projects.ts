@@ -75,3 +75,6 @@ export function projectProgress(
 export function memberRoleMap(members: ProjectMember[]): Map<string, ProjectMember["role"]> {
   return new Map(members.map((m) => [m.user_id, m.role]));
 }
+
+/** What each project took in and what it cost, by project id. */
+export type ProjectTotals = Record<string, { income: number; spent: number }>;

@@ -1,127 +1,91 @@
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { entryDirection, entryRow, TYPE_LABEL } from "@/lib/entry-row";
+import { formatFullDate, formatINR } from "@/lib/format";
 import { failed } from "@/lib/log-supabase-error";
-import { formatINR, initials } from "@/lib/format";
-import type { Category, Loan, Transaction, UserRow } from "@/lib/types";
+import { getPeople } from "@/lib/people";
+import { getMe } from "@/lib/session";
+import type { AccountItem, CardItem, LoanItem, Transaction } from "@/lib/types";
 import TransactionDetailView from "@/components/transaction-detail-view";
 
-export default async function TransactionDetailPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+const REASON = { moving: "Just moving money", shared: "Shared cost", paying_back: "Paying back" } as const;
+
+export default async function TransactionPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
-
-  const [txnRes, catsRes, meRes] = await Promise.all([
+  const [me, people, txnRes] = await Promise.all([
+    getMe(),
+    getPeople(),
     supabase.from("transactions").select("*").eq("id", id).maybeSingle(),
-    supabase.from("categories").select("*"),
-    supabase.from("users").select("*").eq("id", user.id).maybeSingle(),
   ]);
+  if (txnRes.error) throw failed("transactions/[id]", "Could not load this entry.", txnRes);
+  const t = txnRes.data as Transaction | null;
+  if (!t) notFound();
 
-  if (txnRes.error) throw failed("transactions/[id]", "Could not load this transaction.", txnRes);
+  // Only the names this entry actually points at.
+  const nameIn = async (table: string, rowId: string | null | undefined) =>
+    rowId
+      ? (((await supabase.from(table).select("name").eq("id", rowId).maybeSingle()).data as { name: string } | null)
+          ?.name ?? null)
+      : null;
+  const listed = async <T,>(fn: string, needed: boolean): Promise<T[]> =>
+    needed ? (((await supabase.rpc(fn)).data ?? []) as T[]) : [];
+  const [category, project, budget, source, investment, cards, accounts, loans] = await Promise.all([
+    nameIn("categories", t.category_id),
+    nameIn("projects", t.scope_type === "project" ? t.scope_id : null),
+    nameIn("budgets", t.budget_id),
+    nameIn("income_sources", t.income_source_id),
+    nameIn("investments", t.investment_id),
+    listed<CardItem>("fp_list_cards", !!t.card_id),
+    listed<AccountItem>("fp_list_accounts", !!(t.account_id || t.to_account_id)),
+    listed<LoanItem>("fp_list_loans", !!t.linked_loan_id),
+  ]);
+  const person = (uid: string | null | undefined) =>
+    uid ? (uid === me.id ? "You" : (people.find((p) => p.id === uid)?.name ?? "Family member")) : null;
+  const account = (aid: string | null | undefined) => accounts.find((a) => a.id === aid)?.name ?? null;
+  const loan = loans.find((l) => l.id === t.linked_loan_id);
+  const card = cards.find((c) => c.id === t.card_id);
+  const spend = t.kind === "pl" && (t.type === "expense" || t.type === "interest_expense");
 
-  const txn = txnRes.data as Transaction | null;
-  if (!txn) notFound();
+  const facts: [string, string | null][] = [
+    ["Category", category],
+    ["Counts in", project ? `Project, ${project}` : t.budget_id ? `Budget, ${budget ?? "a specific budget"}` : null],
+    ["Spend type", project || t.budget_id || !t.purse ? null : t.purse === "family" ? "Family" : "Personal"],
+    ["Income from", source],
+    [t.incoming ? "From" : "To", t.type === "transfer" ? person(t.counterparty_user_id) : null],
+    ["Reason", t.transfer_reason && t.counterparty_user_id ? REASON[t.transfer_reason] : null],
+    ["Card", card ? card.name + (card.mine ? "" : ` (${card.owner_name})`) : null],
+    [
+      t.to_account_id ? "From account" : "Account",
+      t.account_id ? (account(t.account_id) ?? "An account you cannot see") : null,
+    ],
+    ["To account", t.to_account_id ? (account(t.to_account_id) ?? "An account you cannot see") : null],
+    ["Loan", loan?.with_name ?? null],
+    ["Investment", t.investment_id ? (investment ?? "An investment") : null],
+    ["Weight", t.grams ? `${t.grams} g` : null],
+    ["Covered for", t.covered_for ? `${person(t.covered_for)}, ${formatINR(t.covered_amount ?? 0)}` : null],
+    ["Date", formatFullDate(t.date)],
+    ["Added by", person(t.created_by)],
+    [
+      "Last changed",
+      t.updated_by ? `${formatFullDate(t.updated_at!.slice(0, 10))} by ${person(t.updated_by)}` : null,
+    ],
+  ];
 
-  const cats = (catsRes.data ?? []) as Category[];
-  const me = meRes.data as UserRow | null;
-
-  const category = txn.category_id ? cats.find((c) => c.id === txn.category_id) : null;
-
-  let cardName: string | null = null;
-  if (txn.card_id) {
-    const { data } = await supabase
-      .from("credit_cards")
-      .select("name")
-      .eq("id", txn.card_id)
-      .maybeSingle();
-    cardName = (data as { name: string } | null)?.name ?? null;
-  }
-
-  let loanName: string | null = null;
-  if (txn.linked_loan_id) {
-    const { data } = await supabase
-      .from("loans")
-      .select("direction, counterparty_user_id, counterparty_name")
-      .eq("id", txn.linked_loan_id)
-      .maybeSingle();
-    const loan = data as Pick<Loan, "direction" | "counterparty_user_id" | "counterparty_name"> | null;
-    if (loan) {
-      let party = "External";
-      if (loan.counterparty_user_id) {
-        const { data: partyUser } = await supabase
-          .from("users")
-          .select("name")
-          .eq("id", loan.counterparty_user_id)
-          .maybeSingle();
-        party = (partyUser as { name: string } | null)?.name ?? "Family member";
-      } else if (loan.counterparty_name) {
-        party = loan.counterparty_name;
-      }
-      loanName = `${party}${loan.direction === "taken" ? " (we owe)" : ""}`;
-    }
-  }
-
-  let projectName: string | null = null;
-  if (txn.scope_type === "project") {
-    const { data } = await supabase
-      .from("projects")
-      .select("name")
-      .eq("id", txn.scope_id)
-      .maybeSingle();
-    projectName = (data as { name: string } | null)?.name ?? null;
-  }
-
-  let counterpartyName: string | null = null;
-  if (txn.counterparty_user_id) {
-    const { data } = await supabase
-      .from("users")
-      .select("name")
-      .eq("id", txn.counterparty_user_id)
-      .maybeSingle();
-    counterpartyName = (data as { name: string } | null)?.name ?? null;
-  }
-
-  let creatorName = "Family member";
-  if (txn.created_by) {
-    const { data } = await supabase
-      .from("users")
-      .select("name")
-      .eq("id", txn.created_by)
-      .maybeSingle();
-    creatorName = (data as { name: string } | null)?.name ?? creatorName;
-  }
-
-  const isYou = user.id === txn.created_by;
-  const isAdmin = me?.role === "admin";
-  const cancellable =
-    txn.kind === "pl"
-      ? (txn.scope_type === "personal" && txn.scope_id === user.id) || isAdmin
-      : isAdmin;
-
+  const loanItself = t.type === "transfer" && !!t.linked_loan_id;
   return (
     <TransactionDetailView
-      txn={
-        {
-          ...txn,
-          amount_formatted: formatINR(txn.amount),
-        } as Transaction & { amount_formatted: string }
-      }
-      category={category ?? null}
-      cardName={cardName}
-      loanName={loanName}
-      projectName={projectName}
-      counterpartyName={counterpartyName}
-      creatorName={creatorName}
-      isYou={isYou}
-      isAdmin={isAdmin}
-      cancellable={cancellable}
-      initialAvatar={initials(creatorName)}
+      txn={t}
+      title={entryRow(t, { meId: me.id, users: people, categories: category ? [{ id: t.category_id!, name: category, color: "" }] : [], loans }).note!}
+      kind={t.to_account_id ? "Between accounts" : TYPE_LABEL[t.type]}
+      categoryName={category}
+      direction={entryDirection(t, loans)}
+      facts={facts.filter((f): f is [string, string] => !!f[1])}
+      canChange={(t.created_by === me.id || me.role === "admin") && !loanItself}
+      canSplit={t.created_by === me.id && t.kind === "pl" && !t.covered_for && t.amount > 1 && category !== "Balance Write-off"}
+      paired={!!t.transfer_group_id}
+      loanHref={loanItself ? `/app/loans/${t.linked_loan_id}` : null}
+      isSpend={spend}
     />
   );
 }

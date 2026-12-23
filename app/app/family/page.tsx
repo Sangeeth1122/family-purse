@@ -1,60 +1,31 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { monthSpan, todayInIndia } from "@/lib/format";
 import { failed } from "@/lib/log-supabase-error";
-import { monthBounds, familySpend } from "@/lib/family";
-import { memberSpend, reportTransactions } from "@/lib/report";
-import type { Family, Transaction, UserRow } from "@/lib/types";
+import { getMe } from "@/lib/session";
+import type { Family, MemberPeriod, UserRow } from "@/lib/types";
 import FamilyDashboardView from "@/components/family-dashboard-view";
 
 export default async function FamilyPage() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
-
-  // "me" is read first so the family lookup can name the family by id.
-  // Without the filter this returned every family row the policy allowed,
-  // and maybeSingle() then failed once a second family existed.
-  const { data: me } = await supabase
-    .from("users")
-    .select("*")
-    .eq("id", user.id)
-    .maybeSingle();
-  const meRow = (me ?? null) as UserRow | null;
-  if (!meRow?.family_id) redirect("/setup");
-
-  const [membersRes, familyRes, txnsRes] = await Promise.all([
+  const { from, to, label } = monthSpan(todayInIndia().slice(0, 7));
+  const me = await getMe();
+  const [membersRes, familyRes, periodRes] = await Promise.all([
     supabase.from("users").select("*").order("created_at"),
-    supabase.from("families").select("*").eq("id", meRow.family_id).maybeSingle(),
-    supabase.from("transactions").select("*"),
+    supabase.from("families").select("*").eq("id", me.family_id!).maybeSingle(),
+    supabase.rpc("fp_family_period", { p_from: from, p_to: to }),
   ]);
-
-  if (membersRes.error || familyRes.error || txnsRes.error)
-    throw failed("family", "Could not load family overview.", membersRes, familyRes, txnsRes);
-
-  const family = (familyRes.data ?? null) as Family | null;
+  if (membersRes.error || familyRes.error || periodRes.error)
+    throw failed("family", "Could not load the family.", membersRes, familyRes, periodRes);
+  const family = familyRes.data as Family | null;
   if (!family) redirect("/setup");
-
-  const members = ((membersRes.data ?? []) as UserRow[]).filter(
-    (m) => m.family_id === meRow.family_id,
-  );
-  const allTxns = (txnsRes.data ?? []) as Transaction[];
-
-  const { from, to } = monthBounds();
-  const spend = familySpend(allTxns, from, to);
-  const spendByMember = Object.fromEntries(
-    memberSpend(reportTransactions(allTxns, from, to)),
-  );
-
   return (
     <FamilyDashboardView
-      me={meRow}
+      me={me}
       family={family}
-      members={members}
-      spend={spend}
-      memberSpend={spendByMember}
-      isAdmin={meRow.role === "admin"}
+      members={(membersRes.data ?? []) as UserRow[]}
+      period={(periodRes.data ?? []) as MemberPeriod[]}
+      month={label}
     />
   );
 }

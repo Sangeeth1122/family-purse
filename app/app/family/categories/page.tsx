@@ -1,32 +1,26 @@
-import { redirect } from "next/navigation";
 import { IconLock } from "@tabler/icons-react";
 import { createClient } from "@/lib/supabase/server";
 import { failed } from "@/lib/log-supabase-error";
-import type { Category, Transaction, UserRow } from "@/lib/types";
+import type { Category, Transaction } from "@/lib/types";
+import { todayInIndia } from "@/lib/format";
+import { getMe } from "@/lib/session";
 import CategoryManagerView from "@/components/category-manager-view";
 
 export default async function FamilyCategoriesPage() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
-
-  const [{ data: me }, catsRes, budgetsRes, txnsRes] = await Promise.all([
-    supabase.from("users").select("*").eq("id", user.id).maybeSingle(),
+  const [meRow, catsRes, budgetsRes, txnsRes] = await Promise.all([
+    getMe(),
     supabase.from("categories").select("*").order("sort_order"),
     supabase
       .from("budgets")
       .select("id, type, start_date, end_date, active, budget_category_allocations(id, category_id, amount)")
       .eq("type", "monthly")
       .eq("active", true),
-    supabase.from("transactions").select("*").eq("kind", "pl"),
+    supabase.from("transactions").select("category_id, amount, date").eq("kind", "pl"),
   ]);
 
-  const meRow = (me ?? null) as UserRow | null;
   if (catsRes.error || budgetsRes.error || txnsRes.error)
     throw failed("family/categories", "Could not load categories.", catsRes, budgetsRes, txnsRes);
-  if (!meRow?.family_id) redirect("/setup");
 
   if (meRow.role !== "admin") {
     return (
@@ -51,11 +45,11 @@ export default async function FamilyCategoriesPage() {
     end_date: string;
     budget_category_allocations: { id: string; category_id: string; amount: number }[];
   }[];
-  const txns = (txnsRes.data ?? []) as Transaction[];
+  const txns = (txnsRes.data ?? []) as Pick<Transaction, "category_id" | "amount" | "date">[];
 
   // Budgets v2: the "₹x / month" line is the category's allocation inside the
   // family's monthly budget for the current month.
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayInIndia();
   const currentMonthly =
     budgets.find((b) => b.start_date <= today && b.end_date >= today) ??
     [...budgets].sort((a, b) => b.start_date.localeCompare(a.start_date))[0] ??
@@ -91,7 +85,7 @@ export default async function FamilyCategoriesPage() {
       taggedAmount={taggedAmount}
       monthlyBudgetId={currentMonthly?.id ?? null}
       allocationIds={monthlyAllocationIds}
-      familyId={meRow.family_id}
+      familyId={meRow.family_id!}
     />
   );
 }

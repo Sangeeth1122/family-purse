@@ -1,55 +1,66 @@
-import { redirect } from "next/navigation";
+import Link from "next/link";
+import { IconFolder, IconPlus } from "@tabler/icons-react";
 import { createClient } from "@/lib/supabase/server";
 import { failed } from "@/lib/log-supabase-error";
-import type { Project, ProjectMember, Transaction, UserRow } from "@/lib/types";
-import { projectProgress, projectTransactions } from "@/lib/projects";
-import ProjectsView, { type ProjectCardData } from "@/components/projects-view";
+import { formatINR } from "@/lib/format";
+import type { ProjectTotals } from "@/lib/projects";
+import type { Project } from "@/lib/types";
+import { Empty, ScreenHead, Signed } from "@/components/ui";
 
 export default async function ProjectsPage() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
-
-  const [meRes, projectsRes, membersRes, usersRes, txnsRes] = await Promise.all([
-    supabase.from("users").select("*").eq("id", user.id).maybeSingle(),
-    supabase.from("projects").select("*").order("created_at"),
-    supabase.from("project_members").select("*"),
-    supabase.from("users").select("id, name").order("name"),
-    supabase.from("transactions").select("*"),
+  const [projectsRes, totalsRes] = await Promise.all([
+    supabase.from("projects").select("*").order("created_at", { ascending: false }),
+    supabase.rpc("fp_project_totals"),
   ]);
-
-  if (meRes.error || projectsRes.error || membersRes.error || usersRes.error || txnsRes.error)
-    throw failed("projects", "Could not load projects.", meRes, projectsRes, membersRes, usersRes, txnsRes);
-
-  const me = meRes.data as UserRow | null;
+  if (projectsRes.error || totalsRes.error)
+    throw failed("projects", "Could not load projects.", projectsRes, totalsRes);
   const projects = (projectsRes.data ?? []) as Project[];
-  const members = (membersRes.data ?? []) as ProjectMember[];
-  const users = (usersRes.data ?? []) as { id: string; name: string }[];
-  const txns = (txnsRes.data ?? []) as Transaction[];
+  const all = (totalsRes.data ?? {}) as ProjectTotals;
+  const totals = (id: string) => all[id] ?? { income: 0, spent: 0 };
 
-  const cards: ProjectCardData[] = projects.map((p) => {
-    const prog = projectProgress(txns, p.id, p.budget);
-    const scoped = projectTransactions(txns, p.id);
-    const projectMembers = members.filter((m) => m.project_id === p.id);
-    return {
-      id: p.id,
-      name: p.name,
-      status: p.status,
-      budget: p.budget,
-      target_date: p.target_date,
-      created_at: p.created_at,
-      spent: prog.spent,
-      pctUsed: prog.pctUsed,
-      over: prog.over,
-      txnCount: scoped.length,
-      members: projectMembers.map((m) => ({
-        name: users.find((u) => u.id === m.user_id)?.name ?? "Family member",
-        role: m.role,
-      })),
-    };
-  });
+  const group = (title: string, ps: Project[]) =>
+    ps.length > 0 && (
+      <>
+        <div className="section-label">{title}</div>
+        <div className="px-5 flex flex-col gap-2.5">
+          {ps.map((p) => {
+            const t = totals(p.id);
+            return (
+              <Link key={p.id} href={`/app/projects/${p.id}`} className="card p-4 flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="text-[15.5px] font-semibold truncate">{p.name}</div>
+                  <div className="text-[12.5px] font-semibold t-tertiary mt-0.5 num">
+                    {formatINR(t.income)} in · {formatINR(t.spent)} out
+                  </div>
+                </div>
+                <span className="text-[16px] font-bold num shrink-0">
+                  <Signed amount={t.income - t.spent} />
+                </span>
+              </Link>
+            );
+          })}
+        </div>
+      </>
+    );
 
-  return <ProjectsView projects={cards} isAdmin={me?.role === "admin"} />;
+  return (
+    <div className="min-h-screen pb-10">
+      <ScreenHead title="Projects" back="/app/dashboard">
+        <Link href="/app/projects/new" className="icon-btn" aria-label="Add project">
+          <IconPlus size={18} />
+        </Link>
+      </ScreenHead>
+      {projects.length === 0 ? (
+        <Empty icon={<IconFolder size={22} />} title="No projects yet">
+          A project keeps its own income and spending, and shows the profit. A poultry batch is a good one.
+        </Empty>
+      ) : (
+        <>
+          {group("Running", projects.filter((p) => p.status === "active"))}
+          {group("Finished", projects.filter((p) => p.status === "archived"))}
+        </>
+      )}
+    </div>
+  );
 }

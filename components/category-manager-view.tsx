@@ -235,7 +235,7 @@ export default function CategoryManagerView({
 
       <button
         type="button"
-        className="card mx-5 mt-3 w-full p-4 flex items-center justify-center gap-2 text-[15px] font-bold t-secondary"
+        className="card mx-5 mt-3 w-[calc(100%-40px)] p-4 flex items-center justify-center gap-2 text-[15px] font-bold t-secondary"
         style={{ borderStyle: "dashed" }}
         onClick={() => setCreating(true)}
       >

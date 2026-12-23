@@ -6,6 +6,7 @@ import { IconArrowLeft, IconDots, IconUserPlus, IconSearch } from "@tabler/icons
 import { formatDayMonth, formatINR, initials } from "@/lib/format";
 import type { Family, UserRow } from "@/lib/types";
 import type { OpenBalance } from "@/lib/family";
+import RpcButton from "@/components/rpc-button";
 import InviteMembersSheet from "@/components/invite-members-sheet";
 import ChangeRoleDialog from "@/components/change-role-dialog";
 import RemoveMemberDialog from "@/components/remove-member-dialog";
@@ -66,7 +67,8 @@ export default function MembersView({
             className="absolute left-3.5 top-1/2 -translate-y-1/2 t-tertiary"
           />
           <input
-            className="input pl-10"
+            className="input"
+            style={{ paddingLeft: 40 }}
             placeholder="Search members…"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -110,6 +112,7 @@ export default function MembersView({
                     </div>
                     <div className="text-[12.5px] font-medium t-tertiary truncate">
                       {meta}
+                      {!isAdminUser && m.can_manage_budgets && " · can set the family budget"}
                       {balance && balance.count > 0 && (
                         <span className="t-red"> · owes {formatINR(balance.amount)}</span>
                       )}
@@ -175,6 +178,15 @@ export default function MembersView({
               >
                 {menuFor.role === "admin" ? "Demote to member" : "Promote to admin"}
               </button>
+              {menuFor.role !== "admin" && (
+                <RpcButton
+                  fn="fp_set_budget_rights"
+                  args={{ p_user: menuFor.id, p_allowed: !menuFor.can_manage_budgets }}
+                  onDone={() => setMenuFor(null)}
+                >
+                  {menuFor.can_manage_budgets ? "Stop setting the family budget" : "Let them set the family budget"}
+                </RpcButton>
+              )}
               <button
                 type="button"
                 className="btn btn-danger w-full"

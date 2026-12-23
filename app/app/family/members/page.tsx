@@ -3,27 +3,16 @@ import { createClient } from "@/lib/supabase/server";
 import { failed } from "@/lib/log-supabase-error";
 import { memberOpenBalance } from "@/lib/family";
 import type { Family, Loan, UserRow } from "@/lib/types";
+import { getMe } from "@/lib/session";
 import MembersView from "@/components/members-view";
 
 export default async function FamilyMembersPage() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
-
-  // "me" is read first so the family lookup can name the family by id.
-  const { data: me } = await supabase
-    .from("users")
-    .select("*")
-    .eq("id", user.id)
-    .maybeSingle();
-  const meRow = (me ?? null) as UserRow | null;
-  if (!meRow?.family_id) redirect("/setup");
+  const meRow = await getMe();
 
   const [membersRes, familyRes, loansRes] = await Promise.all([
     supabase.from("users").select("*").order("created_at"),
-    supabase.from("families").select("*").eq("id", meRow.family_id).maybeSingle(),
+    supabase.from("families").select("*").eq("id", meRow.family_id!).maybeSingle(),
     supabase.from("loans").select("*"),
   ]);
 

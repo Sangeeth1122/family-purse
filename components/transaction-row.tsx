@@ -32,8 +32,8 @@ export default function TransactionRow({
 }) {
   const derivedOut = t.type === "expense" || t.type === "interest_expense" || t.direction === "out";
   const derivedIn = t.type === "revenue" || t.type === "interest_income" || t.direction === "in";
-  const isOut = sign === "out" ? true : sign === "in" ? false : derivedOut;
-  const isIn = sign === "in" ? true : sign === "out" ? false : derivedIn;
+  const isOut = sign === "out" ? true : sign === "auto" ? derivedOut : false;
+  const isIn = sign === "in" ? true : sign === "auto" ? derivedIn : false;
   const neutral = !isOut && !isIn;
 
   return (

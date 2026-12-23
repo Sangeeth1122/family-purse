@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   IconCalendar,
+  IconCash,
   IconChevronRight,
   IconHome,
   IconLink,
@@ -11,11 +12,13 @@ import {
   IconMail,
   IconPencil,
   IconTags,
+  IconTrash,
   IconUser,
   IconUserPlus,
 } from "@tabler/icons-react";
 import { initials } from "@/lib/format";
 import type { Family, UserRow } from "@/lib/types";
+import PrivacySettings from "@/components/privacy-settings";
 import EditNameSheet from "@/components/edit-name-sheet";
 import InviteMembersSheet from "@/components/invite-members-sheet";
 
@@ -106,6 +109,34 @@ export default function ProfileView({
         </>
       )}
 
+      {family && (
+        <>
+          <div className="section-label">Privacy and home</div>
+          <PrivacySettings
+            me={me}
+            familyDefault={isAdmin ? family.default_privacy : null}
+            hasOthers={members.length > 1}
+          />
+          <div className="section-label">Your entries</div>
+          <div className="card mx-5 overflow-hidden">
+            <Row
+              leftIcon={<IconCash size={16} />}
+              k="Income sources"
+              v="Salary, rent and the rest"
+              onTap={() => router.push("/app/profile/income")}
+              rightIcon={<IconChevronRight size={14} />}
+            />
+            <Row
+              leftIcon={<IconTrash size={16} />}
+              k="Recently deleted"
+              v="Bring an entry back within 30 days"
+              onTap={() => router.push("/app/profile/deleted")}
+              rightIcon={<IconChevronRight size={14} />}
+            />
+          </div>
+        </>
+      )}
+
       {family && isAdmin && (
         <>
           <div className="mx-5 mt-3">
@@ -134,7 +165,7 @@ export default function ProfileView({
         </>
       )}
 
-      {family && (
+      {family && isAdmin && (
         <>
           <div className="section-label">Categories</div>
           <div className="card mx-5 overflow-hidden">

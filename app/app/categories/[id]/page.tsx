@@ -1,27 +1,10 @@
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { IconArrowLeft } from "@tabler/icons-react";
-import type { Card, Category, Project, Transaction, UserRow } from "@/lib/types";
+import type { Card, Category, Project, Transaction } from "@/lib/types";
+import { monthSpan, shiftMonth, todayInIndia } from "@/lib/format";
 import CategoryTransactionsClient from "@/components/category-transactions-client";
-
-function monthBounds(d = new Date()) {
-  const vm = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-  const from = `${vm}-01`;
-  const last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
-  const to = `${vm}-${String(last).padStart(2, "0")}`;
-  return { from, to };
-}
-
-function prevMonthBounds(d = new Date()) {
-  const firstOfPrev = new Date(d.getFullYear(), d.getMonth() - 1, 1);
-  const lastOfPrev = new Date(d.getFullYear(), d.getMonth(), 0);
-  const from = `${firstOfPrev.getFullYear()}-${String(firstOfPrev.getMonth() + 1).padStart(2, "0")}-01`;
-  const to = `${lastOfPrev.getFullYear()}-${String(lastOfPrev.getMonth() + 1).padStart(2, "0")}-${String(
-    lastOfPrev.getDate(),
-  ).padStart(2, "0")}`;
-  return { from, to };
-}
 
 export default async function CategoryTransactionsPage({
   params,
@@ -30,11 +13,6 @@ export default async function CategoryTransactionsPage({
 }) {
   const { id } = await params;
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
-
   const isUncategorised = id === "uncategorised";
 
   let category: Category | null = null;
@@ -48,13 +26,15 @@ export default async function CategoryTransactionsPage({
     if (!category) notFound();
   }
 
-  const cur = monthBounds();
-  const prev = prevMonthBounds();
+  const month = todayInIndia().slice(0, 7);
+  const cur = monthSpan(month);
+  const prev = monthSpan(shiftMonth(month, -1));
 
   const [txnsRes, catsRes, budgetsRes, membersRes, cardsRes, projectsRes] = await Promise.all([
-    supabase
-      .from("transactions")
-      .select("*")
+    (isUncategorised
+      ? supabase.from("transactions").select("*").is("category_id", null)
+      : supabase.from("transactions").select("*").eq("category_id", id)
+    )
       .eq("kind", "pl")
       .gte("date", prev.from)
       .lte("date", cur.to)
@@ -66,7 +46,7 @@ export default async function CategoryTransactionsPage({
       .select("id, type, start_date, end_date, active, budget_category_allocations(category_id, amount)")
       .eq("type", "monthly")
       .eq("active", true),
-    supabase.from("users").select("*"),
+    supabase.from("users").select("id, name"),
     supabase.from("credit_cards").select("id, name"),
     supabase.from("projects").select("id, name"),
   ]);
@@ -81,13 +61,9 @@ export default async function CategoryTransactionsPage({
     active: boolean;
     budget_category_allocations: { category_id: string; amount: number }[];
   }[];
-  const members = (membersRes.data ?? []) as UserRow[];
+  const members = (membersRes.data ?? []) as { id: string; name: string }[];
   const cards = (cardsRes.data ?? []) as Pick<Card, "id" | "name">[];
   const projects = (projectsRes.data ?? []) as Pick<Project, "id" | "name">[];
-
-  const filtered = txns.filter((t) =>
-    isUncategorised ? t.category_id === null : t.category_id === id,
-  );
 
   const catName = (cid: string | null) => {
     const c = cats.find((c) => c.id === cid);
@@ -107,17 +83,16 @@ export default async function CategoryTransactionsPage({
     if (t.spent_through === "credit_card") {
       const card = cards.find((c) => c.id === t.card_id);
       parts.push(card ? `Credit Card · ${card.name}` : "Credit Card");
-    } else {
-      parts.push("Manual");
     }
+    if (t.purse) parts.push(t.purse === "family" ? "Family" : "Personal");
     if (t.scope_type === "project") {
       const project = projects.find((p) => p.id === t.scope_id);
       if (project) parts.push(`Project: ${project.name}`);
     }
-    return parts.join(" · ");
+    return parts.join(" · ") || (t.type === "revenue" ? "Income" : "Spend");
   };
 
-  const allRows = filtered.map((t) => ({
+  const allRows = txns.map((t) => ({
     id: t.id,
     amount: t.amount,
     date: t.date,
@@ -128,6 +103,7 @@ export default async function CategoryTransactionsPage({
     creatorName: members.find((m) => m.id === t.created_by)?.name ?? "Family member",
     showCreator: true,
     subtitle: txnSubtitle(t),
+    inBudget: t.type === "expense" && t.scope_type === "personal" && t.purse === "family" && !t.budget_id,
   }));
 
   return (

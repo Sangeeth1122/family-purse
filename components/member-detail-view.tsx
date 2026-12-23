@@ -1,204 +1,109 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
-import Link from "next/link";
-import { IconArrowLeft, IconUserX, IconShield, IconDots, IconArrowUpRight } from "@tabler/icons-react";
-import { formatDayMonth, formatINR, initials } from "@/lib/format";
-import type { Family, UserRow } from "@/lib/types";
+import { useState } from "react";
+import { formatDate, formatINR, initials } from "@/lib/format";
+import type { MemberPeriod, UserRow } from "@/lib/types";
 import type { OpenBalance } from "@/lib/family";
 import ChangeRoleDialog from "@/components/change-role-dialog";
 import RemoveMemberDialog from "@/components/remove-member-dialog";
-
-export type MemberCategory = {
-  categoryId: string | null;
-  name: string;
-  color: string;
-  amount: number;
-};
+import { Line, ScreenHead } from "@/components/ui";
 
 export default function MemberDetailView({
   me,
   member,
-  family,
-  spendThisMonth,
-  txnCount,
+  familyName,
+  period,
+  month,
   byCategory,
   openBalance,
-  isAdmin,
   adminCount,
 }: {
   me: UserRow;
   member: UserRow;
-  family: Family;
-  spendThisMonth: number;
-  txnCount: number;
-  byCategory: MemberCategory[];
+  familyName: string;
+  period: MemberPeriod;
+  month: string;
+  /** Their Family spends this month. Personal ones are never broken down here. */
+  byCategory: { id: string; name: string; color: string; amount: number }[];
   openBalance: OpenBalance;
-  isAdmin: boolean;
   adminCount: number;
 }) {
   const [changingRole, setChangingRole] = useState(false);
   const [removing, setRemoving] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    function onClick(e: MouseEvent) {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenuOpen(false);
-    }
-    document.addEventListener("mousedown", onClick);
-    return () => document.removeEventListener("mousedown", onClick);
-  }, []);
-
-  // Family roles are admin / member only — "owner" is a project role.
-  const tag = member.role === "admin" ? "Admin" : "Member";
   const isSelf = member.id === me.id;
-  const canManage = isAdmin && !isSelf;
 
   return (
-    <div className="min-h-screen pb-24">
-      <div className="flex items-center justify-between px-5 pt-5 pb-1">
-        <div className="flex items-center gap-3">
-          <Link href="/app/family" className="icon-btn" aria-label="Back">
-            <IconArrowLeft size={18} stroke={1.8} />
-          </Link>
-          <h1 className="text-[19px] font-bold">Member</h1>
-        </div>
-        <div className="relative" ref={menuRef}>
-          <button
-            type="button"
-            className="icon-btn"
-            aria-label="More actions"
-            onClick={() => canManage && setMenuOpen((v) => !v)}
-          >
-            <IconDots size={18} />
-          </button>
-          {menuOpen && canManage && (
-            <div
-              className="absolute right-0 top-10 z-30 w-44 rounded-xl border p-1.5"
-              style={{ background: "var(--card)", borderColor: "var(--border)", boxShadow: "0 6px 24px rgba(0,0,0,0.08)" }}
-            >
-              <button
-                type="button"
-                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-[15px] font-semibold text-left hover:bg-black/5"
-                onClick={() => { setMenuOpen(false); setChangingRole(true); }}
-              >
-                <IconShield size={16} /> Change role
-              </button>
-              <button
-                type="button"
-                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-[15px] font-semibold text-left hover:bg-black/5"
-                style={{ color: "var(--red)" }}
-                onClick={() => { setMenuOpen(false); setRemoving(true); }}
-              >
-                <IconUserX size={16} /> Remove member
-              </button>
-            </div>
-          )}
-        </div>
-      </div>
+    <div className="min-h-screen pb-10">
+      <ScreenHead title={isSelf ? "You" : member.name} back="/app/family" />
 
-      {/* Profile hero (horizontal) */}
-      <div className="flex items-center gap-3.5 px-5 pt-2.5 pb-1">
-        <div
-          className="rounded-full flex items-center justify-center shrink-0"
-          style={{ width: 56, height: 56, fontSize: 20, fontWeight: 700, background: "rgba(0,0,0,0.08)", color: "var(--text-secondary)" }}
-        >
+      <div className="flex items-center gap-3.5 px-5 pb-4">
+        <div className="avatar" style={{ width: 52, height: 52, fontSize: 18 }}>
           {initials(member.name)}
         </div>
         <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <h2 className="text-[19px] font-bold truncate">{member.name}</h2>
-            <span className="role-tag shrink-0">{tag}</span>
-            {isSelf && <span className="role-tag shrink-0">You</span>}
+          <div className="text-[17px] font-bold truncate">
+            {member.name} <span className="role-tag">{member.role === "admin" ? "Admin" : "Member"}</span>
           </div>
-          <p className="text-[14px] font-medium t-tertiary truncate mt-0.5">
-            {member.email} · Joined {formatDayMonth(member.created_at)}{" "}
-            {new Date(member.created_at).getFullYear()}
+          <p className="text-[13px] font-medium t-tertiary truncate mt-0.5">
+            Joined {formatDate(member.created_at)}
           </p>
         </div>
       </div>
 
-      {/* Summary */}
-      <div className="card mx-5 mt-4.5 p-[18px] flex items-center justify-between">
-        <div>
-          <div className="text-[12.5px] font-bold uppercase tracking-wide t-secondary">
-            Spent this month
-          </div>
-          <div className="text-[24px] font-bold num mt-1">
-            {formatINR(spendThisMonth)}
-          </div>
-        </div>
-        <div className="text-right">
-          <div className="text-[16.5px] font-bold num">{txnCount}</div>
-          <div className="text-[12.5px] font-semibold t-tertiary">transactions</div>
-        </div>
+      <div className="card mx-5 p-4">
+        <div className="text-[13.5px] font-semibold t-secondary mb-1.5">Spent in {month}</div>
+        <Line k="Family" v={formatINR(period.family)} strong />
+        <Line k="Projects" v={formatINR(period.project)} />
+        <Line
+          k="Personal"
+          v={period.personal === null ? <span className="t-tertiary">Private</span> : formatINR(period.personal)}
+        />
       </div>
 
-      {/* Spending by category */}
-      <div className="px-5">
-        <div className="section-label" style={{ padding: "20px 0 8px" }}>
-          Spending by category
-        </div>
-      </div>
-      <div className="px-5 flex flex-col gap-2">
-        {byCategory.length > 0 ? (
-          byCategory.map((row) => (
-            <div key={row.categoryId ?? "uncat"} className="card px-4 py-[13px] flex items-center justify-between">
-              <span className="flex items-center gap-2.5 text-[16px] font-semibold">
-                <span className="dot" style={{ background: row.color }} />
-                {row.name}
-              </span>
-              <span className="text-[16px] font-bold num">{formatINR(row.amount)}</span>
-            </div>
-          ))
-        ) : (
-          <div className="card p-4 text-center">
-            <p className="text-[14px] font-semibold t-secondary">
-              No personal spending tracked this month.
-            </p>
-          </div>
+      <div className="section-label">Family spending by category</div>
+      <div className="card mx-5 px-4 py-2.5">
+        {byCategory.length === 0 && (
+          <p className="text-[14px] font-semibold t-tertiary py-1.5">No family spending this month.</p>
         )}
+        {byCategory.map((c) => (
+          <Line
+            key={c.id}
+            k={
+              <span className="flex items-center gap-2">
+                <span className="dot" style={{ background: c.color }} />
+                {c.name}
+              </span>
+            }
+            v={formatINR(c.amount)}
+          />
+        ))}
       </div>
 
-      {/* Admin actions */}
-      {isAdmin && (
-        <>
-          {canManage ? (
-            <div className="flex gap-2.5 px-5 mt-6">
-              <button type="button" className="btn btn-secondary flex-1" onClick={() => setChangingRole(true)}>
-                <IconShield size={17} /> Change role
-              </button>
-              <button type="button" className="btn btn-danger flex-1" onClick={() => setRemoving(true)}>
-                <IconUserX size={17} /> Remove
-              </button>
-            </div>
-          ) : (
-            <div className="card mx-5 mt-5 p-4">
-              <p className="flex items-center gap-2 text-[14px] font-semibold t-secondary leading-relaxed">
-                <IconArrowUpRight size={15} className="shrink-0" />
-                This is you — you can&apos;t change your own role or remove yourself.
-                Ask another admin if needed.
-              </p>
-            </div>
-          )}
-        </>
+      {me.role === "admin" && !isSelf && (
+        <div className="flex gap-2.5 px-5 mt-8">
+          <button type="button" className="btn btn-secondary flex-1" onClick={() => setChangingRole(true)}>
+            Change role
+          </button>
+          <button type="button" className="btn btn-danger flex-1" onClick={() => setRemoving(true)}>
+            Remove
+          </button>
+        </div>
       )}
 
-      {changingRole && canManage && (
+      {changingRole && (
         <ChangeRoleDialog
           member={member}
           meId={me.id}
-          familyName={family.name}
+          familyName={familyName}
           adminCount={adminCount}
           onClose={() => setChangingRole(false)}
         />
       )}
-      {removing && canManage && (
+      {removing && (
         <RemoveMemberDialog
           member={member}
           meId={me.id}
-          familyName={family.name}
+          familyName={familyName}
           openBalance={openBalance}
           onClose={() => setRemoving(false)}
         />

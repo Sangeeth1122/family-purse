@@ -1,5 +1,4 @@
-import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { getMe } from "@/lib/session";
 import PageShell from "@/components/page-shell";
 
 const configured =
@@ -28,21 +27,7 @@ export default async function AppLayout({
     return <ConfigNotice />;
   }
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) redirect("/login");
-
-  const { data: profile } = await supabase
-    .from("users")
-    .select("id, email, name, role, family_id")
-    .eq("id", user.id)
-    .maybeSingle();
-
-  if (!profile) redirect("/setup");
-  if (!profile.family_id) redirect("/setup");
+  await getMe();
 
   return <PageShell>{children}</PageShell>;
 }

@@ -29,7 +29,8 @@ export default function CategoryTransactionsClient({
   rows,
   budgetAmount,
 }: {
-  rows: TxnRowDatum[];
+  rows: (TxnRowDatum & { inBudget: boolean })[];
+  /** This category's part of the monthly budget, which counts Family spends only. */
   budgetAmount: number | null;
 }) {
   const [filter, setFilter] = useState<Filter>("month");
@@ -61,7 +62,10 @@ export default function CategoryTransactionsClient({
     .filter((r) => r.type === "expense" || r.type === "interest_expense")
     .reduce((s, r) => s + r.amount, 0);
 
-  const left = budgetAmount != null ? budgetAmount - monthSpent : null;
+  const budgetSpent = rows
+    .filter((r) => r.inBudget && r.date >= cur.from && r.date <= cur.to)
+    .reduce((s, r) => s + r.amount, 0);
+  const left = budgetAmount != null ? budgetAmount - budgetSpent : null;
   const over = left != null && left < 0;
 
   const groups = useMemo(() => {
@@ -78,7 +82,7 @@ export default function CategoryTransactionsClient({
   const filters: { key: Filter; label: string }[] = [
     { key: "month", label: "This month" },
     { key: "prev", label: "Last month" },
-    { key: "all", label: "Custom range" },
+    { key: "all", label: "Both months" },
   ];
 
   return (
@@ -90,12 +94,12 @@ export default function CategoryTransactionsClient({
           </div>
           <div>
             <span className="text-[24px] font-bold num">{formatINR(monthSpent)}</span>
-            {budgetAmount != null && (
-              <span className="text-[15px] font-semibold t-tertiary ml-1">
-                of {formatINR(budgetAmount)}
-              </span>
-            )}
           </div>
+          {budgetAmount != null && (
+            <div className="text-[13px] font-semibold t-tertiary mt-1">
+              Family budget: {formatINR(budgetSpent)} of {formatINR(budgetAmount)}
+            </div>
+          )}
         </div>
         {left != null && (
           <div

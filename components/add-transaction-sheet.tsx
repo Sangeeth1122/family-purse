@@ -1,76 +1,48 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { useEsc } from "@/components/use-esc";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  IconAlertTriangle,
   IconArrowNarrowRight,
   IconCheck,
-  IconLock,
+  IconEye,
   IconTransfer,
   IconWallet,
   IconX,
 } from "@tabler/icons-react";
+import { useEsc } from "@/components/use-esc";
+import { useRpc } from "@/components/use-rpc";
+import { Choice } from "@/components/ui";
 import { createClient } from "@/lib/supabase/client";
-import { formatINRExact, initials, parseINR, toINRInput } from "@/lib/format";
-import { cardOutstanding, loanBalanceOf, round2 } from "@/lib/balances";
-import type { Category, Loan, Transaction, UserRow } from "@/lib/types";
+import { formatINR, localToday, parseINR, toINRInput } from "@/lib/format";
+import { seenBy } from "@/lib/loans";
+import type { EntryOptions, LoanItem, Transaction } from "@/lib/types";
 
-type Tab = "expense" | "revenue" | "transfer";
-type SubTab = "person" | "card" | "loan";
-type NudgeOption = 1 | 2 | 3;
+type Tab = "expense" | "income" | "transfer";
+type Target = "person" | "own" | "card" | "loan" | "invest";
+type Reason = "moving" | "shared" | "paying_back";
 
-type PlWrite = {
-  kind: "pl";
-  type: "expense" | "revenue" | "interest_income" | "interest_expense";
-  scope_type: "personal" | "project";
-  scope_id: string;
-  amount: number;
-  category_id: string | null;
-  spent_through: "credit_card" | "manual" | null;
-  card_id: string | null;
-  linked_loan_id: string | null;
-  /** The spend type. Only personal-scope spending carries one. */
-  purse?: "personal" | "family" | null;
-  date: string;
-  note: string | null;
-};
-
-type SettlementWrite = {
-  kind: "settlement";
-  type: "card_payment" | "loan_repayment" | "transfer";
-  scope_type: "personal";
-  amount: number;
-  card_id?: string | null;
-  linked_loan_id?: string | null;
-  counterparty_user_id?: string | null;
-  date: string;
-  note: string | null;
-};
-
-type Write = PlWrite | SettlementWrite;
-
+/** Opens the sheet already pointed at something: a card to pay, a loan, a
+ *  project or an investment. The person can still change it. */
 export type PaymentPrefill = {
-  /** Card the payment is being made to — shown locked in a Transfer → To Card sheet. */
   cardId?: string;
-  /** Card display name (resolved by the caller when the card is not reachable here). */
-  cardName?: string | null;
-  /** Live outstanding for the card, so the locked balance chip is exact. */
-  outstanding?: number | null;
-  /** Loan the repayment / interest is being recorded for — locked To Loan sheet. */
   loanId?: string;
-  /** Loan display name (counterparty, not reachable here when the loan is inactive). */
-  loanName?: string | null;
-  /** Live balance for the loan, so the locked balance chip is exact. */
-  loanBalance?: number | null;
-  /** Direction of the loan, for the overpay interest label. */
-  loanDirection?: "given" | "taken" | null;
-  /** Project the P&L is logged against — locked Expense/Revenue sheet. */
   projectId?: string;
-  /** Project display name (resolved by the caller). */
-  projectName?: string | null;
+  investmentId?: string;
 };
+
+/** How many category chips a new spend shows before "More". */
+const FIRST_CATEGORIES = 6;
+
+/** The month's interest on what is left, which is how an EMI divides up. */
+export function interestPart(loan: LoanItem, amount: number): number {
+  if (loan.style === "interest_only") return amount;
+  if (loan.style === "informal" || !loan.interest_rate) return 0;
+  const month = Math.round(((loan.left * loan.interest_rate) / 1200) * 100) / 100;
+  return Math.min(amount, month);
+}
+
+const purseKey = (categoryId: string) => `fp:spend-type:${categoryId}`;
 
 export default function AddTransactionSheet({
   initial,
@@ -82,499 +54,238 @@ export default function AddTransactionSheet({
   prefill?: PaymentPrefill;
 }) {
   const router = useRouter();
+  const { busy, error, setError, call } = useRpc();
   const editing = !!initial;
-  const isSettlementEdit = editing && initial!.kind === "settlement";
-  const isInterestEdit =
-    editing &&
-    (initial!.type === "interest_income" || initial!.type === "interest_expense");
+  const moving = initial?.kind === "settlement";
 
-  const [tab, setTab] = useState<Tab>(() =>
-    prefill?.projectId
-      ? "expense"
-      : prefill
-        ? "transfer"
-        : editing
-          ? initial!.type === "revenue"
-            ? "revenue"
-            : "expense"
-          : "expense",
-  );
-  const [subTab, setSubTab] = useState<SubTab>(() =>
-    prefill?.loanId ? "loan" : prefill?.cardId ? "card" : "person",
-  );
+  const [options, setOptions] = useState<EntryOptions | null>(null);
+  const [loadError, setLoadError] = useState(false);
+  const [saved, setSaved] = useState(false);
 
+  const [tab, setTab] = useState<Tab>(
+    moving || prefill?.cardId || prefill?.loanId || prefill?.investmentId
+      ? "transfer"
+      : initial?.type === "revenue" || initial?.type === "interest_income"
+        ? "income"
+        : "expense",
+  );
   const [amount, setAmount] = useState(initial ? String(initial.amount) : "");
+  const [date, setDate] = useState(initial?.date ?? localToday());
   const [note, setNote] = useState(initial?.note ?? "");
-  const [date, setDate] = useState(initial?.date ?? new Date().toISOString().slice(0, 10));
+  const [details, setDetails] = useState(editing);
+
+  // Spend
   const [categoryId, setCategoryId] = useState<string | null>(initial?.category_id ?? null);
-  const [spentVia, setSpentVia] = useState<"manual" | "credit_card">(
-    initial?.spent_through === "credit_card" ? "credit_card" : "manual",
-  );
-  const [cardId, setCardId] = useState<string | null>(
-    prefill?.cardId ?? initial?.card_id ?? null,
-  );
-  const [personId, setPersonId] = useState<string | null>(
-    initial?.counterparty_user_id ?? null,
-  );
-  const [loanId, setLoanId] = useState<string | null>(initial?.linked_loan_id ?? null);
-  // The spend type. Family is the default, because most household entry is
-  // family spending and the wrong default here is what quietly corrupts the
-  // budget.
+  const [allCategories, setAllCategories] = useState(false);
   const [purse, setPurse] = useState<"personal" | "family">(
     initial?.purse === "personal" ? "personal" : "family",
   );
-  // Quick add folds date, account, paid-via and note away. Entering a spend
-  // has to take seconds or it does not happen at all, and an entry that never
-  // happens is what makes every figure in the app fiction.
-  const [showDetails, setShowDetails] = useState(false);
-  const [openPicker, setOpenPicker] = useState<SubTab | null>(null);
-  const [nudge, setNudge] = useState<NudgeOption | null>(null);
-  const [writeoffNote, setWriteoffNote] = useState("");
+  /** "" for the household, or "project:<id>" / "budget:<id>". */
+  const [home, setHome] = useState(() =>
+    initial?.scope_type === "project"
+      ? `project:${initial.scope_id}`
+      : initial?.budget_id
+        ? `budget:${initial.budget_id}`
+        : prefill?.projectId
+          ? `project:${prefill.projectId}`
+          : "",
+  );
+  /** "" when not tracked, or "account:<id>" / "card:<id>". */
+  const [paidWith, setPaidWith] = useState(() =>
+    initial?.card_id && initial.spent_through === "credit_card"
+      ? `card:${initial.card_id}`
+      : initial?.account_id
+        ? `account:${initial.account_id}`
+        : "",
+  );
+  const [coveredFor, setCoveredFor] = useState(initial?.covered_for ?? "");
+  const [covered, setCovered] = useState(initial?.covered_amount ? String(initial.covered_amount) : "");
 
-  const [me, setMe] = useState<UserRow | null>(null);
-  const [members, setMembers] = useState<UserRow[]>([]);
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [cards, setCards] = useState<{ id: string; user_id: string; name: string }[]>([]);
-  const [loans, setLoans] = useState<Loan[]>([]);
-  const [txns, setTxns] = useState<Transaction[]>([]);
-  const [projects, setProjects] = useState<{ id: string; name: string }[]>([]);
-  const [accounts, setAccounts] = useState<{ id: string; name: string }[]>([]);
-  const [accountId, setAccountId] = useState<string | null>(initial?.account_id ?? null);
+  // Income
+  const [sourceId, setSourceId] = useState<string | null>(initial?.income_source_id ?? null);
 
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
+  // Moving money
+  const [target, setTarget] = useState<Target>(
+    prefill?.cardId ? "card" : prefill?.loanId ? "loan" : prefill?.investmentId ? "invest" : "person",
+  );
+  const [personId, setPersonId] = useState<string | null>(null);
+  const [cardId, setCardId] = useState<string | null>(prefill?.cardId ?? null);
+  const [loanId, setLoanId] = useState<string | null>(prefill?.loanId ?? null);
+  const [investId, setInvestId] = useState<string | null>(prefill?.investmentId ?? null);
+  const [incoming, setIncoming] = useState(false);
+  const [reason, setReason] = useState<Reason>(initial?.transfer_reason ?? "moving");
+  const [toAccount, setToAccount] = useState("");
+  const [interest, setInterest] = useState<string | null>(null);
+  const [grams, setGrams] = useState(initial?.grams ? String(initial.grams) : "");
+
+  useEsc(true, onClose);
 
   useEffect(() => {
-    const supabase = createClient();
     let alive = true;
-    (async () => {
-      const { data: user } = await supabase.auth.getUser();
-      if (!alive || !user.user) return;
-
-      const [meRes, membersRes, catsRes, cardsRes, loansRes, txnsRes, projectsRes, accountsRes] = await Promise.all([
-        supabase.from("users").select("*").eq("id", user.user.id).maybeSingle(),
-        supabase.from("users").select("*").neq("id", user.user.id).order("name"),
-        supabase.from("categories").select("*").order("sort_order"),
-        supabase.from("credit_cards").select("id, user_id, name").eq("status", "active"),
-        supabase
-          .from("loans")
-          .select("*")
-          .eq("status", "active")
-          .order("start_date"),
-        supabase.from("transactions").select("*"),
-        supabase.from("projects").select("id, name"),
-        supabase.from("accounts").select("id, name").eq("status", "active").order("created_at"),
-      ]);
-
-      if (!alive) return;
-      if (meRes.data) setMe(meRes.data as UserRow);
-      if (membersRes.data) setMembers(membersRes.data as UserRow[]);
-      if (catsRes.data) setCategories(catsRes.data as Category[]);
-      if (cardsRes.data) setCards(cardsRes.data as { id: string; user_id: string; name: string }[]);
-      if (loansRes.data) setLoans(loansRes.data as Loan[]);
-      if (txnsRes.data) setTxns(txnsRes.data as Transaction[]);
-      if (projectsRes.data) setProjects(projectsRes.data as { id: string; name: string }[]);
-      if (accountsRes.data) setAccounts(accountsRes.data as { id: string; name: string }[]);
-    })();
+    createClient()
+      .rpc("fp_entry_options")
+      .then(({ data, error: err }) => {
+        if (!alive) return;
+        if (err || !data) {
+          setLoadError(true);
+          return;
+        }
+        const o = data as EntryOptions;
+        setOptions(o);
+        // With one other person in the family there is nothing to pick.
+        if (o.members.length === 1) setPersonId((p) => p ?? o.members[0].id);
+      });
     return () => {
       alive = false;
     };
   }, []);
 
-  // Interest / write-off system categories resolved by name.
-  const interestPaidId = categories.find((c) => c.system && c.name === "Interest Paid")?.id ?? null;
-  const interestReceivedId =
-    categories.find((c) => c.system && c.name === "Interest Received")?.id ?? null;
-  const balanceWriteoffId =
-    categories.find((c) => c.system && c.name === "Balance Write-off")?.id ?? null;
-
-  const isAdmin = me?.role === "admin";
-  // A member may record a transfer between themselves and another member.
-  // Everything else under Transfer, and every settlement edit, is admin-only.
-  const settlementBlocked =
-    !isAdmin &&
-    ((tab === "transfer" && !editing && subTab !== "person") ||
-      (editing && initial!.kind === "settlement"));
-  const projectMode = !!prefill?.projectId;
-  const editingProject = editing && initial!.scope_type === "project";
-  const lockedToProject = projectMode || editingProject;
-
-  /** A plain new expense: the case that has to be fast. */
-  const isQuickAdd = !editing && !prefill && !lockedToProject && tab === "expense";
-
-  /** How often this person has used each category, so the ones they actually
-   *  use sit first instead of whatever order they were created in. */
-  const categoryRank = useMemo(() => {
-    const m = new Map<string, number>();
-    for (const t of txns) {
-      if (t.kind !== "pl" || t.type !== "expense" || !t.category_id) continue;
-      if (me && t.created_by !== me.id) continue;
-      m.set(t.category_id, (m.get(t.category_id) ?? 0) + 1);
-    }
-    return m;
-  }, [txns, me]);
-
-  const orderedCategories = useMemo(
-    () =>
-      [...categories].sort(
-        (a, b) =>
-          (categoryRank.get(b.id) ?? 0) - (categoryRank.get(a.id) ?? 0) ||
-          a.sort_order - b.sort_order,
-      ),
-    [categories, categoryRank],
+  const value = parseINR(amount);
+  const accounts = (options?.accounts ?? []).filter(
+    (a) => a.status === "active" || a.id === initial?.account_id,
   );
+  const cards = (options?.cards ?? []).filter((c) => c.status === "active" || c.id === initial?.card_id);
+  const loan = options?.loans.find((l) => l.id === loanId) ?? null;
+  const card = cards.find((c) => c.id === cardId) ?? null;
+  const investment = options?.investments.find((i) => i.id === investId) ?? null;
+  const [homeKind, homeId] = home ? home.split(":") : ["", ""];
+  const [payKind, payId] = paidWith ? paidWith.split(":") : ["", ""];
+  const accountId = payKind === "account" ? payId : null;
 
-  /** The spend type this person last chose for a category. Groceries settles
-   *  on Family, a haircut on Personal, and neither needs thinking about
-   *  again. Kept on the device: it is a convenience, not a record. */
-  function rememberedPurse(catId: string): "personal" | "family" | null {
-    if (typeof window === "undefined") return null;
-    const v = window.localStorage.getItem(`fp:spend-type:${catId}`);
-    return v === "personal" || v === "family" ? v : null;
-  }
+  const categories = useMemo(() => {
+    const list = (options?.categories ?? []).filter(
+      (c) => (c.active && !c.system) || c.id === initial?.category_id,
+    );
+    if (allCategories || list.length <= FIRST_CATEGORIES + 1) return list;
+    const first = list.slice(0, FIRST_CATEGORIES);
+    const chosen = list.find((c) => c.id === categoryId);
+    return chosen && !first.includes(chosen) ? [...first, chosen] : first;
+  }, [options, allCategories, categoryId, initial]);
+  const hiddenCategories =
+    (options?.categories ?? []).filter((c) => c.active && !c.system).length > categories.length;
 
-  function pickCategory(id: string | null) {
+  // Paying with something that belongs to someone else: they will see it,
+  // whatever this person's own privacy setting says. Told before saving.
+  const paidOwner =
+    payKind === "card"
+      ? cards.find((c) => c.id === payId && !c.mine)?.owner_name
+      : payKind === "account"
+        ? accounts.find((a) => a.id === payId && !a.mine)?.owner_name
+        : null;
+
+  function pickCategory(id: string) {
     setCategoryId(id);
-    if (id && !editing) {
-      const remembered = rememberedPurse(id);
-      if (remembered) setPurse(remembered);
-    }
-  }
-  const outstandingByCard = cardOutstanding(cards, txns);
-  if (prefill?.cardId && prefill.outstanding != null) {
-    outstandingByCard.set(prefill.cardId, prefill.outstanding);
-  }
-  const cardNameOf = (id: string | null) => cards.find((c) => c.id === id)?.name ?? null;
-  const loanNameOf = (id: string | null) => {
-    const l = loans.find((x) => x.id === id);
-    if (!l) return null;
-    const member = members.find((m) => m.id === l.counterparty_user_id);
-    const name = l.counterparty_user_id
-      ? member?.name ?? "Family member"
-      : l.counterparty_name ?? "External";
-    return `${name} — ${l.direction === "taken" ? "we owe" : "owed to us"}`;
-  };
-  const memberNameOf = (id: string | null) => members.find((m) => m.id === id)?.name ?? null;
-  const projectNameOf = (id: string | null) =>
-    projects.find((p) => p.id === id)?.name ?? prefill?.projectName ?? null;
-
-  const amountNum = parseINR(amount);
-  const settlementAmount = amountNum > 0 ? amountNum : 0;
-
-  // Balance chips.
-  function cardBalanceChip(id: string): string {
-    const outstanding = outstandingByCard.get(id) ?? 0;
-    return outstanding > 0
-      ? `Outstanding ${formatINRExact(outstanding)}`
-      : `Credit ${formatINRExact(Math.abs(outstanding))}`;
-  }
-  function loanBalanceChip(loan: Loan): string {
-    const balance =
-      prefill?.loanId === loan.id && prefill.loanBalance != null
-        ? prefill.loanBalance
-        : loanBalanceOf(loan, txns).balance;
-    return balance > 0
-      ? `Balance ${formatINRExact(balance)}`
-      : `Settled (₹0)`;
-  }
-  function personBalanceChip(id: string): string {
-    let net = 0;
-    for (const t of txns) {
-      if (t.kind === "settlement" && t.type === "transfer" && t.counterparty_user_id === id) {
-        net += t.scope_id === me?.id ? t.amount : -t.amount;
-      }
-    }
-    net = round2(net);
-    if (net > 0) return `They owe you ${formatINRExact(net)}`;
-    if (net < 0) return `You owe them ${formatINRExact(Math.abs(net))}`;
-    return "Balances cleared";
+    if (editing) return;
+    const remembered = window.localStorage.getItem(purseKey(id));
+    if (remembered === "personal" || remembered === "family") setPurse(remembered);
   }
 
-  // Overpay guard-rail triggers.
-  const selectedCard = cardId ? cards.find((c) => c.id === cardId) : null;
-  const cardOutstandingNow = cardId ? outstandingByCard.get(cardId) ?? 0 : 0;
-  const overpayingCard =
-    !!selectedCard && settlementAmount > 0 && cardOutstandingNow >= 0 && settlementAmount > cardOutstandingNow;
-  const selectedLoan = loanId ? loans.find((l) => l.id === loanId) : null;
-  const directionOfSelected =
-    prefill?.loanId === loanId && prefill.loanDirection
-      ? prefill.loanDirection
-      : selectedLoan?.direction ?? "given";
-  const loanBalanceNow =
-    prefill?.loanId === loanId && prefill.loanBalance != null
-      ? prefill.loanBalance
-      : selectedLoan
-        ? loanBalanceOf(selectedLoan, txns).balance
-        : 0;
-  const overpayingLoan =
-    !!loanId && settlementAmount > 0 && loanBalanceNow >= 0 && settlementAmount > loanBalanceNow;
+  const interestValue = loan
+    ? interest === null
+      ? interestPart(loan, value)
+      : Math.min(parseINR(interest), value)
+    : 0;
 
-  const resetNudge = useCallback(() => setNudge(null), []);
-
-  async function savePayload(payload: Write | Write[]) {
-    const supabase = createClient();
-    // Every row this sheet creates carries the chosen account, so account
-    // balances move with the money instead of sitting at their opening figure.
-    const stamp = (w: Write) => ({ ...w, account_id: accountId });
-    const withAccount = Array.isArray(payload) ? payload.map(stamp) : stamp(payload);
-    const { error: err } = await supabase.rpc("fp_create_transaction", {
-      p_payload: withAccount,
-    });
-    return err;
-  }
-
-  function validateCreate(): string | null {
-    if (settlementAmount <= 0) return "Enter a valid amount.";
-    if (tab === "transfer") {
-      if (subTab === "person" && !personId) return "Pick a family member.";
-      if (subTab === "card" && !cardId) return "Pick a card.";
-      if (subTab === "loan" && !loanId) return "Pick a loan.";
-      return null;
-    }
-    if ((tab === "expense" || isInterestEdit) && !categoryId) return "Pick a category.";
-    if (tab === "expense" && spentVia === "credit_card" && !cardId) {
-      return "Pick a card.";
+  function problem(): string | null {
+    if (value <= 0) return "Enter an amount.";
+    if (tab === "expense" && !categoryId) return "Pick a category.";
+    if (tab === "expense" && coveredFor && !(parseINR(covered) > 0 && parseINR(covered) <= value))
+      return "Enter how much of this you covered for them.";
+    if (tab === "transfer" && !editing) {
+      if (target === "person" && !personId) return "Pick a family member.";
+      if (target === "own" && (!accountId || !toAccount)) return "Pick both accounts.";
+      if (target === "card" && !cardId) return "Pick a card.";
+      if (target === "loan" && !loanId) return "Pick a loan.";
+      if (target === "invest" && !investId) return "Pick an investment.";
     }
     return null;
   }
 
-  function buildCreatePayload(): Write | Write[] {
-    // ---- Transfer: To Card -------------------------------------------------
-    if (tab === "transfer" && subTab === "card" && cardId) {
-      const diff = round2(settlementAmount - cardOutstandingNow);
-      const cardPayment: SettlementWrite = {
-        kind: "settlement",
-        type: "card_payment",
-        scope_type: "personal",
-        amount: settlementAmount,
-        card_id: cardId,
-        date,
-        note: note.trim() || null,
-      };
-      if (!overpayingCard) return cardPayment;
-      if (nudge === 1) {
-        // Log the difference as card interest; payment clears outstanding.
-        const interest: PlWrite = {
-          kind: "pl",
-          type: "interest_expense",
-          scope_type: "personal",
-          scope_id: me!.id,
-          amount: diff,
-          category_id: interestPaidId,
-          spent_through: "credit_card",
-          card_id: cardId,
-          linked_loan_id: null,
-          date,
-          note: note.trim() || null,
-        };
-        return [{ ...cardPayment, amount: cardOutstandingNow }, interest];
+  async function save(): Promise<boolean> {
+    const base = { amount: value, date, note: note.trim() || null };
+
+    if (tab === "transfer") {
+      if (editing) {
+        return !!(await call("fp_update_transaction", {
+          p_id: initial!.id,
+          p_payload: {
+            ...base,
+            account_id: accountId,
+            ...(initial!.transfer_reason ? { transfer_reason: reason } : {}),
+            ...(initial!.investment_id ? { grams: grams || null } : {}),
+          },
+        }));
       }
-      if (nudge === 3) {
-        // Write the difference off to zero (requires a note).
-        const writeoff: PlWrite = {
-          kind: "pl",
-          type: "expense",
-          scope_type: "personal",
-          scope_id: me!.id,
-          amount: diff,
-          category_id: balanceWriteoffId,
-          spent_through: "manual",
-          card_id: null,
-          linked_loan_id: null,
-          date,
-          note: writeoffNote.trim() || null,
-        };
-        return [{ ...cardPayment, amount: cardOutstandingNow }, writeoff];
+      if (target === "loan") {
+        return !!(await call("fp_pay_loan", {
+          p_loan: loanId,
+          p_amount: value,
+          p_date: date,
+          p_account: accountId,
+          p_interest: interestValue,
+          p_note: base.note,
+        }));
       }
-      if (nudge === 2) return cardPayment; // save as-is — charge the credit balance
-      return []; // overpaying but no option chosen yet
+      return !!(await call("fp_create_transaction", {
+        p_payload: {
+          ...base,
+          kind: "settlement",
+          type: target === "card" ? "card_payment" : "transfer",
+          account_id: accountId,
+          ...(target === "card" && { card_id: cardId }),
+          ...(target === "own" && { to_account_id: toAccount }),
+          ...(target === "person" && {
+            counterparty_user_id: personId,
+            transfer_reason: reason,
+            incoming,
+          }),
+          ...(target === "invest" && {
+            investment_id: investId,
+            incoming,
+            grams: investment?.kind === "gold" && grams ? grams : null,
+          }),
+        },
+      }));
     }
 
-    // ---- Transfer: To Loan -------------------------------------------------
-    if (tab === "transfer" && subTab === "loan" && loanId) {
-      const diff = round2(settlementAmount - loanBalanceNow);
-      const repayment: SettlementWrite = {
-        kind: "settlement",
-        type: "loan_repayment",
-        scope_type: "personal",
-        amount: settlementAmount,
-        linked_loan_id: loanId,
-        date,
-        note: note.trim() || null,
-      };
-      if (!overpayingLoan) return repayment;
-      const giving = directionOfSelected === "given";
-      const interestType = giving ? "interest_income" : "interest_expense";
-      const interestCat = giving ? interestReceivedId : interestPaidId;
-      if (nudge === 1) {
-        const interest: PlWrite = {
-          kind: "pl",
-          type: interestType,
-          scope_type: "personal",
-          scope_id: me!.id,
-          amount: diff,
-          category_id: interestCat,
-          spent_through: null,
-          card_id: null,
-          linked_loan_id: loanId,
-          date,
-          note: note.trim() || null,
-        };
-        return [{ ...repayment, amount: loanBalanceNow }, interest];
-      }
-      if (nudge === 3) {
-        const writeoff: PlWrite = {
-          kind: "pl",
-          type: "expense",
-          scope_type: "personal",
-          scope_id: me!.id,
-          amount: diff,
-          category_id: balanceWriteoffId,
-          spent_through: "manual",
-          card_id: null,
-          linked_loan_id: null,
-          date,
-          note: writeoffNote.trim() || null,
-        };
-        return [{ ...repayment, amount: loanBalanceNow }, writeoff];
-      }
-      if (nudge === 2) return repayment;
-      return []; // overpaying but no option chosen yet
-    }
+    const where = {
+      scope_type: homeKind === "project" ? "project" : "personal",
+      scope_id: homeKind === "project" ? homeId : null,
+    };
+    const payload =
+      tab === "income"
+        ? { ...base, ...(editing ? {} : where), income_source_id: sourceId, account_id: accountId }
+        : {
+            ...base,
+            ...where,
+            budget_id: homeKind === "budget" ? homeId : null,
+            purse: homeKind ? null : purse,
+            category_id: categoryId,
+            spent_through: payKind === "card" ? "credit_card" : "manual",
+            card_id: payKind === "card" ? payId : null,
+            account_id: accountId,
+            covered_for: coveredFor || null,
+            covered_amount: coveredFor ? parseINR(covered) : null,
+          };
 
-    // ---- Person transfer -------------------------------- (engine pairs it)
-    if (tab === "transfer" && subTab === "person") {
-      return {
-        kind: "settlement",
-        type: "transfer",
-        scope_type: "personal",
-        amount: settlementAmount,
-        counterparty_user_id: personId,
-        date,
-        note: note.trim() || null,
-      } as SettlementWrite;
+    if (editing) return !!(await call("fp_update_transaction", { p_id: initial!.id, p_payload: payload }));
+    const ok = await call("fp_create_transaction", {
+      p_payload: { ...payload, kind: "pl", type: tab === "income" ? "revenue" : "expense" },
+    });
+    if (ok && tab === "expense" && !homeKind && categoryId) {
+      window.localStorage.setItem(purseKey(categoryId), purse);
     }
-
-    // ---- P&L --------------------------------------------------------------
-    const expenseish = tab === "expense" || isInterestEdit;
-    const plType: PlWrite["type"] = isInterestEdit
-      ? initial!.type === "interest_income"
-        ? "interest_income"
-        : "interest_expense"
-      : tab === "revenue"
-        ? "revenue"
-        : "expense";
-    return {
-      kind: "pl",
-      type: plType,
-      scope_type: projectMode ? "project" : "personal",
-      scope_id: projectMode ? prefill!.projectId! : me!.id,
-      amount: settlementAmount,
-      category_id: isInterestEdit ? (initial!.type === "interest_income" ? interestReceivedId : interestPaidId) : categoryId,
-      // Income belongs to whoever received it, and a project is its own home,
-      // so neither carries a purse.
-      purse: expenseish && !projectMode ? purse : null,
-      spent_through: expenseish ? spentVia : null,
-      card_id: expenseish && spentVia === "credit_card" ? cardId : null,
-      linked_loan_id: isInterestEdit ? loanId : null,
-      date,
-      note: note.trim() || null,
-    } as PlWrite;
+    return !!ok;
   }
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setError(null);
-
-    if (editing && isSettlementEdit) {
-      if (settlementAmount <= 0) {
-        setError("Enter a valid amount.");
-        return;
-      }
-      setBusy(true);
-      const supabase = createClient();
-      const { error: err } = await supabase.rpc("fp_update_transaction", {
-        p_id: initial!.id,
-        p_payload: { amount: settlementAmount, date, note: note.trim() || null },
-      });
-      setBusy(false);
-      if (err) {
-        setError(err.message);
-        return;
-      }
-      setSaved(true);
-      setTimeout(() => {
-        router.refresh();
-        onClose();
-      }, 650);
+    const p = problem();
+    if (p) {
+      setError(p);
       return;
     }
-
-    if (editing) {
-      setBusy(true);
-      const supabase = createClient();
-      const { error: err } = await supabase.rpc("fp_update_transaction", {
-        p_id: initial!.id,
-        p_payload: {
-          amount: settlementAmount,
-          date,
-          note: note.trim() || null,
-          category_id: isInterestEdit
-            ? initial!.type === "interest_income"
-              ? interestReceivedId
-              : interestPaidId
-            : categoryId,
-          spent_through: initial!.type === "revenue" || isInterestEdit ? undefined : spentVia,
-          card_id:
-            initial!.type === "revenue"
-              ? undefined
-              : spentVia === "credit_card"
-                ? cardId
-                : null,
-          linked_loan_id: isInterestEdit ? loanId : null,
-          purse:
-            initial!.scope_type === "personal" &&
-            (initial!.type === "expense" || initial!.type === "interest_expense")
-              ? purse
-              : undefined,
-        },
-      });
-      setBusy(false);
-      if (err) {
-        setError(err.message);
-        return;
-      }
-      setSaved(true);
-      setTimeout(() => {
-        router.refresh();
-        onClose();
-      }, 650);
-      return;
-    }
-
-    const invalid = validateCreate();
-    if (invalid) {
-      setError(invalid);
-      return;
-    }
-    setBusy(true);
-    const templates = buildCreatePayload();
-    if (Array.isArray(templates) && templates.length === 0) {
-      setBusy(false);
-      return; // awaiting a nudge choice — user must pick an option
-    }
-    const err = await savePayload(templates);
-    setBusy(false);
-    if (err) {
-      setError(err.message);
-      return;
-    }
-    // Remember the spend type for this category, so the next one is already
-    // right and the choice stops needing a thought.
-    if (tab === "expense" && categoryId && !lockedToProject && typeof window !== "undefined") {
-      window.localStorage.setItem(`fp:spend-type:${categoryId}`, purse);
-    }
+    if (!(await save())) return;
     setSaved(true);
     setTimeout(() => {
       router.refresh();
@@ -582,17 +293,15 @@ export default function AddTransactionSheet({
     }, 650);
   }
 
-  const onAmountChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    setAmount(toINRInput(e.target.value));
-  }, []);
-
-  const awaitingNudge =
-    !editing &&
-    tab === "transfer" &&
-    ((subTab === "card" && overpayingCard && !nudge) ||
-      (subTab === "loan" && overpayingLoan && !nudge));
-
-  useEsc(true, onClose);
+  const payField = (label: string, withCards: boolean) => (
+    <PayWith
+      label={label}
+      value={paidWith}
+      onChange={setPaidWith}
+      accounts={accounts}
+      cards={withCards ? cards : []}
+    />
+  );
 
   return (
     <div
@@ -605,781 +314,546 @@ export default function AddTransactionSheet({
       <div className="sheet sheet-sticky-action" onClick={(e) => e.stopPropagation()}>
         <div className="handle" />
         <div className="sheet-head">
-          <h2 id="add-txn-title">
-            {saved
-              ? "Saved"
-              : editing
-                ? "Edit transaction"
-                : "Add transaction"}
-          </h2>
+          <h2 id="add-txn-title">{saved ? "Saved" : editing ? "Edit entry" : "Add entry"}</h2>
           <button type="button" className="close-btn" aria-label="Close" onClick={onClose}>
             <IconX size={16} />
           </button>
         </div>
 
         {saved ? (
-          <div className="card p-8 text-center">
+          <div className="card p-8 mb-6 text-center">
             <div
-              className="w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-3"
+              className="w-12 h-12 rounded-full flex items-center justify-center mx-auto"
               style={{ background: "rgba(74,122,94,0.14)", color: "var(--green)" }}
             >
               <IconCheck size={22} />
             </div>
-            <p className="text-[16px] font-bold t-secondary">Transaction saved to the family records.</p>
           </div>
+        ) : loadError ? (
+          <p className="text-[15px] font-semibold t-secondary pb-8">
+            Could not load your categories and accounts. Close this and try again.
+          </p>
         ) : (
-          <>
-            {!isSettlementEdit && !lockedToProject && !projectMode && (
-              <div className="segmented mb-5">
-                <button
-                  type="button"
-                  className={`seg ${tab === "expense" ? "active expense" : ""}`}
-                  onClick={() => setTab("expense")}
-                >
-                  <IconWallet size={14} />
-                  Expense
-                </button>
-                <button
-                  type="button"
-                  className={`seg ${tab === "revenue" ? "active revenue" : ""}`}
-                  onClick={() => setTab("revenue")}
-                >
-                  <IconArrowNarrowRight size={14} />
-                  Revenue
-                </button>
-                <button
-                  type="button"
-                  className={`seg ${tab === "transfer" ? "active" : ""}`}
-                  onClick={() => setTab("transfer")}
-                >
-                  <IconTransfer size={14} />
-                  Transfer
-                </button>
+          <form onSubmit={onSubmit}>
+            {!editing && (
+              <div className="segmented mb-4">
+                {(
+                  [
+                    ["expense", "Expense", IconWallet],
+                    ["income", "Income", IconArrowNarrowRight],
+                    ["transfer", "Transfer", IconTransfer],
+                  ] as const
+                ).map(([id, label, Icon]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    className={`seg ${tab === id ? `active ${id === "expense" ? "expense" : id === "income" ? "revenue" : ""}` : ""}`}
+                    onClick={() => {
+                      setTab(id);
+                      setError(null);
+                    }}
+                  >
+                    <Icon size={14} />
+                    {label}
+                  </button>
+                ))}
               </div>
             )}
 
-            {projectMode && (
-              <div className="segmented mb-5">
-                <button
-                  type="button"
-                  className={`seg ${tab === "expense" ? "active expense" : ""}`}
-                  onClick={() => setTab("expense")}
-                >
-                  <IconWallet size={14} />
-                  Expense
-                </button>
-                <button
-                  type="button"
-                  className={`seg ${tab === "revenue" ? "active revenue" : ""}`}
-                  onClick={() => setTab("revenue")}
-                >
-                  <IconArrowNarrowRight size={14} />
-                  Revenue
-                </button>
-              </div>
-            )}
+            <div className="amt-field">
+              <span className="curr">₹</span>
+              <input
+                className={`amt-input ${tab === "income" ? "revenue" : tab === "expense" ? "expense" : ""}`}
+                aria-label="Amount in rupees"
+                inputMode="decimal"
+                value={amount}
+                onChange={(e) => setAmount(toINRInput(e.target.value))}
+                placeholder="0"
+                autoFocus
+              />
+            </div>
 
-            {lockedToProject && (
-              <div className="locked-chip mb-5">
-                <IconLock size={15} className="t-secondary" />
-                <span className="flex-1">
-                  Project · {prefill?.projectName ?? projectNameOf(initial?.scope_id ?? null)}
-                </span>
-                <span className="text-[12.5px] font-semibold t-tertiary">
-                  {editingProject ? "locked" : "locked"}
-                </span>
-              </div>
-            )}
-
-            {isSettlementEdit && initial && (
-              <div className="locked-chip mb-5">
-                <IconLock size={15} className="t-secondary" />
-                <span className="flex-1">
-                  {TYPE_FULL[initial.type]} ·{" "}
-                  {initial.type === "card_payment"
-                    ? cardNameOf(initial.card_id)
-                    : initial.type === "loan_repayment"
-                      ? loanNameOf(initial.linked_loan_id)
-                      : initial.counterparty_user_id
-                        ? memberNameOf(initial.counterparty_user_id)
-                        : "Loan principal"}
-                </span>
-                <span className="text-[12.5px] font-semibold t-tertiary">
-                  {isAdmin ? "admin edit" : "read only"}
-                </span>
-              </div>
-            )}
-
-            {isSettlementEdit && !isAdmin && (
-              <div className="nudge mb-5">
-                <div className="nudge-head">
-                  <IconAlertTriangle size={15} />
-                  <p>Only a family admin can edit settlements.</p>
-                </div>
-              </div>
-            )}
-
-            <form onSubmit={onSubmit}>
-              {/* ---------- Amount ---------- */}
-              <div className="amt-field">
-                <span className="curr">₹</span>
-                <input
-                  className={`amt-input ${tab === "revenue" ? "revenue" : "expense"}`}
-                  aria-label="Amount in rupees"
-                  inputMode="decimal"
-                  value={amount}
-                  onChange={onAmountChange}
-                  placeholder="0"
-                  autoFocus
-                  disabled={isSettlementEdit && !isAdmin}
-                />
-              </div>
-
-              {tab === "transfer" && !editing && !prefill && (
-                <>
-                  <div className="sub-chips">
-                    <button
-                      type="button"
-                      className={`sub-chip ${subTab === "person" ? "active" : ""}`}
-                      onClick={() => {
-                        setSubTab("person");
-                        resetNudge();
-                      }}
-                    >
-                      To Person
-                    </button>
-                    <button
-                      type="button"
-                      className={`sub-chip ${subTab === "card" ? "active" : ""}`}
-                      onClick={() => {
-                        setSubTab("card");
-                        resetNudge();
-                      }}
-                    >
-                      To Card
-                    </button>
-                    <button
-                      type="button"
-                      className={`sub-chip ${subTab === "loan" ? "active" : ""}`}
-                      onClick={() => {
-                        setSubTab("loan");
-                        resetNudge();
-                      }}
-                    >
-                      To Loan
-                    </button>
-                  </div>
-
-                  {!isAdmin && subTab !== "person" && (
-                    <p className="text-[13.5px] font-semibold t-secondary mb-3">
-                      Card and loan settlements are managed by the family admin.
-                    </p>
-                  )}
-                </>
-              )}
-
-              {tab === "transfer" && !editing && subTab === "person" && (
-                <Picker
-                  label="Family member"
-                  placeholder="Choose a family member"
-                  open={openPicker === "person"}
-                  onToggle={() =>
-                    setOpenPicker(openPicker === "person" ? null : "person")
-                  }
-                  tiles={members.map((m) => ({
-                    id: m.id,
-                    label: m.name,
-                    sub: m.role === "admin" ? "admin" : undefined,
-                    avatar: initials(m.name),
-                  }))}
-                  selectedId={personId}
-                  onPick={(id) => {
-                    setPersonId(id);
-                    setOpenPicker(null);
-                  }}
-                  balanceChip={personId ? personBalanceChip(personId) : null}
-                />
-              )}
-
-              {tab === "transfer" && !editing && subTab === "card" && (
-                prefill ? (
-                  <>
-                    <div className="locked-chip mb-1">
-                      <IconLock size={15} className="t-secondary" />
-                      <span className="flex-1">
-                        Card payment · {prefill.cardName ?? cardNameOf(cardId)}
-                      </span>
-                      <span className="text-[12.5px] font-semibold t-tertiary">locked</span>
-                    </div>
-                    <p className="text-[13.5px] font-semibold t-secondary mb-3">
-                      {cardBalanceChip(prefill.cardId!)}
-                    </p>
-                  </>
-                ) : (
-                  <Picker
-                  label="Credit card"
-                  placeholder="Choose a card"
-                  open={openPicker === "card"}
-                  onToggle={() => setOpenPicker(openPicker === "card" ? null : "card")}
-                  tiles={cards.map((c) => ({
-                    id: c.id,
-                    label: c.name,
-                    sub: cardBalanceChip(c.id),
-                    avatar: "CC",
-                  }))}
-                  selectedId={cardId}
-                  onPick={(id) => {
-                    setCardId(id);
-                    setOpenPicker(null);
-                    resetNudge();
-                  }}
-                  balanceChip={cardId ? cardBalanceChip(cardId) : null}
-                />
-                )
-              )}
-
-              {tab === "transfer" && !editing && subTab === "loan" && prefill?.loanId && (
-                <>
-                  <div className="locked-chip mb-1">
-                    <IconLock size={15} className="t-secondary" />
-                    <span className="flex-1">
-                      Loan repayment ·{" "}
-                      {prefill.loanName ?? loanNameOf(loanId)}
-                    </span>
-                    <span className="text-[12.5px] font-semibold t-tertiary">locked</span>
-                  </div>
-                  <p className="text-[13.5px] font-semibold t-secondary mb-3">
-                    {prefill.loanBalance != null
-                      ? prefill.loanBalance > 0
-                        ? `Balance ${formatINRExact(prefill.loanBalance)}`
-                        : "Settled (₹0)"
-                      : selectedLoan
-                        ? loanBalanceChip(selectedLoan)
-                        : ""}
-                  </p>
-                </>
-              )}
-
-              {tab === "transfer" && !editing && subTab === "loan" && !prefill?.loanId && (
-                <Picker
-                  label="Loan"
-                  placeholder="Choose a loan"
-                  open={openPicker === "loan"}
-                  onToggle={() => setOpenPicker(openPicker === "loan" ? null : "loan")}
-                  tiles={loans.map((l) => ({
-                    id: l.id,
-                    label:
-                      (l.counterparty_user_id
-                        ? memberNameOf(l.counterparty_user_id) ?? "Family member"
-                        : l.counterparty_name) ?? "External",
-                    sub: `${l.direction === "taken" ? "we owe · " : "owed to us · "}${loanBalanceChip(l)}`,
-                    avatar: "₹",
-                  }))}
-                  selectedId={loanId}
-                  onPick={(id) => {
-                    setLoanId(id);
-                    setOpenPicker(null);
-                    resetNudge();
-                  }}
-                  balanceChip={loanId && selectedLoan ? loanBalanceChip(selectedLoan) : null}
-                />
-              )}
-
-              {/* ---------- Expense / Revenue category etc. ---------- */}
-              {(editing ? isInterestEdit || initial!.type === "expense" || initial!.type === "revenue" : true) &&
-                tab !== "transfer" && (
+            {!options ? (
+              <p className="text-[14px] font-semibold t-tertiary pb-6 text-center">Loading…</p>
+            ) : (
+              <>
+                {/* ---------- Expense ---------- */}
+                {tab === "expense" && (
                   <>
                     <div className="field">
-                      <span className="field-label">
-                        {tab === "revenue" ? "Category (optional)" : "Category"}
-                      </span>
-                      {isInterestEdit ? (
-                        <div className="flex gap-2">
-                          <span className="chip active" style={{ background: "#B0562F", borderColor: "#B0562F", color: "#fff" }}>
-                            {initial!.type === "interest_income" ? "Interest Received" : "Interest Paid"}
-                          </span>
-                        </div>
-                      ) : (
-                        <div className="flex flex-wrap gap-2">
-                          {tab === "revenue" && (
-                            <button
-                              type="button"
-                              className={`chip ${categoryId === null ? "active" : ""}`}
-                              onClick={() => setCategoryId(null)}
-                            >
-                              Uncategorised
-                            </button>
-                          )}
-                          {orderedCategories
-                              // System categories ("Interest Paid",
-                              // "Interest Received", "Balance Write-off") drive the
-                              // loan and card engines. Tagging an ordinary spend with
-                              // "Balance Write-off" would subtract it from a card's
-                              // outstanding instead of adding it, so they are not
-                              // offered here. The interest flows set them themselves.
-                              // The row being edited keeps its own category visible.
-                              .filter((c) => (c.active && !c.system) || c.id === categoryId)
-                              .map((c) => (
-                            <button
-                              key={c.id}
-                              type="button"
-                              className={`chip ${categoryId === c.id ? "active" : ""}`}
-                              style={
-                                categoryId === c.id
-                                  ? { background: c.color, borderColor: c.color, color: "#fff" }
-                                  : undefined
-                              }
-                              onClick={() => pickCategory(categoryId === c.id ? null : c.id)}
-                            >
-                              {c.name}
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-
-                    {/* ---------- Spend type ----------
-                        Family spending is what the monthly household budget
-                        counts. Personal spending is kept out of it entirely,
-                        so this one tap decides whether the budget figure is
-                        true. Income carries no purse (it belongs to whoever
-                        received it) and a project is its own home, so the
-                        field only shows for personal-scope spending. */}
-                    {tab === "expense" && !lockedToProject && (
-                      <div className="field">
-                        <span className="field-label">Spend type</span>
-                        <div className="flex gap-2">
+                      <span className="field-label">Category</span>
+                      <div className="flex flex-wrap gap-2">
+                        {categories.map((c) => (
                           <button
+                            key={c.id}
                             type="button"
-                            className={`chip ${purse === "family" ? "active" : ""}`}
-                            onClick={() => setPurse("family")}
+                            className={`chip ${categoryId === c.id ? "active" : ""}`}
+                            style={
+                              categoryId === c.id
+                                ? { background: c.color, borderColor: c.color, color: "#fff" }
+                                : undefined
+                            }
+                            onClick={() => pickCategory(c.id)}
                           >
-                            Family
+                            {c.name}
                           </button>
-                          <button
-                            type="button"
-                            className={`chip ${purse === "personal" ? "active" : ""}`}
-                            onClick={() => setPurse("personal")}
-                          >
-                            Personal
+                        ))}
+                        {hiddenCategories && (
+                          <button type="button" className="chip" onClick={() => setAllCategories(true)}>
+                            More…
                           </button>
-                        </div>
-                        <p className="text-[12.5px] font-semibold t-tertiary mt-2">
-                          {purse === "family"
-                            ? "Counts towards the family's monthly budget."
-                            : "Your own spending. The family budget ignores it."}
-                        </p>
-                      </div>
-                    )}
-
-                    {(isInterestEdit ||
-                      (categoryId === interestPaidId && tab === "expense") ||
-                      (categoryId === interestReceivedId && tab === "revenue")) && (
-                      <SelectBox
-                        label="Linked loan (optional)"
-                        placeholder="No loan linked"
-                        value={loanId ? loanNameOf(loanId) : null}
-                        options={loans
-                          .filter((l) =>
-                            categoryId === interestReceivedId || initial?.type === "interest_income"
-                              ? l.direction === "given" || l.counterparty_user_id !== null
-                              : true,
-                          )
-                          .map((l) => ({
-                            id: l.id,
-                            label: `${(l.counterparty_user_id ? memberNameOf(l.counterparty_user_id) ?? "Family member" : l.counterparty_name) ?? "External"}`,
-                          }))}
-                        onPick={(id) => setLoanId(id)}
-                      />
-                    )}
-
-                    {!editing && accounts.length > 0 && (!isQuickAdd || showDetails) && (
-                      <SelectBox
-                        label="Account (optional)"
-                        placeholder="Not tracked against an account"
-                        value={accountId ? accounts.find((a) => a.id === accountId)?.name ?? null : null}
-                        options={accounts.map((a) => ({ id: a.id, label: a.name }))}
-                        onPick={(id) => setAccountId(accountId === id ? null : id)}
-                      />
-                    )}
-
-                    {tab === "expense" &&
-                      !editing &&
-                      categoryId !== interestPaidId &&
-                      (!isQuickAdd || showDetails) && (
-                      <div className="field">
-                        <span className="field-label">Paid via</span>
-                        <div className="flex gap-2">
-                          <button
-                            type="button"
-                            className={`chip ${spentVia === "manual" ? "active" : ""}`}
-                            onClick={() => setSpentVia("manual")}
-                          >
-                            Manual
-                          </button>
-                          <button
-                            type="button"
-                            className={`chip ${spentVia === "credit_card" ? "active" : ""}`}
-                            onClick={() => setSpentVia("credit_card")}
-                          >
-                            Credit card
-                          </button>
-                        </div>
-                        {spentVia === "credit_card" && (
-                          <div className="flex flex-wrap gap-2 mt-2">
-                            {cards.length === 0 && (
-                              <span className="text-[13.5px] font-semibold t-tertiary">
-                                No active cards yet
-                              </span>
-                            )}
-                            {cards.map((c) => (
-                              <button
-                                key={c.id}
-                                type="button"
-                                className={`chip ${cardId === c.id ? "active" : ""}`}
-                                onClick={() => setCardId(cardId === c.id ? null : c.id)}
-                              >
-                                {c.name}
-                              </button>
-                            ))}
-                          </div>
                         )}
                       </div>
+                    </div>
+
+                    {!homeKind && (
+                      <Choice
+                        label="Spend type"
+                        value={purse}
+                        options={[
+                          { id: "personal", label: "Personal" },
+                          { id: "family", label: "Family" },
+                        ]}
+                        onChange={setPurse}
+                        hint={
+                          purse === "family"
+                            ? "Counts towards the family's monthly budget."
+                            : "Your own spending. The family budget ignores it."
+                        }
+                      />
                     )}
 
-                    {editing &&
-                      !isSettlementEdit &&
-                      tab === "expense" &&
-                      initial!.type === "expense" && (
-                        <div className="field">
-                          <span className="field-label">Paid via</span>
-                          <div className="flex gap-2">
-                            <button
-                              type="button"
-                              className={`chip ${spentVia === "manual" ? "active" : ""}`}
-                              onClick={() => setSpentVia("manual")}
-                            >
-                              Manual
-                            </button>
-                            <button
-                              type="button"
-                              className={`chip ${spentVia === "credit_card" ? "active" : ""}`}
-                              onClick={() => setSpentVia("credit_card")}
-                            >
-                              Credit card
-                            </button>
-                          </div>
-                          {spentVia === "credit_card" && (
-                            <div className="flex flex-wrap gap-2 mt-2">
-                              {cards.map((c) => (
-                                <button
-                                  key={c.id}
-                                  type="button"
-                                  className={`chip ${cardId === c.id ? "active" : ""}`}
-                                  onClick={() => setCardId(cardId === c.id ? null : c.id)}
-                                >
-                                  {c.name}
-                                </button>
-                              ))}
-                            </div>
-                          )}
-                        </div>
-                      )}
+                    {(details || homeKind) && (options.projects.length > 0 || options.budgets.length > 0 || home) && (
+                      <label className="field">
+                        <span className="field-label">Belongs to</span>
+                        <select className="input" value={home} onChange={(e) => setHome(e.target.value)}>
+                          <option value="">Everyday spending</option>
+                          {options.projects.map((p) => (
+                            <option key={p.id} value={`project:${p.id}`}>
+                              {p.name} (project)
+                            </option>
+                          ))}
+                          {options.budgets.map((b) => (
+                            <option key={b.id} value={`budget:${b.id}`}>
+                              {b.name} (budget)
+                            </option>
+                          ))}
+                          {/* What it already belongs to may be archived or closed. */}
+                          {home &&
+                            !options.projects.some((p) => p.id === homeId) &&
+                            !options.budgets.some((b) => b.id === homeId) && (
+                              <option value={home}>
+                                Where it is now ({homeKind === "project" ? "project" : "budget"})
+                              </option>
+                            )}
+                        </select>
+                        {homeKind && (
+                          <span className="field-hint block">
+                            Counted there, and nowhere else. The monthly budget leaves it out.
+                          </span>
+                        )}
+                      </label>
+                    )}
                   </>
                 )}
 
-              {/* ---------- Overpay guard rails ---------- */}
-              {!editing &&
-                tab === "transfer" &&
-                subTab === "card" &&
-                overpayingCard &&
-                !nudge && (
-                  <Nudge
-                    title={
+                {/* ---------- Income ---------- */}
+                {tab === "income" && (
+                  <Choice
+                    label="From"
+                    value={sourceId}
+                    options={options.sources
+                      .filter((s) => s.active || s.id === sourceId)
+                      .map((s) => ({ id: s.id, label: s.name }))}
+                    onChange={(id) => {
+                      setSourceId(id);
+                      const linked = options.sources.find((s) => s.id === id)?.project_id;
+                      if (!editing && linked && options.projects.some((p) => p.id === linked)) {
+                        setHome(`project:${linked}`);
+                      }
+                    }}
+                    hint="Income is yours alone. Add or rename sources in Profile."
+                  />
+                )}
+                {tab === "income" && !editing && (details || homeKind === "project") && options.projects.length > 0 && (
+                  <label className="field">
+                    <span className="field-label">Project</span>
+                    <select
+                      className="input"
+                      value={homeKind === "project" ? home : ""}
+                      onChange={(e) => setHome(e.target.value)}
+                    >
+                      <option value="">Not from a project</option>
+                      {options.projects.map((p) => (
+                        <option key={p.id} value={`project:${p.id}`}>
+                          {p.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+
+                {/* ---------- Transfer ---------- */}
+                {tab === "transfer" && !editing && (
+                  <>
+                    <Choice<Target>
+                      label="Where"
+                      value={target}
+                      options={[
+                        ...(options.members.length > 0 ? [{ id: "person" as const, label: "Family member" }] : []),
+                        ...(accounts.filter((a) => a.mine).length > 1
+                          ? [{ id: "own" as const, label: "Between my accounts" }]
+                          : []),
+                        { id: "card", label: "Card bill" },
+                        { id: "loan", label: "Loan" },
+                        { id: "invest", label: "Investment" },
+                      ]}
+                      onChange={setTarget}
+                    />
+
+                    {target === "person" && (
                       <>
-                        This is <b>{formatINRExact(round2(settlementAmount - cardOutstandingNow))}</b> more
-                        than the card&apos;s outstanding by <b>{formatINRExact(cardOutstandingNow)}</b>. How should the
-                        difference be handled?
+                        {options.members.length > 1 && (
+                          <Choice
+                            label="Who"
+                            value={personId}
+                            options={options.members.map((m) => ({ id: m.id, label: m.name }))}
+                            onChange={setPersonId}
+                          />
+                        )}
+                        <Choice
+                          label="Which way"
+                          value={incoming ? "in" : "out"}
+                          options={[
+                            { id: "out", label: `I gave ${nameOf(options, personId)}` },
+                            { id: "in", label: `${nameOf(options, personId)} gave me` },
+                          ]}
+                          onChange={(v) => setIncoming(v === "in")}
+                        />
                       </>
-                    }
-                    options={[
-                      {
-                        id: 1,
-                        label: `Log ${formatINRExact(round2(settlementAmount - cardOutstandingNow))} as Interest Paid`,
-                        kind: "primary",
-                      },
-                      { id: 2, label: "Save as is — carry credit balance", kind: "secondary" },
-                      { id: 3, label: "Write the difference off to zero", kind: "tertiary" },
-                    ]}
-                    onPick={setNudge}
-                  />
-                )}
+                    )}
 
-              {!editing &&
-                tab === "transfer" &&
-                subTab === "card" &&
-                overpayingCard &&
-                nudge === 3 && (
-                  <input
-                    className="input mb-4"
-                    aria-label="Write-off note"
-                    placeholder="Note why this amount is being written off (required)"
-                    value={writeoffNote}
-                    onChange={(e) => setWriteoffNote(e.target.value)}
-                    required
-                  />
-                )}
-
-              {!editing &&
-                tab === "transfer" &&
-                subTab === "loan" &&
-                overpayingLoan &&
-                !nudge && (
-                  <Nudge
-                    title={
+                    {target === "own" && (
                       <>
-                        The repayment is <b>{formatINRExact(round2(settlementAmount - loanBalanceNow))}</b> more
-                        than the loan balance of <b>{formatINRExact(loanBalanceNow)}</b>. How should the
-                        difference be handled?
+                        <AccountSelect
+                          label="From"
+                          value={accountId ?? ""}
+                          accounts={accounts.filter((a) => a.mine)}
+                          onChange={(id) => setPaidWith(id ? `account:${id}` : "")}
+                        />
+                        <AccountSelect
+                          label="To"
+                          value={toAccount}
+                          accounts={accounts.filter((a) => a.mine && a.id !== accountId)}
+                          onChange={setToAccount}
+                        />
                       </>
-                    }
+                    )}
+
+                    {target === "card" &&
+                      (cards.length === 0 ? (
+                        <Hint>No cards yet. Add one from Manage, Cards.</Hint>
+                      ) : (
+                        <Choice
+                          label="Card"
+                          value={cardId}
+                          options={cards.map((c) => ({ id: c.id, label: c.name }))}
+                          onChange={setCardId}
+                          hint={
+                            card?.outstanding != null
+                              ? value > card.outstanding
+                                ? `More than the ${formatINR(card.outstanding)} owed. The extra stays as credit on the card.`
+                                : `${formatINR(card.outstanding)} owed on this card.`
+                              : undefined
+                          }
+                        />
+                      ))}
+
+                    {target === "loan" &&
+                      (options.loans.length === 0 ? (
+                        <Hint>No open loans. Add one from Manage, Loans.</Hint>
+                      ) : (
+                        <>
+                          <Choice
+                            label="Loan"
+                            value={loanId}
+                            options={options.loans.map((l) => {
+                              const { taken, other } = seenBy(l, options.me);
+                              return { id: l.id, label: taken ? other : `${other} pays you` };
+                            })}
+                            onChange={(id) => {
+                              setLoanId(id);
+                              setInterest(null);
+                              const l = options.loans.find((x) => x.id === id);
+                              if (l?.emi_amount && !amount) setAmount(String(l.emi_amount));
+                            }}
+                            hint={loan ? `${formatINR(loan.left)} left` : undefined}
+                          />
+                          {loan && value > 0 && loan.style !== "informal" && (
+                            <label className="field">
+                              <span className="field-label">Of which interest</span>
+                              <input
+                                className="input"
+                                inputMode="decimal"
+                                value={interest ?? String(interestValue)}
+                                onChange={(e) => setInterest(toINRInput(e.target.value))}
+                              />
+                              <span className="field-hint block">
+                                {formatINR(value - interestValue)} comes off the loan. Change this if your
+                                statement says otherwise.
+                              </span>
+                            </label>
+                          )}
+                        </>
+                      ))}
+
+                    {target === "invest" &&
+                      (options.investments.length === 0 ? (
+                        <Hint>No investments yet. Add one from Manage, Investments.</Hint>
+                      ) : (
+                        <>
+                          <Choice
+                            label="Investment"
+                            value={investId}
+                            options={options.investments.map((i) => ({ id: i.id, label: i.name }))}
+                            onChange={setInvestId}
+                          />
+                          <Choice
+                            label="Which way"
+                            value={incoming ? "in" : "out"}
+                            options={[
+                              { id: "out", label: "Put in" },
+                              { id: "in", label: "Took out" },
+                            ]}
+                            onChange={(v) => setIncoming(v === "in")}
+                            hint="Not spending, so no budget counts it."
+                          />
+                        </>
+                      ))}
+                  </>
+                )}
+                {tab === "transfer" && (editing ? !!initial!.transfer_reason : target === "person") && (
+                  <Choice<Reason>
+                    label="Reason"
+                    value={reason}
                     options={[
-                      {
-                        id: 1,
-                        label: `Log ${formatINRExact(round2(settlementAmount - loanBalanceNow))} as ${directionOfSelected === "given" ? "Interest Received" : "Interest Paid"}`,
-                        kind: "primary",
-                      },
-                      { id: 2, label: "Save as is — carry credit balance", kind: "secondary" },
-                      { id: 3, label: "Write the difference off to zero", kind: "tertiary" },
+                      { id: "moving", label: "Moving money" },
+                      { id: "shared", label: "Towards something shared" },
+                      { id: "paying_back", label: "Paying back" },
                     ]}
-                    onPick={setNudge}
+                    onChange={setReason}
                   />
                 )}
+                {tab === "transfer" &&
+                  (editing ? initial!.grams != null : target === "invest" && investment?.kind === "gold") && (
+                    <label className="field">
+                      <span className="field-label">Grams (optional)</span>
+                      <input
+                        className="input"
+                        inputMode="decimal"
+                        value={grams}
+                        onChange={(e) => setGrams(toINRInput(e.target.value))}
+                        placeholder="0.000"
+                      />
+                    </label>
+                  )}
 
-              {!editing &&
-                tab === "transfer" &&
-                subTab === "loan" &&
-                overpayingLoan &&
-                nudge === 3 && (
-                  <input
-                    className="input mb-4"
-                    aria-label="Write-off note"
-                    placeholder="Note why this amount is being written off (required)"
-                    value={writeoffNote}
-                    onChange={(e) => setWriteoffNote(e.target.value)}
-                    required
-                  />
+                {/* ---------- The rest, folded away on a new entry ---------- */}
+                {details || homeKind === "project" ? (
+                  <>
+                    <label className="field">
+                      <span className="field-label">Date</span>
+                      <input
+                        className="input"
+                        type="date"
+                        value={date}
+                        onChange={(e) => setDate(e.target.value)}
+                        required
+                      />
+                    </label>
+                    {tab === "expense" && payField("Paid with", true)}
+                    {tab === "income" && payField("Received in", false)}
+                    {tab === "transfer" &&
+                      target !== "own" &&
+                      !initial?.to_account_id &&
+                      payField(incoming ? "Received in" : "Paid from", false)}
+                    {tab === "expense" && options.track_owes && options.members.length > 0 && !homeKind && (
+                      <CoveredField
+                        members={options.members}
+                        who={coveredFor}
+                        amount={covered}
+                        onWho={(id) => {
+                          setCoveredFor(id);
+                          if (id && !covered && value > 0) setCovered(String(Math.round(value / 2)));
+                        }}
+                        onAmount={setCovered}
+                      />
+                    )}
+                    <label className="field">
+                      <span className="field-label">Note (optional)</span>
+                      <input
+                        className="input"
+                        value={note}
+                        onChange={(e) => setNote(e.target.value)}
+                        placeholder="What was this for?"
+                      />
+                    </label>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    className="btn btn-ghost w-full mb-4"
+                    style={{ padding: 11, fontSize: 14 }}
+                    onClick={() => setDetails(true)}
+                  >
+                    {tab === "expense" ? "Date, card, project or note" : "Date, account or note"}
+                  </button>
                 )}
 
-              {/* ---------- Date & note ----------
-                  Hidden on a quick add: the date is today and the note is
-                  usually the category said twice. Both are a tap away. */}
-              {(!isQuickAdd || showDetails) && (
-                <>
-              <div className="field">
-                <span className="field-label">Date</span>
-                <input
-                  className="input"
-                  type="date"
-                  aria-label="Date"
-                  value={date}
-                  onChange={(e) => setDate(e.target.value)}
-                  required
-                />
-              </div>
+                {paidOwner && tab === "expense" && (
+                  <div className="perm-note mb-4">
+                    <IconEye size={16} />
+                    <p>
+                      {paidOwner} will see this spend and that you made it, because you are paying with their{" "}
+                      {payKind}.
+                    </p>
+                  </div>
+                )}
+              </>
+            )}
 
-              <label className="field">
-                <span className="field-label">
-                  {tab === "transfer" && subTab === "person"
-                    ? "Reason for transfer (note)"
-                    : "Note (optional)"}
-                </span>
-                <input
-                  className="input"
-                  value={note}
-                  onChange={(e) => setNote(e.target.value)}
-                  placeholder={
-                    tab === "transfer" && subTab === "person"
-                      ? "e.g. Rent share, reimbursement"
-                      : "What was this for?"
-                  }
-                />
-              </label>
-                </>
-              )}
-
-              {isQuickAdd && !showDetails && (
-                <button
-                  type="button"
-                  className="text-[14px] font-semibold t-secondary mb-4"
-                  onClick={() => setShowDetails(true)}
-                >
-                  More details
-                </button>
-              )}
-
-              {/* Sticky, so the on-screen keyboard can never cover it. */}
-              <div className="sheet-actions">
-                {error && <p className="text-[14px] font-semibold t-red mb-3">{error}</p>}
-
-                <button
-                  type="submit"
-                  className="btn btn-primary w-full"
-                  disabled={
-                    busy ||
-                    awaitingNudge ||
-                    (nudge === 3 && !writeoffNote.trim()) ||
-                    settlementBlocked
-                  }
-                >
-                  {busy ? "Saving…" : editing ? "Save changes" : "Save transaction"}
-                </button>
-              </div>
-            </form>
-          </>
+            {/* Sticky, so the on-screen keyboard can never cover it. */}
+            <div className="sheet-actions">
+              {error && <p className="text-[14px] font-semibold t-red mb-3">{error}</p>}
+              <button type="submit" className="btn btn-primary w-full" disabled={busy || !options}>
+                {busy ? "Saving…" : editing ? "Save changes" : "Save"}
+              </button>
+            </div>
+          </form>
         )}
       </div>
     </div>
   );
 }
 
-const TYPE_FULL: Record<string, string> = {
-  expense: "Expense",
-  revenue: "Revenue",
-  interest_income: "Interest received",
-  interest_expense: "Interest paid",
-  card_payment: "Card payment",
-  loan_repayment: "Loan repayment",
-  transfer: "Family transfer",
-};
+function nameOf(o: EntryOptions, id: string | null): string {
+  return o.members.find((m) => m.id === id)?.name.split(" ")[0] ?? "they";
+}
 
-// ---------------------------------------------------------------------------
-// ---- small building blocks ------------------------------------------------
-// ---------------------------------------------------------------------------
+function Hint({ children }: { children: React.ReactNode }) {
+  return <p className="text-[14px] font-semibold t-secondary mb-4">{children}</p>;
+}
 
-function Picker({
+function PayWith({
   label,
-  placeholder,
-  open,
-  onToggle,
-  tiles,
-  selectedId,
-  onPick,
-  balanceChip,
+  value,
+  onChange,
+  accounts,
+  cards,
 }: {
   label: string;
-  placeholder: string;
-  open: boolean;
-  onToggle: () => void;
-  tiles: { id: string; label: string; sub?: string; avatar: string }[];
-  selectedId: string | null;
-  onPick: (id: string) => void;
-  balanceChip: string | null;
+  value: string;
+  onChange: (v: string) => void;
+  accounts: EntryOptions["accounts"];
+  cards: EntryOptions["cards"];
 }) {
-  const selected = tiles.find((t) => t.id === selectedId);
+  if (accounts.length === 0 && cards.length === 0) return null;
+  const owned = (x: { name: string; mine: boolean; owner_name: string | null }) =>
+    x.mine ? x.name : `${x.name} (${x.owner_name ?? "family"})`;
   return (
-    <div className="field">
+    <label className="field">
       <span className="field-label">{label}</span>
-      <button type="button" className="input text-left" onClick={onToggle}>
-        <span className="flex items-center justify-between">
-          <span>
-            {selected ? (
-              <span className="flex items-center gap-2">
-                <span className="avatar" style={{ width: 22, height: 22, fontSize: 9 }}>
-                  {selected.avatar}
-                </span>
-                <span className="text-[15px]">{selected.label}</span>
-              </span>
-            ) : (
-              <span className="text-[15px] t-tertiary">{placeholder}</span>
-            )}
-          </span>
-          <IconArrowNarrowRight size={15} className="t-secondary" />
-        </span>
-      </button>
-      {balanceChip && (
-        <p className="text-[13.5px] font-semibold t-secondary mt-1.5">{balanceChip}</p>
-      )}
-      {open && (
-        <div className="flex flex-wrap gap-2 mt-2">
-          {tiles.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              className={`chip ${selectedId === t.id ? "active" : ""}`}
-              onClick={() => onPick(t.id)}
-            >
-              {t.label}
-              {t.sub ? <span className="opacity-70 text-[12.5px]"> · {t.sub}</span> : null}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
+      <select className="input" value={value} onChange={(e) => onChange(e.target.value)}>
+        <option value="">Not tracked</option>
+        {accounts.map((a) => (
+          <option key={a.id} value={`account:${a.id}`}>
+            {owned(a)}
+          </option>
+        ))}
+        {cards.length > 0 && (
+          <optgroup label="Cards">
+            {cards.map((c) => (
+              <option key={c.id} value={`card:${c.id}`}>
+                {owned(c)}
+              </option>
+            ))}
+          </optgroup>
+        )}
+      </select>
+    </label>
   );
 }
 
-function SelectBox({
+function AccountSelect({
   label,
-  placeholder,
   value,
-  options,
-  onPick,
+  accounts,
+  onChange,
 }: {
   label: string;
-  placeholder: string;
-  value: string | null;
-  options: { id: string; label: string }[];
-  onPick: (id: string | null) => void;
+  value: string;
+  accounts: EntryOptions["accounts"];
+  onChange: (id: string) => void;
 }) {
-  if (options.length === 0) return null;
   return (
-    <div className="field">
+    <label className="field">
       <span className="field-label">{label}</span>
-      <select
-        className="input"
-        value={value ?? ""}
-        onChange={(e) => onPick(e.target.value || null)}
-      >
-        <option value="">{placeholder}</option>
-        {options.map((o) => (
-          <option key={o.id} value={o.id}>
-            {o.label}
+      <select className="input" value={value} onChange={(e) => onChange(e.target.value)}>
+        <option value="">Choose an account</option>
+        {accounts.map((a) => (
+          <option key={a.id} value={a.id}>
+            {a.name}
+            {a.balance != null ? ` · ${formatINR(a.balance)}` : ""}
           </option>
         ))}
       </select>
-    </div>
+    </label>
   );
 }
 
-function Nudge({
-  title,
-  options,
-  onPick,
+/** Part of a shared cost one person paid for the other. Only offered to
+ *  families that keep a running line of who owes whom. */
+function CoveredField({
+  members,
+  who,
+  amount,
+  onWho,
+  onAmount,
 }: {
-  title: React.ReactNode;
-  options: { id: number; label: string; kind: "primary" | "secondary" | "tertiary" }[];
-  onPick: (n: NudgeOption) => void;
+  members: EntryOptions["members"];
+  who: string;
+  amount: string;
+  onWho: (id: string) => void;
+  onAmount: (v: string) => void;
 }) {
   return (
-    <div className="nudge">
-      <div className="nudge-head">
-        <IconAlertTriangle size={15} />
-        <p>{title}</p>
-      </div>
-      <div className="nudge-options">
-        {options.map((o) => (
+    <div className="field">
+      <span className="field-label">Did you cover someone&apos;s share?</span>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className={`chip ${who === "" ? "active" : ""}`} onClick={() => onWho("")}>
+          No
+        </button>
+        {members.map((m) => (
           <button
-            key={o.id}
+            key={m.id}
             type="button"
-            className={`nudge-btn ${o.kind}`}
-            onClick={() => onPick(o.id as NudgeOption)}
+            className={`chip ${who === m.id ? "active" : ""}`}
+            onClick={() => onWho(m.id)}
           >
-            {o.label}
-            <IconArrowNarrowRight size={14} />
+            {m.name}
           </button>
         ))}
       </div>
+      {who && (
+        <input
+          className="input mt-2.5"
+          inputMode="decimal"
+          aria-label="Their share in rupees"
+          placeholder="Their share"
+          value={amount}
+          onChange={(e) => onAmount(toINRInput(e.target.value))}
+        />
+      )}
     </div>
   );
 }
