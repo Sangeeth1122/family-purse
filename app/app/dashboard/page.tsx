@@ -63,11 +63,15 @@ export default async function DashboardPage() {
   // the family is due (card payments, loan due dates, loan interest check-ins,
   // a monthly budget crossing 90%). It never duplicates and never brings a
   // dismissed reminder back, so it is safe to call on every load.
-  const syncRes = await supabase.rpc("fp_sync_reminders");
-  if (syncRes.error) logSupabaseError("dashboard/sync-reminders", syncRes.error);
-
-  const [membersRes, catsRes, txnsRes, budgetsRes, allocsRes, remindersRes, billsRes, checksRes] =
+  //
+  // It runs alongside the eight reads rather than ahead of them. Waiting for it
+  // first cost a whole extra round trip to the database on every single
+  // dashboard load. The cost of not waiting is that a brand-new reminder shows
+  // up on the next load instead of this one; the budget alerts below are
+  // computed here from live figures anyway, so they are never late.
+  const [syncRes, membersRes, catsRes, txnsRes, budgetsRes, allocsRes, remindersRes, billsRes, checksRes] =
     await Promise.all([
+    supabase.rpc("fp_sync_reminders"),
     supabase.from("users").select("*").order("created_at"),
     supabase.from("categories").select("*").order("sort_order"),
     supabase.from("transactions").select("*"),
@@ -82,6 +86,8 @@ export default async function DashboardPage() {
       .order("checked_on", { ascending: false })
       .limit(1),
   ]);
+
+  if (syncRes.error) logSupabaseError("dashboard/sync-reminders", syncRes.error);
 
   if (membersRes.error || catsRes.error || txnsRes.error)
     throw failed("dashboard", "Could not load your dashboard.", membersRes, catsRes, txnsRes);

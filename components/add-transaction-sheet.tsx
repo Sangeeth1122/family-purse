@@ -602,7 +602,7 @@ export default function AddTransactionSheet({
       aria-modal="true"
       aria-labelledby="add-txn-title"
     >
-      <div className="sheet" onClick={(e) => e.stopPropagation()}>
+      <div className="sheet sheet-sticky-action" onClick={(e) => e.stopPropagation()}>
         <div className="handle" />
         <div className="sheet-head">
           <h2 id="add-txn-title">
@@ -1218,20 +1218,23 @@ export default function AddTransactionSheet({
                 </button>
               )}
 
-              {error && <p className="text-[12.5px] font-semibold t-red mb-3">{error}</p>}
+              {/* Sticky, so the on-screen keyboard can never cover it. */}
+              <div className="sheet-actions">
+                {error && <p className="text-[12.5px] font-semibold t-red mb-3">{error}</p>}
 
-              <button
-                type="submit"
-                className="btn btn-primary w-full"
-                disabled={
-                  busy ||
-                  awaitingNudge ||
-                  (nudge === 3 && !writeoffNote.trim()) ||
-                  settlementBlocked
-                }
-              >
-                {busy ? "Saving…" : editing ? "Save changes" : "Save transaction"}
-              </button>
+                <button
+                  type="submit"
+                  className="btn btn-primary w-full"
+                  disabled={
+                    busy ||
+                    awaitingNudge ||
+                    (nudge === 3 && !writeoffNote.trim()) ||
+                    settlementBlocked
+                  }
+                >
+                  {busy ? "Saving…" : editing ? "Save changes" : "Save transaction"}
+                </button>
+              </div>
             </form>
           </>
         )}

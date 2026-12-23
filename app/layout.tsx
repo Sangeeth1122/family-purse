@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Figtree } from "next/font/google";
 import { SwRegister } from "@/components/pwa/sw-register";
+import { VisualViewport } from "@/components/visual-viewport";
 import "./globals.css";
 
 const figtree = Figtree({
@@ -39,6 +40,13 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
+  // Draw behind the notch and the home bar so the app fills the whole screen;
+  // the safe-area padding in globals.css keeps content clear of both.
+  viewportFit: "cover",
+  // Shrink the page when the on-screen keyboard opens, instead of sliding it
+  // out from under the keyboard. This is what keeps a sheet's save button
+  // reachable while typing.
+  interactiveWidget: "resizes-content",
 };
 
 export default function RootLayout({
@@ -48,6 +56,7 @@ export default function RootLayout({
     <html lang="en">
       <body className={figtree.variable} style={{ background: "#F7F4EE" }}>
         <div className="app-frame">{children}</div>
+        <VisualViewport />
         <SwRegister />
       </body>
     </html>

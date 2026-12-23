@@ -96,7 +96,7 @@ export default function AddBillSheet({
       aria-modal="true"
       aria-labelledby="add-bill-title"
     >
-      <div className="sheet" onClick={(e) => e.stopPropagation()}>
+      <div className="sheet sheet-sticky-action" onClick={(e) => e.stopPropagation()}>
         <div className="handle" />
         <div className="sheet-head">
           <h2 id="add-bill-title">Add a bill</h2>
@@ -187,9 +187,11 @@ export default function AddBillSheet({
 
           {error && <p className="text-[12.5px] font-semibold t-red mb-3">{error}</p>}
 
+          <div className="sheet-actions">
           <button type="submit" className="btn btn-primary w-full mt-4" disabled={busy}>
             {busy ? "Saving…" : "Add bill"}
           </button>
+          </div>
         </form>
       </div>
     </div>

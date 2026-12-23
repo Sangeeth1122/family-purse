@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import {
   IconHome,
   IconChartBar,
@@ -19,7 +20,6 @@ import AddTransactionSheet from "@/components/add-transaction-sheet";
 
 export default function PageShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const router = useRouter();
   const [adding, setAdding] = useState(false);
   const [manageOpen, setManageOpen] = useState(false);
   const manageRef = useRef<HTMLDivElement>(null);
@@ -83,19 +83,21 @@ export default function PageShell({ children }: { children: React.ReactNode }) {
       )}
 
       <nav className="bottom-nav">
+        {/* Links, not buttons with router.push: a Link lets Next fetch the
+            screen in the background while the nav is on screen, so the tap
+            itself has almost nothing left to wait for. */}
         {nav.slice(0, 2).map((item) => {
           const Icon = item.icon;
           const isActive = active === item.key;
           return (
-            <button
+            <Link
               key={item.key}
-              type="button"
+              href={item.href!}
               className={`nav-item ${isActive ? "active" : ""}`}
-              onClick={() => router.push(item.href!)}
             >
               <Icon size={20} stroke={1.8} />
               {item.label}
-            </button>
+            </Link>
           );
         })}
 
@@ -125,72 +127,54 @@ export default function PageShell({ children }: { children: React.ReactNode }) {
                 </button>
                 {manageOpen && (
                   <div className="manage-menu">
-                    <button
-                      type="button"
+                    <Link
+                      href="/app/cards"
                       className="manage-menu-item"
-                      onClick={() => {
-                        setManageOpen(false);
-                        router.push("/app/cards");
-                      }}
+                      onClick={() => setManageOpen(false)}
                     >
                       <IconCreditCard size={17} stroke={1.8} />
                       Cards
-                    </button>
-                    <button
-                      type="button"
+                    </Link>
+                    <Link
+                      href="/app/loans"
                       className="manage-menu-item"
-                      onClick={() => {
-                        setManageOpen(false);
-                        router.push("/app/loans");
-                      }}
+                      onClick={() => setManageOpen(false)}
                     >
                       <IconScale size={17} stroke={1.8} />
                       Loans
-                    </button>
-                    <button
-                      type="button"
+                    </Link>
+                    <Link
+                      href="/app/projects"
                       className="manage-menu-item"
-                      onClick={() => {
-                        setManageOpen(false);
-                        router.push("/app/projects");
-                      }}
+                      onClick={() => setManageOpen(false)}
                     >
                       <IconFolderOpen size={17} stroke={1.8} />
                       Projects
-                    </button>
-                    <button
-                      type="button"
+                    </Link>
+                    <Link
+                      href="/app/budgets"
                       className="manage-menu-item"
-                      onClick={() => {
-                        setManageOpen(false);
-                        router.push("/app/budgets");
-                      }}
+                      onClick={() => setManageOpen(false)}
                     >
                       <IconWallet size={17} stroke={1.8} />
                       Budgets
-                    </button>
-                    <button
-                      type="button"
+                    </Link>
+                    <Link
+                      href="/app/accounts"
                       className="manage-menu-item"
-                      onClick={() => {
-                        setManageOpen(false);
-                        router.push("/app/accounts");
-                      }}
+                      onClick={() => setManageOpen(false)}
                     >
                       <IconBuildingBank size={17} stroke={1.8} />
                       Accounts
-                    </button>
-                    <button
-                      type="button"
+                    </Link>
+                    <Link
+                      href="/app/bills"
                       className="manage-menu-item"
-                      onClick={() => {
-                        setManageOpen(false);
-                        router.push("/app/bills");
-                      }}
+                      onClick={() => setManageOpen(false)}
                     >
                       <IconReceipt size={17} stroke={1.8} />
                       Bills
-                    </button>
+                    </Link>
                   </div>
                 )}
               </div>
@@ -198,15 +182,14 @@ export default function PageShell({ children }: { children: React.ReactNode }) {
           }
 
           return (
-            <button
+            <Link
               key={item.key}
-              type="button"
+              href={item.href!}
               className={`nav-item ${isActive ? "active" : ""}`}
-              onClick={() => router.push(item.href!)}
             >
               <Icon size={20} stroke={1.8} />
               {item.label}
-            </button>
+            </Link>
           );
         })}
       </nav>

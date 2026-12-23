@@ -34,7 +34,7 @@
 }
 
 body {
-  background: var(--frame-bg);
+  background: var(--bg);
   color: var(--text);
   font-family: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
@@ -52,13 +52,18 @@ body {
 
 /* ---- App frame ---- */
 .app-frame {
-  width: 390px;
-  max-width: 100%;
-  margin: 24px auto 0;
+  width: 100%;
+  min-height: 100dvh;
+  margin: 0;
   background: var(--bg);
-  border-radius: var(--radius-lg);
-  border: 1px solid rgba(0, 0, 0, 0.08);
-  padding: 0 0 calc(84px + env(safe-area-inset-bottom));
+  border-radius: 0;
+  border: none;
+  /* The notch, the rounded corners and the home bar. `viewport-fit: cover` in
+     app/layout.tsx is what makes these env() values non-zero. */
+  padding-top: env(safe-area-inset-top);
+  padding-right: env(safe-area-inset-right);
+  padding-bottom: calc(76px + env(safe-area-inset-bottom));
+  padding-left: env(safe-area-inset-left);
   box-sizing: border-box;
 }
 
@@ -151,7 +156,7 @@ body {
   font-variant-numeric: tabular-nums; color: var(--text); caret-color: var(--text);
 }
 .amt-input:focus { outline: none; }
-.amt-input:focus-visible { outline: 2px solid var(--blue); outline-offset: 0; border-radius: 8px; }
+.amt-input:focus-visible { outline: none; box-shadow: inset 0 -2px 0 0 var(--blue); }
 .amt-input.expense { color: var(--red); }
 .amt-input.revenue { color: var(--green); }
 .amt-input::placeholder { color: var(--text-tertiary); font-size: 26px; }
@@ -241,7 +246,7 @@ body {
      z-index here the nav sits at 0 and the manage-menu scrim (30) covers both
      the nav and the open menu, swallowing every click. */
   position: fixed; z-index: 40; bottom: 0; left: 0; right: 0;
-  width: 100%; max-width: 390px; margin: 0 auto;
+  width: 100%; max-width: 100%; margin: 0 auto;
   background: var(--card);
   display: flex; align-items: center; justify-content: space-around;
   padding-top: 14px;
@@ -252,6 +257,7 @@ body {
   display: flex; flex-direction: column; align-items: center; gap: 3px;
   color: var(--text-tertiary); font-size: 10px; font-weight: 600; cursor: pointer;
   background: none; border: none; font-family: inherit;
+  text-decoration: none; text-align: center; padding: 2px 0;
 }
 .nav-item.active { color: var(--text); }
 .nav-add {
@@ -272,17 +278,26 @@ body {
   display: flex; align-items: center; gap: 10px; width: 100%;
   padding: 11px 16px; border: none; background: none;
   font-size: 13px; font-weight: 600; font-family: inherit;
-  color: var(--text); cursor: pointer; text-align: left;
+  color: var(--text); cursor: pointer; text-align: left; text-decoration: none;
 }
 .manage-menu-item:active { background: rgba(0,0,0,0.05); }
 
 /* ---- Bottom sheet modal ---- */
 /* ---- Backing sheet modal ---- */
 .sheet-overlay {
-  position: fixed; inset: 0; background: rgba(0, 0, 0, 0.35);
+  /* Pinned to the visible part of the screen, not the whole page. When the
+     keyboard is up on an iPhone those are not the same thing, and the
+     difference is what used to hide the save button. The two variables are
+     kept current by components/visual-viewport.tsx; the fallbacks are what a
+     browser without visualViewport gets. */
+  position: fixed; left: 0; right: 0;
+  top: var(--vv-top, 0px);
+  height: var(--vv-height, 100dvh);
+  background: rgba(0, 0, 0, 0.35);
   display: flex; align-items: flex-end; justify-content: center; z-index: 50;
+  padding-top: env(safe-area-inset-top);
 }
-.sheet-wrap { position: relative; width: 100%; max-width: 430px; }
+.sheet-wrap { position: relative; width: 100%; max-width: 100%; }
 .sheet-close-float {
   position: absolute; top: -16px; right: 16px; z-index: 51;
   width: 34px; height: 34px; border-radius: 50%;
@@ -292,9 +307,22 @@ body {
 }
 .sheet-close-float:active { transform: scale(0.94); }
 .sheet {
-  width: 100%; max-width: 430px; background: var(--bg);
+  width: 100%; max-width: 100%; background: var(--bg);
   border-radius: var(--radius-sheet) var(--radius-sheet) 0 0; padding: 10px 20px calc(24px + env(safe-area-inset-bottom));
-  max-height: 92vh; overflow-y: auto;
+  /* 100% of .sheet-overlay, which is the part of the screen the keyboard has
+     not covered. The sheet shrinks with it and scrolls inside itself, so its
+     action button is always reachable. */
+  max-height: 100%; overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* A sheet whose action button must stay reachable with the keyboard up. */
+.sheet.sheet-sticky-action { padding-bottom: 0; }
+.sheet-actions {
+  position: sticky; bottom: 0; z-index: 2;
+  background: var(--bg);
+  padding: 10px 0 calc(16px + env(safe-area-inset-bottom));
+  box-shadow: 0 -10px 14px -10px rgba(0, 0, 0, 0.16);
 }
 .handle { width: 36px; height: 4px; border-radius: 3px; background: rgba(0, 0, 0, 0.15); margin: 6px auto 14px; }
 .sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
@@ -535,3 +563,23 @@ body {
 .rule.met { color: var(--green); }
 .rule.unmet { color: var(--red); }
 .foot-note { font-size: 11.5px; font-weight: 500; color: var(--text-tertiary); line-height: 1.5; margin-top: 16px; }
+
+
+/* ---- Desktop: keep the phone-frame preview, phones stay full bleed ---- */
+@media (min-width: 480px) {
+  body { background: var(--frame-bg); }
+
+  .app-frame {
+    width: 390px;
+    max-width: 100%;
+    min-height: 0;
+    margin: 24px auto 0;
+    border-radius: var(--radius-lg);
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    padding: 0 0 calc(84px + env(safe-area-inset-bottom));
+  }
+
+  .bottom-nav { max-width: 390px; }
+  .sheet-wrap { max-width: 390px; }
+  .sheet { max-width: 390px; }
+}
