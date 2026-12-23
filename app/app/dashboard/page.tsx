@@ -78,6 +78,7 @@ export default async function DashboardPage() {
     supabase
       .from("balance_checks")
       .select("*")
+      .eq("user_id", user.id)
       .order("checked_on", { ascending: false })
       .limit(1),
   ]);
@@ -107,11 +108,15 @@ export default async function DashboardPage() {
   const billsDue = billsNeedingAttention(recurringBills, new Date());
 
   // How long since this person last said what their accounts actually hold.
-  const lastCheck = (checksRes.data ?? [])[0] as { checked_on: string } | undefined;
+  const lastCheck = (checksRes.data ?? [])[0] as
+    | { checked_on: string; amount: number }
+    | undefined;
   const daysSinceCheck = lastCheck
-    ? Math.floor((Date.now() - Date.parse(`${lastCheck.checked_on}T00:00:00`)) / 86400000)
+    ? Math.max(
+        0,
+        Math.floor((Date.now() - Date.parse(`${lastCheck.checked_on}T00:00:00`)) / 86400000),
+      )
     : null;
-  const promptBalanceCheck = daysSinceCheck === null || daysSinceCheck >= 7;
 
   // Dashboard month. Normally the current calendar month; when it has no
   // transactions (e.g. the month just rolled over and the family's canonical
@@ -352,7 +357,11 @@ export default async function DashboardPage() {
 
       <BillsDueCard bills={billsDue} />
 
-      {promptBalanceCheck && <BalanceCheckCard daysSince={daysSinceCheck} />}
+      <BalanceCheckCard
+        lastAmount={lastCheck?.amount ?? null}
+        lastOn={lastCheck?.checked_on ?? null}
+        daysSince={daysSinceCheck}
+      />
 
       {/* Top mover (mockup: padding 14px, 32px red icon tile, title 12px / sub 11px) */}
       {topMover ? (

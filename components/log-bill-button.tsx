@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { localToday } from "@/lib/format";
 
 /**
  * Confirms a recurring bill as a spend. One tap: the amount, category and
@@ -27,7 +28,7 @@ export default function LogBillButton({
     const supabase = createClient();
     const { error: err } = await supabase.rpc("fp_log_recurring_bill", {
       p_bill_id: billId,
-      p_date: new Date().toISOString().slice(0, 10),
+      p_date: localToday(),
     });
     setBusy(false);
     if (err) {

@@ -5,6 +5,13 @@ const inr = new Intl.NumberFormat("en-IN", {
   minimumFractionDigits: 0,
 });
 
+/** Today as YYYY-MM-DD on the person's own clock. toISOString() is UTC, which
+ *  is still yesterday in India until 5:30 in the morning. */
+export function localToday(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
 export function formatINR(amount: number): string {
   if (!Number.isFinite(amount)) return "₹0";
   const abs = Math.abs(amount);

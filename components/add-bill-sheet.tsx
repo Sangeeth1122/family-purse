@@ -187,7 +187,7 @@ export default function AddBillSheet({
 
           {error && <p className="text-[12.5px] font-semibold t-red mb-3">{error}</p>}
 
-          <button type="submit" className="btn-primary w-full" disabled={busy}>
+          <button type="submit" className="btn btn-primary w-full mt-4" disabled={busy}>
             {busy ? "Saving…" : "Add bill"}
           </button>
         </form>
