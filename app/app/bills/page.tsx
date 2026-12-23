@@ -38,7 +38,7 @@ export default async function BillsPage() {
           <Link href="/app/dashboard" className="icon-btn" aria-label="Back">
             <IconArrowLeft size={18} stroke={1.8} />
           </Link>
-          <h1 className="text-[17px] font-bold">Bills</h1>
+          <h1 className="text-[19px] font-bold">Bills</h1>
         </div>
         <AddBillButton categories={categories} />
       </div>
@@ -46,8 +46,8 @@ export default async function BillsPage() {
       {active.length === 0 ? (
         <div className="card mx-5 p-6 text-center">
           <IconReceipt size={22} className="mx-auto mb-3 t-tertiary" />
-          <p className="text-[13.5px] font-bold mb-1">No bills yet</p>
-          <p className="text-[12.5px] font-semibold t-secondary leading-relaxed">
+          <p className="text-[15px] font-bold mb-1">No bills yet</p>
+          <p className="text-[14px] font-semibold t-secondary leading-relaxed">
             Rent, EMIs, school fees and subscriptions are the same number every month.
             Add them once and confirm each one with a single tap when it goes out.
           </p>
@@ -55,11 +55,11 @@ export default async function BillsPage() {
       ) : (
         <>
           <div className="card mx-5 p-4">
-            <div className="text-[12px] font-semibold t-secondary mb-1.5">
+            <div className="text-[13.5px] font-semibold t-secondary mb-1.5">
               Every month, before anything else
             </div>
-            <div className="text-[26px] font-semibold num">{formatINR(monthTotal)}</div>
-            <div className="text-[11px] font-semibold t-tertiary mt-1.5">
+            <div className="text-[28px] font-semibold num">{formatINR(monthTotal)}</div>
+            <div className="text-[12.5px] font-semibold t-tertiary mt-1.5">
               Across {active.length} {active.length === 1 ? "bill" : "bills"}
             </div>
           </div>
@@ -72,12 +72,12 @@ export default async function BillsPage() {
                   <div className="flex items-center justify-between gap-3">
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="text-[13px] font-semibold truncate">{b.name}</span>
+                        <span className="text-[15px] font-semibold truncate">{b.name}</span>
                         <span className="badge neutral">
                           {b.purse === "family" ? "Family" : "Personal"}
                         </span>
                       </div>
-                      <div className="text-[11px] font-semibold t-tertiary mt-0.5">
+                      <div className="text-[12.5px] font-semibold t-tertiary mt-0.5">
                         {formatINR(b.amount)} · due the {ordinalDay(b.due_day)} · {catName(b.category_id)}
                       </div>
                     </div>
@@ -94,7 +94,7 @@ export default async function BillsPage() {
         </>
       )}
 
-      <p className="px-5 pt-4 text-[11.5px] font-medium t-tertiary leading-relaxed">
+      <p className="px-5 pt-4 text-[13px] font-medium t-tertiary leading-relaxed">
         Confirming a bill records a spend for its amount on today&apos;s date. Each bill can
         only be logged once in a month, so a second tap cannot double it.
       </p>

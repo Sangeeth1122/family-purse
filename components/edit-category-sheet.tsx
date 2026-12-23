@@ -119,7 +119,7 @@ export default function EditCategorySheet({
       aria-modal="true"
       aria-labelledby="edit-category-title"
     >
-      <div className="sheet sheet-category" onClick={(e) => e.stopPropagation()}>
+      <div className="sheet sheet-category sheet-sticky-action" onClick={(e) => e.stopPropagation()}>
         <div className="handle" />
         <div className="sheet-head">
           <h2 id="edit-category-title">{editing ? "Edit category" : "Add category"}</h2>
@@ -203,11 +203,13 @@ export default function EditCategorySheet({
               </div>
             )}
 
-            {error && <p className="text-[12.5px] font-semibold t-red mb-3">{error}</p>}
+            {error && <p className="text-[14px] font-semibold t-red mb-3">{error}</p>}
 
-            <button className="btn btn-primary w-full" disabled={busy || !name.trim()}>
-              {busy ? "Saving…" : "Save category"}
-            </button>
+            <div className="sheet-actions">
+              <button className="btn btn-primary w-full" disabled={busy || !name.trim()}>
+                {busy ? "Saving…" : "Save category"}
+              </button>
+            </div>
           </div>
         </form>
       </div>

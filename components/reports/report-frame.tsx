@@ -77,7 +77,7 @@ export default function ReportFrame({
           <Link href={backHref} className="icon-btn" aria-label="Back">
             <IconArrowLeft size={18} stroke={2} />
           </Link>
-          <h1 className="text-[16px] font-bold">{title}</h1>
+          <h1 className="text-[17px] font-bold">{title}</h1>
         </div>
         <button
           type="button"

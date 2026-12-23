@@ -31,7 +31,7 @@ export default function AcceptInvitationButton({ token }: { token: string }) {
 
   if (done) {
     return (
-      <p className="text-[13px] font-semibold t-green mb-4">
+      <p className="text-[15px] font-semibold t-green mb-4">
         Joined. Opening the project…
       </p>
     );
@@ -39,7 +39,7 @@ export default function AcceptInvitationButton({ token }: { token: string }) {
 
   return (
     <div className="contents">
-      {error && <p className="text-[12.5px] font-semibold t-red mb-3">{error}</p>}
+      {error && <p className="text-[14px] font-semibold t-red mb-3">{error}</p>}
       <button className="btn btn-primary w-full" disabled={busy} onClick={accept}>
         {busy ? "Joining…" : "Join project"}
       </button>

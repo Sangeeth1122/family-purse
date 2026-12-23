@@ -31,7 +31,7 @@ export default function FamilyDashboardView({
     <div className="min-h-screen pb-24">
       {/* Header */}
       <div className="flex items-center justify-between px-5 pt-5 pb-2">
-        <h1 className="text-[20px] font-bold" style={{ letterSpacing: "-0.01em" }}>{family.name}</h1>
+        <h1 className="text-[22px] font-bold" style={{ letterSpacing: "-0.01em" }}>{family.name}</h1>
         {isAdmin && (
           <button type="button" className="icon-btn" style={{ width: 36, height: 36 }} aria-label="Invite members" onClick={() => setInviting(true)}>
             <IconUserPlus size={18} />
@@ -41,22 +41,22 @@ export default function FamilyDashboardView({
 
       {/* Summary */}
       <div className="card mx-5 mt-3 p-5">
-        <div className="text-[12px] font-semibold t-secondary uppercase" style={{ letterSpacing: "0.04em", marginBottom: 6 }}>
+        <div className="text-[13.5px] font-semibold t-secondary uppercase" style={{ letterSpacing: "0.04em", marginBottom: 6 }}>
           Family spending this month
         </div>
-        <div className="text-[26px] font-bold num">{formatINR(spend.total)}</div>
-        <div className="text-[12.5px] font-semibold t-tertiary mt-1">
+        <div className="text-[28px] font-bold num">{formatINR(spend.total)}</div>
+        <div className="text-[14px] font-semibold t-tertiary mt-1">
           Across {memberCount} {memberCount === 1 ? "member" : "members"} · {spend.txnCount} {spend.txnCount === 1 ? "transaction" : "transactions"}
         </div>
 
         <div className="flex gap-2.5 mt-4">
           <div className="flex-1">
-            <div className="text-[11px] font-bold t-tertiary uppercase" style={{ letterSpacing: "0.04em", marginBottom: 4 }}>Personal</div>
-            <div className="text-[15px] font-bold num">{formatINR(spend.personal)}</div>
+            <div className="text-[12.5px] font-bold t-tertiary uppercase" style={{ letterSpacing: "0.04em", marginBottom: 4 }}>Personal</div>
+            <div className="text-[16.5px] font-bold num">{formatINR(spend.personal)}</div>
           </div>
           <div className="flex-1">
-            <div className="text-[11px] font-bold t-tertiary uppercase" style={{ letterSpacing: "0.04em", marginBottom: 4 }}>Projects</div>
-            <div className="text-[15px] font-bold num">{formatINR(spend.projects)}</div>
+            <div className="text-[12.5px] font-bold t-tertiary uppercase" style={{ letterSpacing: "0.04em", marginBottom: 4 }}>Projects</div>
+            <div className="text-[16.5px] font-bold num">{formatINR(spend.projects)}</div>
           </div>
         </div>
       </div>
@@ -64,12 +64,12 @@ export default function FamilyDashboardView({
       {/* Settlements are never folded into spending (Plan §5 #22). */}
       <div className="card mx-5 mt-2.5 px-4 py-3.5 flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <div className="text-[13px] font-semibold">Money moved this month</div>
-          <div className="text-[11px] font-semibold t-tertiary mt-0.5">
+          <div className="text-[15px] font-semibold">Money moved this month</div>
+          <div className="text-[12.5px] font-semibold t-tertiary mt-0.5">
             Card payments, loan repayments, transfers
           </div>
         </div>
-        <div className="text-[15px] font-bold num shrink-0">{formatINR(spend.moneyMoved)}</div>
+        <div className="text-[16.5px] font-bold num shrink-0">{formatINR(spend.moneyMoved)}</div>
       </div>
 
       {/* Members */}
@@ -95,7 +95,7 @@ export default function FamilyDashboardView({
               </div>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2">
-                  <span className="text-[14.5px] font-bold truncate">{m.name}</span>
+                  <span className="text-[16px] font-bold truncate">{m.name}</span>
                   <span className="role-tag">{roleTag}</span>
                 </div>
                 <div className="member-sub">
@@ -103,8 +103,8 @@ export default function FamilyDashboardView({
                 </div>
               </div>
               <div className="text-right">
-                <div className="text-[14.5px] font-bold num">{spent > 0 ? formatINR(spent) : "—"}</div>
-                <div className="text-[10.5px] font-semibold t-tertiary">this month</div>
+                <div className="text-[16px] font-bold num">{spent > 0 ? formatINR(spent) : "—"}</div>
+                <div className="text-[12px] font-semibold t-tertiary">this month</div>
               </div>
             </Link>
           );

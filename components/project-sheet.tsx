@@ -232,11 +232,11 @@ function ProjectSheetBody({
                       {initials(u.name)}
                     </div>
                     <div className="min-w-0">
-                      <div className="text-[14px] font-semibold truncate">
+                      <div className="text-[16px] font-semibold truncate">
                         {u.name}
                         {u.id === meId ? " (you)" : ""}
                       </div>
-                      <div className="text-[11px] font-semibold t-tertiary">
+                      <div className="text-[12.5px] font-semibold t-tertiary">
                         {u.id === meId ? "Owner" : "Contributor"}
                       </div>
                     </div>
@@ -308,11 +308,13 @@ function ProjectSheetBody({
         </div>
       )}
 
-      {error && <p className="text-[12.5px] font-semibold t-red mb-3">{error}</p>}
+      {error && <p className="text-[14px] font-semibold t-red mb-3">{error}</p>}
 
-      <button className="btn btn-primary w-full" disabled={busy}>
-        {busy ? "Saving…" : editing ? "Save changes" : "Create project"}
-      </button>
+      <div className="sheet-actions">
+        <button className="btn btn-primary w-full" disabled={busy}>
+          {busy ? "Saving…" : editing ? "Save changes" : "Create project"}
+        </button>
+      </div>
     </form>
   );
 }
@@ -342,7 +344,7 @@ export default function ProjectSheet({
       aria-modal="true"
       aria-labelledby="project-sheet-title"
     >
-      <div className="sheet" onClick={(e) => e.stopPropagation()}>
+      <div className="sheet sheet-sticky-action" onClick={(e) => e.stopPropagation()}>
         <div className="handle" />
         <div className="sheet-head">
           <h2 id="project-sheet-title">{project ? "Edit project" : "New project"}</h2>

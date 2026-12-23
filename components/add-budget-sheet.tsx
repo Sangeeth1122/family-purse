@@ -247,7 +247,7 @@ export default function AddBudgetSheet({
   return (
     <div className="sheet-overlay" role="dialog" aria-modal="true" aria-labelledby="add-budget-title">
       <div className="sheet-wrap">
-        <div className="sheet">
+        <div className="sheet sheet-sticky-action">
           <div className="handle" />
           <div className="sheet-head">
             <h2 id="add-budget-title">{editing ? "Edit budget" : "Add budget"}</h2>
@@ -427,22 +427,24 @@ export default function AddBudgetSheet({
               total; the counter above turns red and Save is blocked if they do.
             </p>
 
-            {error && <p className="text-[12.5px] font-semibold t-red mt-3">{error}</p>}
+            {error && <p className="text-[14px] font-semibold t-red mt-3">{error}</p>}
 
-            <div className="flex gap-2.5 mt-5">
-              <button className="btn btn-primary flex-1" disabled={busy || overAllocated}>
-                {busy ? "Saving…" : "Save budget"}
-              </button>
-              {editing && (
-                <button
-                  type="button"
-                  className="btn btn-danger flex-1"
-                  disabled={busy}
-                  onClick={onDelete}
-                >
-                  Delete budget
+            <div className="sheet-actions">
+              <div className="flex gap-2.5 mt-5">
+                <button className="btn btn-primary flex-1" disabled={busy || overAllocated}>
+                  {busy ? "Saving…" : "Save budget"}
                 </button>
-              )}
+                {editing && (
+                  <button
+                    type="button"
+                    className="btn btn-danger flex-1"
+                    disabled={busy}
+                    onClick={onDelete}
+                  >
+                    Delete budget
+                  </button>
+                )}
+              </div>
             </div>
           </form>
         </div>

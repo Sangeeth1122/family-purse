@@ -34,8 +34,8 @@ export default async function FamilyCategoriesPage() {
         <div className="w-11 h-11 rounded-full bg-[rgba(0,0,0,0.06)] flex items-center justify-center mx-auto mb-3">
           <IconLock size={18} className="t-secondary" />
         </div>
-        <h1 className="text-[17px] font-bold mb-1">Admins only</h1>
-        <p className="text-[12.5px] font-semibold t-secondary leading-relaxed mx-auto max-w-[280px]">
+        <h1 className="text-[19px] font-bold mb-1">Admins only</h1>
+        <p className="text-[14px] font-semibold t-secondary leading-relaxed mx-auto max-w-[280px]">
           Category management — reordering, renaming, budgets and deletion — is
           kept with family admins. Ask an admin if this needs to change.
         </p>

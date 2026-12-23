@@ -99,7 +99,7 @@ export default function CardDetailView({
           <button type="button" className="icon-btn shrink-0" aria-label="Back" onClick={goBack}>
             <IconArrowLeft size={18} stroke={1.8} />
           </button>
-          <h1 className="text-[19px] font-bold truncate" style={{ letterSpacing: "-0.01em" }}>
+          <h1 className="text-[21px] font-bold truncate" style={{ letterSpacing: "-0.01em" }}>
             {card.name}
           </h1>
         </div>
@@ -118,7 +118,7 @@ export default function CardDetailView({
             <div className="absolute right-0 top-10 z-40 w-44 card p-1 shadow-lg">
               <button
                 type="button"
-                className="w-full text-left px-3.5 py-2.5 text-[13px] font-bold rounded-md hover:bg-[rgba(0,0,0,0.04)] flex items-center gap-2"
+                className="w-full text-left px-3.5 py-2.5 text-[15px] font-bold rounded-md hover:bg-[rgba(0,0,0,0.04)] flex items-center gap-2"
                 onClick={() => {
                   setMenuOpen(false);
                   setEditing(true);
@@ -129,7 +129,7 @@ export default function CardDetailView({
               {canWriteOff && (
                 <button
                   type="button"
-                  className="w-full text-left px-3.5 py-2.5 text-[13px] font-bold rounded-md hover:bg-[rgba(0,0,0,0.04)] flex items-center gap-2"
+                  className="w-full text-left px-3.5 py-2.5 text-[15px] font-bold rounded-md hover:bg-[rgba(0,0,0,0.04)] flex items-center gap-2"
                   onClick={() => {
                     setMenuOpen(false);
                     setWriteoffOpen(true);
@@ -142,7 +142,7 @@ export default function CardDetailView({
               )}
               <button
                 type="button"
-                className="w-full text-left px-3.5 py-2.5 text-[13px] font-bold t-red rounded-md hover:bg-[rgba(0,0,0,0.04)] flex items-center gap-2"
+                className="w-full text-left px-3.5 py-2.5 text-[15px] font-bold t-red rounded-md hover:bg-[rgba(0,0,0,0.04)] flex items-center gap-2"
                 onClick={() => {
                   setMenuOpen(false);
                   setConfirmDelete(true);
@@ -157,16 +157,16 @@ export default function CardDetailView({
 
       {/* ---------- Balance summary ---------- */}
       <div className="card mx-5 mt-3 px-5 py-[18px]">
-        <div className="text-[12px] font-semibold t-secondary mb-1.5">
+        <div className="text-[13.5px] font-semibold t-secondary mb-1.5">
           {credit ? "Credit balance" : "Outstanding"}
         </div>
         <div
-          className="text-[26px] font-semibold num"
+          className="text-[28px] font-semibold num"
           style={{ color: credit ? "var(--green)" : balance > 0 ? "var(--red)" : "var(--text)" }}
         >
           {formatINR(Math.abs(balance))}
         </div>
-        <div className="text-[11.5px] font-semibold t-tertiary mt-1.5">
+        <div className="text-[13px] font-semibold t-tertiary mt-1.5">
           {credit
             ? "You've paid more than you owe"
             : balance > 0
@@ -174,7 +174,7 @@ export default function CardDetailView({
               : "All settled"}
         </div>
         {ownerName && (
-          <div className="text-[11.5px] font-semibold t-tertiary mt-1">{ownerName}&apos;s card</div>
+          <div className="text-[13px] font-semibold t-tertiary mt-1">{ownerName}&apos;s card</div>
         )}
       </div>
 
@@ -192,7 +192,7 @@ export default function CardDetailView({
       ) : null}
 
       {!isAdmin && (
-        <p className="text-center text-[11.5px] font-semibold t-tertiary mt-3">
+        <p className="text-center text-[13px] font-semibold t-tertiary mt-3">
           Card payments are settled by the family admin.
         </p>
       )}
@@ -202,8 +202,8 @@ export default function CardDetailView({
 
       {rows.length === 0 ? (
         <div className="card mx-5 p-6 text-center">
-          <p className="text-[13.5px] font-bold mb-1">No activity yet</p>
-          <p className="text-[12.5px] font-semibold t-secondary">
+          <p className="text-[15px] font-bold mb-1">No activity yet</p>
+          <p className="text-[14px] font-semibold t-secondary">
             Spends on this card and its payments will show up here.
           </p>
         </div>
@@ -219,7 +219,7 @@ export default function CardDetailView({
         </div>
       )}
 
-      {error && <p className="text-[12.5px] font-semibold t-red mx-5 mt-3">{error}</p>}
+      {error && <p className="text-[14px] font-semibold t-red mx-5 mt-3">{error}</p>}
 
       {/* ---------- Sheets / dialogs ---------- */}
       {editing && (
@@ -244,8 +244,8 @@ export default function CardDetailView({
             <div className="w-12 h-12 rounded-full bg-[rgba(176,86,47,0.12)] flex items-center justify-center mx-auto mb-3.5">
               <IconTrash size={22} className="t-red" />
             </div>
-            <h2 id="delete-card-title" className="text-[16px] font-bold mb-2">Delete card?</h2>
-            <p className="text-[13.5px] font-medium t-secondary leading-relaxed mb-5">
+            <h2 id="delete-card-title" className="text-[17px] font-bold mb-2">Delete card?</h2>
+            <p className="text-[15px] font-medium t-secondary leading-relaxed mb-5">
               {balance > 0
                 ? `${card.name} still has ${formatINRExact(balance)} outstanding. Deleting it removes the card but keeps its transactions in the family records.`
                 : `This removes ${card.name} from your cards. Its transactions stay in the family records.`}
@@ -282,15 +282,15 @@ export default function CardDetailView({
             <div className="w-11 h-11 rounded-full bg-[rgba(176,86,47,0.12)] flex items-center justify-center mx-auto mb-3.5">
               <IconScale size={19} className="t-red" />
             </div>
-            <h2 id="writeoff-title" className="text-[16px] font-bold mb-1.5">
+            <h2 id="writeoff-title" className="text-[17px] font-bold mb-1.5">
               Write off {formatINRExact(balance)} to zero?
             </h2>
-            <p className="text-[13px] font-medium t-secondary leading-relaxed mb-4">
+            <p className="text-[15px] font-medium t-secondary leading-relaxed mb-4">
               This closes {card.name}&apos;s outstanding to <b className="font-bold t-primary">₹0</b>. No payment is
               created — it is logged as a family <b className="font-bold t-primary">Balance Write-off</b> you can
               audit later, and its transactions stay untouched.
             </p>
-            <label className="text-[11.5px] font-bold uppercase tracking-wide t-secondary block mb-1.5">
+            <label className="text-[13px] font-bold uppercase tracking-wide t-secondary block mb-1.5">
               Remarks <span className="t-red">*</span>
             </label>
             <textarea
@@ -300,11 +300,11 @@ export default function CardDetailView({
               onChange={(e) => setWriteoffRemark(e.target.value)}
               required
             />
-            <p className="text-[11px] font-semibold t-tertiary mt-1.5 mb-4">
+            <p className="text-[12.5px] font-semibold t-tertiary mt-1.5 mb-4">
               Required — this becomes the permanent record of why the balance was zeroed.
             </p>
             {writeoffError && (
-              <p className="text-[12.5px] font-semibold t-red mb-3">{writeoffError}</p>
+              <p className="text-[14px] font-semibold t-red mb-3">{writeoffError}</p>
             )}
             <div className="flex gap-2.5">
               <button
@@ -328,7 +328,7 @@ export default function CardDetailView({
         </div>
       )}
 
-      <div className="flex items-center justify-center gap-1.5 text-center text-[10.5px] font-semibold t-tertiary pt-6">
+      <div className="flex items-center justify-center gap-1.5 text-center text-[12px] font-semibold t-tertiary pt-6">
         <IconLock size={11} /> Outstanding is always computed from transactions
       </div>
     </div>

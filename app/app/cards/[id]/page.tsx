@@ -48,13 +48,13 @@ export default async function CardDetailPage({
       <div className="min-h-screen pb-24">
         <div className="flex items-center gap-3 px-5 pt-5 pb-4">
           <Link href="/app/cards" className="icon-btn" aria-label="Back">
-            <span aria-hidden="true" className="text-[16px] leading-none">‹</span>
+            <span aria-hidden="true" className="text-[17px] leading-none">‹</span>
           </Link>
-          <h1 className="text-[17px] font-bold">Card</h1>
+          <h1 className="text-[19px] font-bold">Card</h1>
         </div>
         <div className="card mx-5 p-6 text-center">
-          <p className="text-[13.5px] font-bold mb-1">Couldn&apos;t load this card</p>
-          <p className="text-[12.5px] font-semibold t-secondary mb-4">{cardRes.error.message}</p>
+          <p className="text-[15px] font-bold mb-1">Couldn&apos;t load this card</p>
+          <p className="text-[14px] font-semibold t-secondary mb-4">{cardRes.error.message}</p>
           <Link href="/app/cards" className="btn btn-secondary w-full">
             Back to cards
           </Link>

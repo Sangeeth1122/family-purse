@@ -111,7 +111,7 @@ export default function ProjectMembersSheet({
                 {initials(d.user.name)}
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-[13px] font-semibold truncate">
+                <p className="text-[15px] font-semibold truncate">
                   {d.user.name}
                   {d.user.id === meId ? " (you)" : ""}
                   {d.role === "owner" && (
@@ -150,7 +150,7 @@ export default function ProjectMembersSheet({
             </div>
           ))}
           {draft.length === 0 && (
-            <p className="text-[12.5px] t-tertiary text-center py-3">
+            <p className="text-[14px] t-tertiary text-center py-3">
               No members yet — add someone below.
             </p>
           )}
@@ -158,7 +158,7 @@ export default function ProjectMembersSheet({
 
         {adding ? (
           <div className="space-y-2 mb-4">
-            <p className="text-[12.5px] font-bold t-tertiary">Add a family member</p>
+            <p className="text-[14px] font-bold t-tertiary">Add a family member</p>
             {notAdded.map((u) => (
               <button
                 key={u.id}
@@ -176,11 +176,11 @@ export default function ProjectMembersSheet({
                 <div className="avatar" style={{ width: 30, height: 30, fontSize: 11 }}>
                   {initials(u.name)}
                 </div>
-                <span className="text-[13px] font-semibold">{u.name}</span>
+                <span className="text-[15px] font-semibold">{u.name}</span>
               </button>
             ))}
             {notAdded.length === 0 && (
-              <p className="text-[12.5px] t-tertiary">
+              <p className="text-[14px] t-tertiary">
                 Every family member is already on the project.
               </p>
             )}
@@ -198,12 +198,12 @@ export default function ProjectMembersSheet({
         )}
 
         {iAmLastOwner && myRole === "owner" && (
-          <p className="text-[12px] font-semibold t-red mb-3">
+          <p className="text-[13.5px] font-semibold t-red mb-3">
             You&apos;re the last owner — promote someone else before leaving.
           </p>
         )}
 
-        {error && <p className="text-[12.5px] font-semibold t-red mb-3">{error}</p>}
+        {error && <p className="text-[14px] font-semibold t-red mb-3">{error}</p>}
 
         <button
           className="btn btn-primary w-full"

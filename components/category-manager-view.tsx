@@ -119,7 +119,7 @@ export default function CategoryManagerView({
         <Link href="/app/profile" className="icon-btn" aria-label="Back">
           <IconArrowLeft size={18} stroke={1.8} />
         </Link>
-        <h1 className="text-[17px] font-bold">Categories</h1>
+        <h1 className="text-[19px] font-bold">Categories</h1>
         <button
           type="button"
           className="icon-btn ml-auto"
@@ -130,14 +130,14 @@ export default function CategoryManagerView({
         </button>
       </div>
 
-      <p className="mx-5 mt-3 flex items-start gap-1.5 text-[12px] font-semibold t-secondary leading-relaxed">
+      <p className="mx-5 mt-3 flex items-start gap-1.5 text-[13.5px] font-semibold t-secondary leading-relaxed">
         <IconArrowsSort size={15} className="shrink-0 mt-[1px]" />
         <span>
           Drag to reorder — this order sets how categories appear everywhere
           {busy && <span className="t-tertiary"> · Reordering…</span>}
         </span>
       </p>
-      {error && <p className="mx-5 mt-2 text-[12.5px] font-semibold t-red">{error}</p>}
+      {error && <p className="mx-5 mt-2 text-[14px] font-semibold t-red">{error}</p>}
 
       <div className="card mx-5 mt-3 p-1.5">
         {order.map((id, i) => {
@@ -169,8 +169,8 @@ export default function CategoryManagerView({
               <IconGripVertical size={16} className="t-tertiary shrink-0" />
               <span className="dot" style={{ background: c.color }} />
               <div className="flex-1 min-w-0">
-                <div className="text-[14px] font-bold truncate">{c.name}</div>
-                <div className="text-[11.5px] font-semibold t-tertiary">
+                <div className="text-[16px] font-bold truncate">{c.name}</div>
+                <div className="text-[13px] font-semibold t-tertiary">
                   {budget > 0 ? `${formatINR(budget)} / month` : "No budget set"}
                 </div>
               </div>
@@ -199,7 +199,7 @@ export default function CategoryManagerView({
         <div className="card mx-5 mt-3 p-1.5">
           <div className="flex items-center gap-2 px-3 py-3">
             <IconArrowDown size={16} className="t-tertiary" />
-            <span className="text-[12.5px] font-bold uppercase tracking-wide t-secondary">
+            <span className="text-[14px] font-bold uppercase tracking-wide t-secondary">
               Inactive ({inactiveCategories.length})
             </span>
           </div>
@@ -213,8 +213,8 @@ export default function CategoryManagerView({
               >
                 <span className="dot" style={{ background: c.color }} />
                 <div className="flex-1 min-w-0">
-                  <div className="text-[14px] font-bold truncate">{c.name}</div>
-                  <div className="text-[11.5px] font-semibold t-tertiary">
+                  <div className="text-[16px] font-bold truncate">{c.name}</div>
+                  <div className="text-[13px] font-semibold t-tertiary">
                     {budget > 0 ? `${formatINR(budget)} / month` : "No budget set"}
                   </div>
                 </div>
@@ -235,14 +235,14 @@ export default function CategoryManagerView({
 
       <button
         type="button"
-        className="card mx-5 mt-3 w-full p-4 flex items-center justify-center gap-2 text-[13.5px] font-bold t-secondary"
+        className="card mx-5 mt-3 w-full p-4 flex items-center justify-center gap-2 text-[15px] font-bold t-secondary"
         style={{ borderStyle: "dashed" }}
         onClick={() => setCreating(true)}
       >
         <IconPlus size={17} /> Add category
       </button>
 
-      <p className="mx-5 mt-5 text-[11.5px] font-semibold t-tertiary leading-relaxed">
+      <p className="mx-5 mt-5 text-[13px] font-semibold t-tertiary leading-relaxed">
         Deleting a category that still has transactions asks you to reassign them first.
         System categories such as &ldquo;Interest Paid&rdquo; and &ldquo;Balance
         Write-off&rdquo; power the loan engine and stay fixed.

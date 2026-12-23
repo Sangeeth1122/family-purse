@@ -118,7 +118,7 @@ export default function TransactionDetailView({
         >
           <IconArrowLeft size={18} stroke={1.8} />
         </button>
-        <span className="text-[16px] font-bold">Transaction</span>
+        <span className="text-[17px] font-bold">Transaction</span>
         <button
           type="button"
           className="icon-btn"
@@ -138,12 +138,12 @@ export default function TransactionDetailView({
           {createElement(categoryIcon(category?.name ?? null, txn.type), { size: 24, stroke: 1.8 })}
         </span>
         <span
-          className="text-[30px] font-semibold num"
+          className="text-[32px] font-semibold num"
           style={{ color: isOut ? "var(--red)" : isIn ? "var(--green)" : "var(--text)" }}
         >
           {isOut ? "−" : isIn ? "+" : ""} {txn.amount_formatted}
         </span>
-        <span className="text-[15px] font-semibold t-secondary mt-1.5">
+        <span className="text-[16.5px] font-semibold t-secondary mt-1.5">
           {txn.note || (isTransferOut ? `Transfer to ${counterpartyName}` : isTransferIn ? `Transfer from ${counterpartyName}` : TYPE_LABEL[txn.type] || txn.type)}
         </span>
       </div>
@@ -162,7 +162,7 @@ export default function TransactionDetailView({
         />
         {txn.kind === "pl" ? (
           <div className="flex items-center justify-between px-4 py-3.5 border-t" style={{ borderColor: "var(--border)" }}>
-            <span className="text-[13.5px] font-semibold t-secondary">Spent through</span>
+            <span className="text-[15px] font-semibold t-secondary">Spent through</span>
             <span className="badge neutral">
               {txn.spent_through === "credit_card"
                 ? "Credit Card"
@@ -206,7 +206,7 @@ export default function TransactionDetailView({
 
       {isPairedTransfer && (
         <div className="card mx-5 mt-3 p-4">
-          <div className="text-[12px] font-semibold t-secondary leading-relaxed">
+          <div className="text-[13.5px] font-semibold t-secondary leading-relaxed">
             This transfer has a matching entry on {counterpartyName}&apos;s account. Editing or
             deleting this entry also updates the matching one.
           </div>
@@ -215,14 +215,14 @@ export default function TransactionDetailView({
 
       {txn.note && (
         <div className="card mx-5 mt-3.5 px-4 py-3.5">
-          <div className="text-[12px] font-bold uppercase tracking-wide t-secondary mb-1.5">
+          <div className="text-[13.5px] font-bold uppercase tracking-wide t-secondary mb-1.5">
             Note
           </div>
-          <div className="text-[14px] font-medium leading-relaxed">{txn.note}</div>
+          <div className="text-[16px] font-medium leading-relaxed">{txn.note}</div>
         </div>
       )}
 
-      {error && <p className="text-[12.5px] font-semibold t-red mx-5 mt-3">{error}</p>}
+      {error && <p className="text-[14px] font-semibold t-red mx-5 mt-3">{error}</p>}
 
       <div className="flex gap-2.5 mx-5 mt-6">
         <button
@@ -241,7 +241,7 @@ export default function TransactionDetailView({
       </div>
 
       {txn.kind === "settlement" && txn.type !== "transfer" && !isAdmin && (
-        <p className="text-center text-[11.5px] font-semibold t-tertiary mt-3">
+        <p className="text-center text-[13px] font-semibold t-tertiary mt-3">
           Card payments and loan repayments are managed by the family admin.
         </p>
       )}
@@ -252,8 +252,8 @@ export default function TransactionDetailView({
             <div className="w-11 h-11 rounded-full bg-[rgba(176,86,47,0.12)] flex items-center justify-center mx-auto mb-3">
               <IconTrash size={18} className="t-red" />
             </div>
-            <h2 className="text-[16px] font-bold mb-1">Delete this transaction?</h2>
-            <p className="text-[12.5px] font-semibold t-secondary leading-relaxed mb-5">
+            <h2 className="text-[17px] font-bold mb-1">Delete this transaction?</h2>
+            <p className="text-[14px] font-semibold t-secondary leading-relaxed mb-5">
               Deleting <b className="t-primary">{txn.note || TYPE_LABEL[txn.type] || "this entry"}</b>{" "}
               ({txn.amount_formatted})
               {isPairedTransfer
@@ -300,9 +300,9 @@ function Row({
       className="flex items-center justify-between px-4 py-3.5 border-t"
       style={{ borderColor: "var(--border)" }}
     >
-      <span className="text-[13.5px] font-semibold t-secondary">{k}</span>
+      <span className="text-[15px] font-semibold t-secondary">{k}</span>
       <span
-        className={`flex items-center gap-2 text-[14px] ${muted ? "font-medium t-tertiary" : "font-semibold"}`}
+        className={`flex items-center gap-2 text-[16px] ${muted ? "font-medium t-tertiary" : "font-semibold"}`}
       >
         {dot && <span className="dot" style={{ background: dot }} />}
         {avatar && (

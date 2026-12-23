@@ -79,12 +79,12 @@ export default function ChangeRoleDialog({
             {initials(member.name)}
           </div>
           <div>
-            <h2 id="change-role-title" className="text-[16px] font-bold">
+            <h2 id="change-role-title" className="text-[17px] font-bold">
               {member.id === meId
                 ? "Change your role"
                 : `Change ${member.name}'s role`}
             </h2>
-            <p className="text-[11.5px] font-semibold t-secondary">
+            <p className="text-[13px] font-semibold t-secondary">
               {familyName} · joined {joined} {joinedYear}
             </p>
           </div>
@@ -106,10 +106,10 @@ export default function ChangeRoleDialog({
                   }}
                 >
                   <div className="flex items-center justify-between gap-3">
-                    <span className="text-[14px] font-bold">
+                    <span className="text-[16px] font-bold">
                       {o.title}{" "}
                       {member.role === o.value && (
-                        <span className="t-tertiary text-[12px]">(current)</span>
+                        <span className="t-tertiary text-[13.5px]">(current)</span>
                       )}
                     </span>
                     <span
@@ -128,7 +128,7 @@ export default function ChangeRoleDialog({
                       )}
                     </span>
                   </div>
-                  <p className="text-[12px] font-semibold t-secondary mt-0.5 leading-relaxed">
+                  <p className="text-[13.5px] font-semibold t-secondary mt-0.5 leading-relaxed">
                     {o.sub}
                   </p>
                 </button>
@@ -146,7 +146,7 @@ export default function ChangeRoleDialog({
             </div>
           )}
 
-          {error && <p className="text-[12.5px] font-semibold t-red mb-3 mt-2">{error}</p>}
+          {error && <p className="text-[14px] font-semibold t-red mb-3 mt-2">{error}</p>}
           <div className="flex gap-2.5 mt-4">
             <button
               type="button"

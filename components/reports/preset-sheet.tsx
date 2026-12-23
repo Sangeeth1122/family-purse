@@ -135,11 +135,11 @@ export default function PresetSheet({
           </label>
 
           {error && (
-            <p className="text-[12px] font-semibold t-red mb-2">{error}</p>
+            <p className="text-[13.5px] font-semibold t-red mb-2">{error}</p>
           )}
 
           {presets.length === 0 ? (
-            <p className="text-[12.5px] font-semibold t-tertiary text-center py-5">
+            <p className="text-[14px] font-semibold t-tertiary text-center py-5">
               No saved filters yet. Give the current range a name above and
               bookmark it for next time.
             </p>
@@ -173,10 +173,10 @@ export default function PresetSheet({
                         <IconBookmark size={15} />
                       </span>
                       <span className="flex-1 min-w-0">
-                        <span className="block text-[13.5px] font-bold truncate">
+                        <span className="block text-[15px] font-bold truncate">
                           {p.name}
                         </span>
-                        <span className="block text-[11.5px] font-semibold t-tertiary mt-0.5">
+                        <span className="block text-[13px] font-semibold t-tertiary mt-0.5">
                           {rangeLabel}
                         </span>
                       </span>

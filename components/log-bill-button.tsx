@@ -43,7 +43,7 @@ export default function LogBillButton({
       <button type="button" className="chip" onClick={log} disabled={busy}>
         {busy ? "…" : label}
       </button>
-      {error && <p className="text-[11px] font-semibold t-red mt-1">{error}</p>}
+      {error && <p className="text-[12.5px] font-semibold t-red mt-1">{error}</p>}
     </div>
   );
 }

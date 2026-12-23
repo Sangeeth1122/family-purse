@@ -66,15 +66,15 @@ export default function InviteMembersSheet({
             {initials(familyName)}
           </div>
           <div className="flex-1 min-w-0">
-            <div className="text-[15px] font-bold truncate">{familyName}</div>
-            <div className="text-[12.5px] font-semibold t-tertiary mt-0.5">
+            <div className="text-[16.5px] font-bold truncate">{familyName}</div>
+            <div className="text-[14px] font-semibold t-tertiary mt-0.5">
               {members.length} {members.length === 1 ? "member" : "members"}
             </div>
           </div>
         </div>
 
         <div className="mt-5">
-          <div className="text-[11.5px] font-bold uppercase tracking-wide t-secondary mb-1.5">
+          <div className="text-[13px] font-bold uppercase tracking-wide t-secondary mb-1.5">
             Family join code
           </div>
           <button
@@ -83,13 +83,13 @@ export default function InviteMembersSheet({
             style={{ borderColor: "var(--border)" }}
             onClick={copyCode}
           >
-            <span className="text-[15px] font-bold tracking-wide num">{inviteCode}</span>
+            <span className="text-[16.5px] font-bold tracking-wide num">{inviteCode}</span>
             {copied ? (
-              <span className="flex items-center gap-1 text-[12px] font-bold t-green">
+              <span className="flex items-center gap-1 text-[13.5px] font-bold t-green">
                 <IconCheck size={14} /> Copied
               </span>
             ) : (
-              <span className="text-[12px] font-bold t-secondary">Copy code</span>
+              <span className="text-[13.5px] font-bold t-secondary">Copy code</span>
             )}
           </button>
           <p className="field-hint">

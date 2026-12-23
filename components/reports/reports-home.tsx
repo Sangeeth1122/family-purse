@@ -70,8 +70,8 @@ export default function ReportsHome() {
   return (
     <div className="min-h-screen pb-24">
       <header className="px-5 pt-5 pb-1">
-        <h1 className="text-[20px] font-bold">Reports</h1>
-        <p className="text-[13px] t-secondary font-medium mt-1">
+        <h1 className="text-[22px] font-bold">Reports</h1>
+        <p className="text-[15px] t-secondary font-medium mt-1">
           One chart per question — pick what you want to know.
         </p>
       </header>
@@ -90,10 +90,10 @@ export default function ReportsHome() {
                 <Icon size={19} stroke={1.8} />
               </span>
               <span className="flex-1">
-                <span className="block text-[14.5px] font-bold">
+                <span className="block text-[16px] font-bold">
                   {r.title}
                 </span>
-                <span className="block text-[12px] t-tertiary font-medium mt-0.5">
+                <span className="block text-[13.5px] t-tertiary font-medium mt-0.5">
                   {r.subtitle}
                 </span>
               </span>

@@ -50,8 +50,8 @@ export default function BalanceCheckCard({
             <IconScale size={16} />
           </div>
           <div className="min-w-0">
-            <div className="text-[12px] font-semibold t-primary">{title}</div>
-            <div className="text-[11px] font-semibold t-tertiary mt-0.5 truncate">{sub}</div>
+            <div className="text-[13.5px] font-semibold t-primary">{title}</div>
+            <div className="text-[12.5px] font-semibold t-tertiary mt-0.5 truncate">{sub}</div>
           </div>
         </div>
         <span className="chip shrink-0">{due ? "Check" : "Check again"}</span>

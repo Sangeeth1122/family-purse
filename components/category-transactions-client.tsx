@@ -85,13 +85,13 @@ export default function CategoryTransactionsClient({
     <>
       <div className="card mx-5 mt-4 p-5 flex items-center justify-between">
         <div>
-          <div className="text-[12px] font-semibold t-secondary uppercase" style={{ letterSpacing: "0.04em", marginBottom: 6 }}>
+          <div className="text-[13.5px] font-semibold t-secondary uppercase" style={{ letterSpacing: "0.04em", marginBottom: 6 }}>
             Spent this month
           </div>
           <div>
-            <span className="text-[22px] font-bold num">{formatINR(monthSpent)}</span>
+            <span className="text-[24px] font-bold num">{formatINR(monthSpent)}</span>
             {budgetAmount != null && (
-              <span className="text-[13px] font-semibold t-tertiary ml-1">
+              <span className="text-[15px] font-semibold t-tertiary ml-1">
                 of {formatINR(budgetAmount)}
               </span>
             )}
@@ -99,11 +99,11 @@ export default function CategoryTransactionsClient({
         </div>
         {left != null && (
           <div
-            className="text-right text-[12px] font-semibold"
+            className="text-right text-[13.5px] font-semibold"
             style={{ color: over ? "var(--red)" : "var(--text-tertiary)" }}
           >
             <span
-              className="block text-[16px] font-bold num"
+              className="block text-[17px] font-bold num"
               style={{ color: over ? "var(--red)" : "var(--text)" }}
             >
               {over ? formatINR(-left) : formatINR(left)}
@@ -140,8 +140,8 @@ export default function CategoryTransactionsClient({
       <div className="px-5 mt-1 pb-4">
         {groups.length === 0 && (
           <div className="card p-6 text-center">
-            <p className="text-[13.5px] font-bold mb-1">Nothing here yet</p>
-            <p className="text-[12.5px] font-semibold t-secondary">
+            <p className="text-[15px] font-bold mb-1">Nothing here yet</p>
+            <p className="text-[14px] font-semibold t-secondary">
               Transactions in this category will show up here.
             </p>
           </div>
@@ -149,7 +149,7 @@ export default function CategoryTransactionsClient({
         {groups.map((g) => (
           <div key={g.label}>
             <div
-              className="text-[11px] font-bold uppercase t-tertiary pb-2 pt-4"
+              className="text-[12.5px] font-bold uppercase t-tertiary pb-2 pt-4"
               style={{ letterSpacing: "0.05em" }}
             >
               {g.label}

@@ -45,7 +45,7 @@ export default function ForgotPasswordPage() {
         <Link href="/login" className="icon-btn">
           <IconArrowLeft size={18} />
         </Link>
-        <h1 className="text-[17px] font-bold">Reset password</h1>
+        <h1 className="text-[19px] font-bold">Reset password</h1>
       </div>
 
       {sent ? (
@@ -53,8 +53,8 @@ export default function ForgotPasswordPage() {
           <div className="w-14 h-14 rounded-2xl bg-[rgba(74,122,94,0.1)] flex items-center justify-center mb-4">
             <IconMailCheck size={26} className="t-green" />
           </div>
-          <h2 className="text-[16px] font-bold mb-1.5">Check your email</h2>
-          <p className="text-[13px] font-semibold t-secondary leading-relaxed">
+          <h2 className="text-[17px] font-bold mb-1.5">Check your email</h2>
+          <p className="text-[15px] font-semibold t-secondary leading-relaxed">
             We&apos;ve sent a reset link to <b className="t-primary">{email}</b>. It&apos;ll
             expire in 30 minutes.
           </p>
@@ -64,7 +64,7 @@ export default function ForgotPasswordPage() {
         </div>
       ) : (
         <form onSubmit={onSubmit}>
-          <p className="text-[13px] font-semibold t-secondary leading-relaxed mb-6">
+          <p className="text-[15px] font-semibold t-secondary leading-relaxed mb-6">
             Enter the email for your Family Purse account and we&apos;ll send you a reset link.
           </p>
           <label className="field">
@@ -79,7 +79,7 @@ export default function ForgotPasswordPage() {
               required
             />
           </label>
-          {error && <p className="text-[12.5px] font-semibold t-red mb-3">{error}</p>}
+          {error && <p className="text-[14px] font-semibold t-red mb-3">{error}</p>}
           <button className="btn btn-primary w-full" disabled={busy}>
             {busy ? "Sending…" : "Send reset link"}
           </button>

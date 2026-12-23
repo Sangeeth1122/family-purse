@@ -69,14 +69,14 @@ export default function SavingsWaterfallView({
           <>
             <div className="card mx-5 mt-4 px-6 py-5 flex flex-col items-center">
               <div className="w-full flex items-start justify-between mb-2">
-                <div className="text-[12.5px] font-semibold t-secondary">
+                <div className="text-[14px] font-semibold t-secondary">
                   Income cascading to net savings
                 </div>
                 <div className="text-right">
-                  <span className="text-[18px] font-bold num block t-green">
+                  <span className="text-[20px] font-bold num block t-green">
                     {formatSigned(summary.net)}
                   </span>
-                  <span className="text-[11px] t-tertiary font-semibold block">
+                  <span className="text-[12.5px] t-tertiary font-semibold block">
                     net savings
                   </span>
                 </div>
@@ -184,11 +184,11 @@ export default function SavingsWaterfallView({
                   >
                     <span className="flex items-center gap-2.5">
                       <span className="dot" style={{ background: c.color }} />
-                      <span className="text-[13.5px] font-semibold">
+                      <span className="text-[15px] font-semibold">
                         {c.name}
                       </span>
                     </span>
-                    <span className="text-[13.5px] font-bold num">
+                    <span className="text-[15px] font-bold num">
                       −{formatINR(c.amount)}
                     </span>
                   </div>
@@ -201,7 +201,7 @@ export default function SavingsWaterfallView({
                 <span className="t-secondary mt-0.5">
                   <IconBulb size={16} stroke={1.8} />
                 </span>
-                <p className="text-[13px] font-semibold leading-snug">
+                <p className="text-[15px] font-semibold leading-snug">
                   <span className="font-bold">{topCat.name}</span> took the
                   single biggest bite out of income this period —{" "}
                   <span className="font-bold">

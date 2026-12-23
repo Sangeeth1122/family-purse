@@ -73,11 +73,11 @@ export default async function ProjectDetailPage({
           <Link href="/app/projects" className="icon-btn" aria-label="Back">
             <IconArrowLeft size={18} stroke={1.8} />
           </Link>
-          <h1 className="text-[17px] font-bold">Projects</h1>
+          <h1 className="text-[19px] font-bold">Projects</h1>
         </div>
         <div className="card mx-5 p-6 text-center">
-          <p className="text-[13.5px] font-bold mb-1">Couldn&apos;t load this project</p>
-          <p className="text-[12.5px] font-semibold t-secondary mb-4">
+          <p className="text-[15px] font-bold mb-1">Couldn&apos;t load this project</p>
+          <p className="text-[14px] font-semibold t-secondary mb-4">
             {projectRes.error.message}
           </p>
           <Link href="/app/projects" className="btn btn-secondary w-full">

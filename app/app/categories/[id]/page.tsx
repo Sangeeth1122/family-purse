@@ -141,7 +141,7 @@ export default async function CategoryTransactionsPage({
             className="h-[10px] w-[10px] rounded-full"
             style={{ background: category?.color ?? "#8A867C" }}
           />
-          <h1 className="text-[18px] font-bold">
+          <h1 className="text-[20px] font-bold">
             {category?.name ?? "Uncategorised"}
           </h1>
         </div>

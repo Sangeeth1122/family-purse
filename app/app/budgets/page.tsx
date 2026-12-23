@@ -28,8 +28,8 @@ function BudgetCard({ b }: { b: BudgetListItem }) {
     <Link key={b.id} href={`/app/budgets/${b.id}`} className="budget-card">
       <div className="flex items-start justify-between gap-2.5">
         <div className="min-w-0">
-          <div className="text-[15.5px] font-bold truncate">{b.name}</div>
-          <div className="flex items-center gap-1.5 mt-1 text-[11.5px] font-semibold t-tertiary">
+          <div className="text-[17px] font-bold truncate">{b.name}</div>
+          <div className="flex items-center gap-1.5 mt-1 text-[13px] font-semibold t-tertiary">
             {b.type === "monthly" ? (
               <IconCalendar size={14} stroke={1.8} />
             ) : (
@@ -45,10 +45,10 @@ function BudgetCard({ b }: { b: BudgetListItem }) {
       </div>
 
       <div className="flex items-baseline gap-1.5">
-        <span className={`text-[22px] font-bold num ${over ? "t-red" : ""}`}>
+        <span className={`text-[24px] font-bold num ${over ? "t-red" : ""}`}>
           {formatINR(b.total_spent)}
         </span>
-        <span className="text-[13px] font-semibold t-tertiary num">
+        <span className="text-[15px] font-semibold t-tertiary num">
           of {formatINR(b.total_amount)}
         </span>
       </div>
@@ -63,7 +63,7 @@ function BudgetCard({ b }: { b: BudgetListItem }) {
         />
       </div>
 
-      <div className="flex justify-between gap-2.5 text-[11px] font-semibold t-tertiary">
+      <div className="flex justify-between gap-2.5 text-[12.5px] font-semibold t-tertiary">
         <span className={over ? "t-red" : ""}>
           {over ? `Over by ${formatINR(b.total_spent - b.total_amount)}` : `${Math.round(pct)}% used`}
         </span>
@@ -102,14 +102,14 @@ export default async function BudgetsPage() {
   return (
     <div className="min-h-screen pb-24">
       <div className="flex items-center justify-between px-5 pt-5 pb-2">
-        <h1 className="text-[20px] font-bold" style={{ letterSpacing: "-0.01em" }}>
+        <h1 className="text-[22px] font-bold" style={{ letterSpacing: "-0.01em" }}>
           Budgets
         </h1>
         {isAdmin && <AddBudgetButton />}
       </div>
 
       {budgets.length > 0 && (
-        <div className="px-5 pb-1 text-[12px] font-semibold t-tertiary">
+        <div className="px-5 pb-1 text-[13.5px] font-semibold t-tertiary">
           {active.length} active{inactive.length > 0 && ` · ${inactive.length} inactive`}
         </div>
       )}
@@ -117,8 +117,8 @@ export default async function BudgetsPage() {
       {budgets.length === 0 ? (
         <div className="card mx-5 mt-4 p-6 text-center">
           <IconWallet size={22} className="mx-auto mb-3 t-tertiary" />
-          <p className="text-[13.5px] font-bold mb-1">No budgets yet</p>
-          <p className="text-[12.5px] font-semibold t-secondary leading-relaxed mx-auto max-w-[280px]">
+          <p className="text-[15px] font-bold mb-1">No budgets yet</p>
+          <p className="text-[14px] font-semibold t-secondary leading-relaxed mx-auto max-w-[280px]">
             Create a monthly or project budget to start tracking your spending.
           </p>
         </div>
@@ -154,7 +154,7 @@ export default async function BudgetsPage() {
         </div>
       )}
 
-      <p className="px-5 pt-3.5 text-[11.5px] font-medium t-tertiary leading-relaxed">
+      <p className="px-5 pt-3.5 text-[13px] font-medium t-tertiary leading-relaxed">
         Only admins can create or edit a budget. Everyone in the family sees the same figures,
         because spend is read from the shared transaction list.
       </p>

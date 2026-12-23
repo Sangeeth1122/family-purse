@@ -70,15 +70,17 @@ function CardSheetBody({ card, onDone }: { card?: Card | null; onDone: () => voi
           required
         />
       </label>
-      <p className="text-[11px] font-semibold t-tertiary mb-4">
+      <p className="text-[12.5px] font-semibold t-tertiary mb-4">
         Just a name to tag spends to — no card numbers needed.
       </p>
 
-      {error && <p className="text-[12.5px] font-semibold t-red mb-3">{error}</p>}
+      {error && <p className="text-[14px] font-semibold t-red mb-3">{error}</p>}
 
-      <button className="btn btn-primary w-full" disabled={busy || !name.trim()}>
-        {busy ? "Saving…" : editing ? "Save changes" : "Add card"}
-      </button>
+      <div className="sheet-actions">
+        <button className="btn btn-primary w-full" disabled={busy || !name.trim()}>
+          {busy ? "Saving…" : editing ? "Save changes" : "Add card"}
+        </button>
+      </div>
     </form>
   );
 }
@@ -103,7 +105,7 @@ export default function AddCardSheet({
       aria-modal="true"
       aria-labelledby="add-card-title"
     >
-      <div className="sheet sheet-addcard" onClick={(e) => e.stopPropagation()}>
+      <div className="sheet sheet-addcard sheet-sticky-action" onClick={(e) => e.stopPropagation()}>
         <div className="handle" />
         <div className="sheet-head">
           <h2 id="add-card-title">{card ? "Edit card" : "Add card"}</h2>

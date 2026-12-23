@@ -66,7 +66,7 @@ export default function WhoContributesView({
         return (
           <>
             <div className="card mx-5 mt-4 px-6 py-5">
-              <div className="text-[11.5px] font-bold uppercase tracking-wide t-secondary">
+              <div className="text-[13px] font-bold uppercase tracking-wide t-secondary">
                 {range.label} · family
               </div>
               <div className="h-[180px] mt-3">
@@ -114,17 +114,17 @@ export default function WhoContributesView({
                     }`}
                     style={{ borderColor: "var(--border)" }}
                   >
-                    <span className="w-6 text-[12px] font-bold t-tertiary text-right">
+                    <span className="w-6 text-[13.5px] font-bold t-tertiary text-right">
                       {i + 1}
                     </span>
                     <span className="dot" style={{ background: m.color }} />
-                    <span className="text-[13.5px] font-bold flex-1 min-w-0 truncate">
+                    <span className="text-[15px] font-bold flex-1 min-w-0 truncate">
                       {m.name}
                     </span>
-                    <span className="text-[13px] font-bold num w-[84px] text-right">
+                    <span className="text-[15px] font-bold num w-[84px] text-right">
                       {formatINR(m.amount)}
                     </span>
-                    <span className="text-[11.5px] font-bold t-tertiary w-9 text-right">
+                    <span className="text-[13px] font-bold t-tertiary w-9 text-right">
                       {pct}%
                     </span>
                   </div>
@@ -137,7 +137,7 @@ export default function WhoContributesView({
                 <span className="t-secondary mt-0.5">
                   <IconUsers size={16} stroke={1.8} />
                 </span>
-                <p className="text-[13px] font-semibold leading-snug">
+                <p className="text-[15px] font-semibold leading-snug">
                   <span className="font-bold">{top.name}</span> recorded the most
                   spend this period — {formatINR(top.amount)}, a{" "}
                   {totalSpend > 0 ? Math.round((top.amount / totalSpend) * 100) : 0}% share of the

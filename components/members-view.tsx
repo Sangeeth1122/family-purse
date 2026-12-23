@@ -46,7 +46,7 @@ export default function MembersView({
           <Link href="/app/family" className="icon-btn" aria-label="Back">
             <IconArrowLeft size={18} stroke={1.8} />
           </Link>
-          <h1 className="text-[17px] font-bold">Members</h1>
+          <h1 className="text-[19px] font-bold">Members</h1>
           {isAdmin && (
             <button type="button" className="ml-auto icon-btn" aria-label="Invite members" onClick={() => setInviting(true)}>
               <IconUserPlus size={19} />
@@ -56,7 +56,7 @@ export default function MembersView({
       </div>
 
       <div className="px-5 mt-2">
-        <span className="text-[12px] font-semibold t-tertiary">{members.length} members</span>
+        <span className="text-[13.5px] font-semibold t-tertiary">{members.length} members</span>
       </div>
 
       <div className="px-5 mt-3">
@@ -76,7 +76,7 @@ export default function MembersView({
 
       <div className="card mx-5 mt-3 p-1.5">
         {filtered.length === 0 ? (
-          <p className="text-center text-[12.5px] font-semibold t-secondary py-6">
+          <p className="text-center text-[14px] font-semibold t-secondary py-6">
             No members match &ldquo;{query}&rdquo;.
           </p>
         ) : (
@@ -101,14 +101,14 @@ export default function MembersView({
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-1.5">
-                      <span className="text-[13.5px] font-bold">{m.name}</span>
+                      <span className="text-[15px] font-bold">{m.name}</span>
                       {isSelf && (
-                        <span className="text-[9.5px] font-bold t-tertiary bg-[var(--bg)] border px-1.5 py-[1px] rounded-full" style={{ borderColor: "var(--border)" }}>
+                        <span className="text-[11px] font-bold t-tertiary bg-[var(--bg)] border px-1.5 py-[1px] rounded-full" style={{ borderColor: "var(--border)" }}>
                           You
                         </span>
                       )}
                     </div>
-                    <div className="text-[11px] font-medium t-tertiary truncate">
+                    <div className="text-[12.5px] font-medium t-tertiary truncate">
                       {meta}
                       {balance && balance.count > 0 && (
                         <span className="t-red"> · owes {formatINR(balance.amount)}</span>
@@ -117,7 +117,7 @@ export default function MembersView({
                   </div>
                 </Link>
                 <span
-                  className="text-[11px] font-bold px-3 py-1.5 rounded-full flex-shrink-0"
+                  className="text-[12.5px] font-bold px-3 py-1.5 rounded-full flex-shrink-0"
                   style={
                     isAdminUser
                       ? { background: "var(--text)", color: "var(--bg)" }
@@ -142,7 +142,7 @@ export default function MembersView({
         )}
       </div>
 
-      <p className="mx-5 mt-4 text-[11.5px] font-semibold t-tertiary leading-relaxed">
+      <p className="mx-5 mt-4 text-[13px] font-semibold t-tertiary leading-relaxed">
         Removing a member who still has an open loan balance with the family asks
         you to settle it first (the same balance-warning flow used everywhere).
         Members keep their personal history when they leave.
@@ -157,8 +157,8 @@ export default function MembersView({
                 {initials(menuFor.name)}
               </div>
               <div>
-                <h2 className="text-[16px] font-bold">{menuFor.name}</h2>
-                <p className="text-[11.5px] font-semibold t-secondary">
+                <h2 className="text-[17px] font-bold">{menuFor.name}</h2>
+                <p className="text-[13px] font-semibold t-secondary">
                   {menuFor.role === "admin" ? "Admin" : "Member"} · {family.name}
                 </p>
               </div>

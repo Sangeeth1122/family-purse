@@ -73,13 +73,13 @@ export default function ProjectInviteSheet({
             </button>
           </div>
           <div className="sheet-sub">{project.name} · Project</div>
-          <p className="text-[13px] font-semibold t-secondary mb-3">
-            {selected?.name} will receive a <span className="text-[11px] uppercase font-bold t-tertiary">{ROLE_LABEL[role]}</span> invitation to <strong>{project.name}</strong>.
+          <p className="text-[15px] font-semibold t-secondary mb-3">
+            {selected?.name} will receive a <span className="text-[12.5px] uppercase font-bold t-tertiary">{ROLE_LABEL[role]}</span> invitation to <strong>{project.name}</strong>.
           </p>
           {inviteLink && (
             <div className="card p-3 mb-4">
-              <p className="text-[11px] font-bold t-tertiary uppercase mb-1">Share link</p>
-              <p className="text-[12.5px] font-semibold truncate">{inviteLink}</p>
+              <p className="text-[12.5px] font-bold t-tertiary uppercase mb-1">Share link</p>
+              <p className="text-[14px] font-semibold truncate">{inviteLink}</p>
             </div>
           )}
           <button className="btn btn-primary w-full" onClick={onClose}>Done</button>
@@ -107,7 +107,7 @@ export default function ProjectInviteSheet({
                 {initials(selected.name)}
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-[13px] font-semibold truncate">{selected.name}</p>
+                <p className="text-[15px] font-semibold truncate">{selected.name}</p>
               </div>
               <button
                 type="button"
@@ -139,7 +139,7 @@ export default function ProjectInviteSheet({
               </p>
             </div>
 
-            {error && <p className="text-[12.5px] font-semibold t-red mb-3">{error}</p>}
+            {error && <p className="text-[14px] font-semibold t-red mb-3">{error}</p>}
 
             <button className="btn btn-primary w-full" disabled={busy} onClick={send}>
               <IconSend size={16} /> {busy ? "Sending…" : "Send invite"}
@@ -148,7 +148,7 @@ export default function ProjectInviteSheet({
         ) : (
           <div className="space-y-2">
             {available.length === 0 ? (
-              <p className="text-[12.5px] t-tertiary text-center py-4">
+              <p className="text-[14px] t-tertiary text-center py-4">
                 Every family member is already on the project or has a pending invitation.
               </p>
             ) : (
@@ -163,7 +163,7 @@ export default function ProjectInviteSheet({
                   <div className="avatar" style={{ width: 30, height: 30, fontSize: 11 }}>
                     {initials(u.name)}
                   </div>
-                  <span className="text-[13px] font-semibold">{u.name}</span>
+                  <span className="text-[15px] font-semibold">{u.name}</span>
                 </button>
               ))
             )}

@@ -47,7 +47,7 @@ export default function ProfileView({
   return (
     <div className="min-h-screen pb-24">
       <div className="px-5 pt-5 pb-1">
-        <h1 className="text-[20px] font-bold" style={{ letterSpacing: "-0.01em" }}>
+        <h1 className="text-[22px] font-bold" style={{ letterSpacing: "-0.01em" }}>
           Profile
         </h1>
       </div>
@@ -67,8 +67,8 @@ export default function ProfileView({
             <IconPencil size={12} />
           </button>
         </div>
-        <div className="text-[17px] font-bold mt-3">{me.name}</div>
-        <p className="text-[12px] font-semibold t-tertiary mt-0.5">
+        <div className="text-[19px] font-bold mt-3">{me.name}</div>
+        <p className="text-[13.5px] font-semibold t-tertiary mt-0.5">
           {me.role === "admin" ? "Admin" : "Member"}
           {family ? ` · ${family.name}` : ""}
         </p>
@@ -115,18 +115,18 @@ export default function ProfileView({
               style={{ borderColor: "var(--border)" }}
               onClick={() => setInviting(true)}
             >
-              <span className="text-[16px] t-secondary flex-shrink-0">
+              <span className="text-[17px] t-secondary flex-shrink-0">
                 <IconLink size={16} />
               </span>
               <div className="flex-1 min-w-0">
-                <div className="text-[10.5px] font-bold t-tertiary uppercase tracking-[0.02em] mb-[3px]">
+                <div className="text-[12px] font-bold t-tertiary uppercase tracking-[0.02em] mb-[3px]">
                   Family Invite Link
                 </div>
-                <div className="text-[13.5px] font-semibold">
+                <div className="text-[15px] font-semibold">
                   Share link or code to invite members
                 </div>
               </div>
-              <span className="text-[14px] t-tertiary flex-shrink-0">
+              <span className="text-[16px] t-tertiary flex-shrink-0">
                 <IconChevronRight size={14} />
               </span>
             </button>
@@ -153,7 +153,7 @@ export default function ProfileView({
         <button type="button" className="btn btn-danger w-full" onClick={onLogout}>
           <IconLogout size={16} /> Log out
         </button>
-        <p className="text-center text-[11px] font-semibold t-tertiary mt-5">
+        <p className="text-center text-[12.5px] font-semibold t-tertiary mt-5">
           Family Purse — self-hosted, no ads, no third parties.
         </p>
       </div>
@@ -206,12 +206,12 @@ function Row({
       style={{ borderColor: "var(--border)", cursor: onTap ? "pointer" : "default" }}
       disabled={!onTap}
     >
-      {leftIcon && <span className="text-[16px] t-secondary flex-shrink-0">{leftIcon}</span>}
+      {leftIcon && <span className="text-[17px] t-secondary flex-shrink-0">{leftIcon}</span>}
       <div className="flex-1 min-w-0">
-        <div className="text-[10.5px] font-bold t-tertiary uppercase tracking-[0.02em] mb-[3px]">{k}</div>
-        <div className="text-[13.5px] font-semibold">{v}</div>
+        <div className="text-[12px] font-bold t-tertiary uppercase tracking-[0.02em] mb-[3px]">{k}</div>
+        <div className="text-[15px] font-semibold">{v}</div>
       </div>
-      {rightIcon && <span className="text-[14px] t-tertiary flex-shrink-0">{rightIcon}</span>}
+      {rightIcon && <span className="text-[16px] t-tertiary flex-shrink-0">{rightIcon}</span>}
     </button>
   );
 }

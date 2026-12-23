@@ -61,7 +61,7 @@ export default async function CardsPage() {
           <Link href="/app/dashboard" className="icon-btn" aria-label="Back">
             <IconArrowLeft size={18} stroke={1.8} />
           </Link>
-          <h1 className="text-[17px] font-bold">Cards</h1>
+          <h1 className="text-[19px] font-bold">Cards</h1>
         </div>
         <AddCardButton />
       </div>
@@ -69,8 +69,8 @@ export default async function CardsPage() {
       {cards.length === 0 ? (
         <div className="card mx-5 p-6 text-center">
           <IconCreditCard size={22} className="mx-auto mb-3 t-tertiary" />
-          <p className="text-[13.5px] font-bold mb-1">No cards yet</p>
-          <p className="text-[12.5px] font-semibold t-secondary leading-relaxed">
+          <p className="text-[15px] font-bold mb-1">No cards yet</p>
+          <p className="text-[14px] font-semibold t-secondary leading-relaxed">
             Add a credit card to tag spends to it. Each card&apos;s outstanding is
             worked out automatically from your transactions.
           </p>
@@ -78,9 +78,9 @@ export default async function CardsPage() {
       ) : (
         <>
           <div className="card mx-5 p-4">
-            <div className="text-[12px] font-semibold t-secondary mb-1.5">Total outstanding</div>
-            <div className="text-[26px] font-semibold num">{formatINR(total)}</div>
-            <div className="text-[11px] font-semibold t-tertiary mt-1.5">
+            <div className="text-[13.5px] font-semibold t-secondary mb-1.5">Total outstanding</div>
+            <div className="text-[28px] font-semibold num">{formatINR(total)}</div>
+            <div className="text-[12.5px] font-semibold t-tertiary mt-1.5">
               Across {cards.length} {cards.length === 1 ? "card" : "cards"} · {monthLabel}
             </div>
           </div>
@@ -101,17 +101,17 @@ export default async function CardsPage() {
                       </div>
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
-                          <span className="text-[13px] font-semibold truncate">{c.name}</span>
+                          <span className="text-[15px] font-semibold truncate">{c.name}</span>
                           {c.status === "closed" && <span className="badge neutral">Closed</span>}
                         </div>
-                        <div className="text-[11px] font-semibold t-tertiary mt-0.5">
+                        <div className="text-[12.5px] font-semibold t-tertiary mt-0.5">
                           {spends === 1 ? "1 spend this month" : `${spends} spends this month`}
                           {c.user_id !== user.id ? ` · ${memberName(c.user_id)}` : ""}
                         </div>
                       </div>
                     </div>
                     <span
-                      className={`text-[14px] font-bold num shrink-0 ${
+                      className={`text-[16px] font-bold num shrink-0 ${
                         balance < 0 ? "t-green" : balance > 0 ? "t-red" : "t-primary"
                       }`}
                     >
@@ -125,7 +125,7 @@ export default async function CardsPage() {
         </>
       )}
 
-      <p className="px-5 pt-4 text-[11.5px] font-medium t-tertiary leading-relaxed">
+      <p className="px-5 pt-4 text-[13px] font-medium t-tertiary leading-relaxed">
         A card&apos;s outstanding is always worked out from the spends and payments tagged
         to it — nothing is typed in by hand.
       </p>
@@ -140,11 +140,11 @@ function ErrorState({ message }: { message: string }) {
         <Link href="/app/dashboard" className="icon-btn" aria-label="Back">
           <IconArrowLeft size={18} stroke={1.8} />
         </Link>
-        <h1 className="text-[17px] font-bold">Cards</h1>
+        <h1 className="text-[19px] font-bold">Cards</h1>
       </div>
       <div className="card mx-5 p-6 text-center">
-        <p className="text-[13.5px] font-bold mb-1">Couldn&apos;t load your cards</p>
-        <p className="text-[12.5px] font-semibold t-secondary leading-relaxed mb-4">{message}</p>
+        <p className="text-[15px] font-bold mb-1">Couldn&apos;t load your cards</p>
+        <p className="text-[14px] font-semibold t-secondary leading-relaxed mb-4">{message}</p>
         <Link href="/app/cards" className="btn btn-secondary w-full">
           Try again
         </Link>

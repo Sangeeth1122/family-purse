@@ -132,11 +132,11 @@ export default function IncomeVsExpenseView({
                 </ResponsiveContainer>
               </div>
               <div className="flex items-center justify-center gap-4 mt-3">
-                <span className="flex items-center gap-1.5 text-[11.5px] font-bold t-green">
+                <span className="flex items-center gap-1.5 text-[13px] font-bold t-green">
                   <span className="w-2 h-2 rounded-full bg-[#4A7A5E]" />
                   Income
                 </span>
-                <span className="flex items-center gap-1.5 text-[11.5px] font-bold t-red">
+                <span className="flex items-center gap-1.5 text-[13px] font-bold t-red">
                   <span className="w-2 h-2 rounded-full bg-[#B0562F]" />
                   Expense
                 </span>
@@ -148,7 +148,7 @@ export default function IncomeVsExpenseView({
                 <span className="t-secondary mt-0.5">
                   <IconTrendingUp size={16} stroke={1.8} />
                 </span>
-                <p className="text-[13px] font-semibold leading-snug">
+                <p className="text-[15px] font-semibold leading-snug">
                   In <span className="font-bold">{topGap.point}</span> the gap
                   between income and expense was{" "}
                   <span className="font-bold num">{formatINR(topGap.gap)}</span>{" "}

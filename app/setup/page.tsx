@@ -92,8 +92,8 @@ export default function SetupPage() {
           className="w-14 h-14"
           style={{ width: 52, height: 52 }}
         />
-        <h1 className="text-[20px] font-bold">Set up your family</h1>
-        <p className="text-[13px] font-semibold t-secondary leading-relaxed mt-2 px-2">
+        <h1 className="text-[22px] font-bold">Set up your family</h1>
+        <p className="text-[15px] font-semibold t-secondary leading-relaxed mt-2 px-2">
           Family Purse is shared across the people you trust with money. Start a new family, or
           join one with an invite link.
         </p>
@@ -131,7 +131,7 @@ export default function SetupPage() {
               Just for you and the people you invite — shown on your Family Dashboard.
             </div>
           </label>
-          {error && <p className="text-[12.5px] font-semibold t-red mb-3">{error}</p>}
+          {error && <p className="text-[14px] font-semibold t-red mb-3">{error}</p>}
           <button className="btn btn-primary w-full" style={{ padding: 15, fontSize: 15 }} disabled={busy}>
             {busy ? "Creating…" : "Create family"}
           </button>
@@ -151,14 +151,14 @@ export default function SetupPage() {
               Ask a family member to send this from their Profile → Invite members screen.
             </div>
           </label>
-          {error && <p className="text-[12.5px] font-semibold t-red mb-3">{error}</p>}
+          {error && <p className="text-[14px] font-semibold t-red mb-3">{error}</p>}
           <button className="btn btn-primary w-full" style={{ padding: 15, fontSize: 15 }} disabled={busy}>
             {busy ? "Joining…" : "Join family"}
           </button>
         </form>
       )}
 
-      <p className="text-center text-[12px] font-semibold t-tertiary mt-8">
+      <p className="text-center text-[13.5px] font-semibold t-tertiary mt-8">
         You can only belong to one family at a time.
       </p>
     </div>

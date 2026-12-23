@@ -58,11 +58,11 @@ export default function DeleteCategoryDialog({
         <div className="w-12 h-12 rounded-full bg-[rgba(176,86,47,0.12)] flex items-center justify-center mx-auto mb-3.5">
           <IconTrash size={22} className="t-red" />
         </div>
-        <h2 id="delete-category-title" className="text-[16px] font-bold mb-2 text-center">Delete {category.name}?</h2>
+        <h2 id="delete-category-title" className="text-[17px] font-bold mb-2 text-center">Delete {category.name}?</h2>
 
         {needsReassign ? (
           <>
-            <p className="text-[13.5px] font-medium t-secondary leading-relaxed text-center mb-4">
+            <p className="text-[15px] font-medium t-secondary leading-relaxed text-center mb-4">
               <b className="t-primary">
                 {tagged} {tagged === 1 ? "transaction" : "transactions"}
               </b>{" "}
@@ -89,13 +89,13 @@ export default function DeleteCategoryDialog({
             </p>
           </>
         ) : (
-          <p className="text-[13.5px] font-medium t-secondary leading-relaxed text-center mb-5">
+          <p className="text-[15px] font-medium t-secondary leading-relaxed text-center mb-5">
             No transactions are tagged to it, so this is clean. Its allocation in any
             active budget is released back to unallocated.
           </p>
         )}
 
-        {error && <p className="text-[12.5px] font-semibold t-red text-center mb-3">{error}</p>}
+        {error && <p className="text-[14px] font-semibold t-red text-center mb-3">{error}</p>}
 
         <div className="flex gap-2.5 mt-3">
           <button type="button" className="btn btn-secondary flex-1" onClick={onClose} disabled={busy}>
@@ -112,7 +112,7 @@ export default function DeleteCategoryDialog({
         </div>
 
         {needsReassign && !target && (
-          <p className="flex items-center gap-1.5 text-[11.5px] font-semibold t-tertiary mt-3">
+          <p className="flex items-center gap-1.5 text-[13px] font-semibold t-tertiary mt-3">
             <IconInbox size={13} /> Pick a category first — deletion is blocked until
             every transaction has a home.
           </p>

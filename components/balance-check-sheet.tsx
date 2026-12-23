@@ -126,7 +126,7 @@ export default function BalanceCheckSheet({ onClose }: { onClose: () => void }) 
         {/* ---------- Asking ---------- */}
         {!result && (
           <form onSubmit={submit} className="pb-2">
-            <p className="text-[12.5px] font-semibold t-secondary leading-relaxed mb-4">
+            <p className="text-[14px] font-semibold t-secondary leading-relaxed mb-4">
               Open your bank app and add up what you actually have, across every
               account and any cash. Answering changes none of your entries — it
               only measures how much has gone unrecorded. It works best at the end of
@@ -146,7 +146,7 @@ export default function BalanceCheckSheet({ onClose }: { onClose: () => void }) 
               />
             </div>
 
-            {error && <p className="text-[12.5px] font-semibold t-red mb-3">{error}</p>}
+            {error && <p className="text-[14px] font-semibold t-red mb-3">{error}</p>}
 
             <div className="sheet-actions">
             <button type="submit" className="btn btn-primary w-full" disabled={busy}>
@@ -160,15 +160,15 @@ export default function BalanceCheckSheet({ onClose }: { onClose: () => void }) 
         {result?.first && (
           <div className="pb-2">
             <div className="card p-4 mb-3">
-              <div className="text-[12px] font-semibold t-secondary mb-1.5">
+              <div className="text-[13.5px] font-semibold t-secondary mb-1.5">
                 {result.replaced ? "Starting point updated" : "Starting point saved"}
               </div>
-              <div className="text-[26px] font-semibold num">{formatINR(result.amount)}</div>
-              <div className="text-[11px] font-semibold t-tertiary mt-1.5">
+              <div className="text-[28px] font-semibold num">{formatINR(result.amount)}</div>
+              <div className="text-[12.5px] font-semibold t-tertiary mt-1.5">
                 As of {shortDate(result.checked_on)}
               </div>
             </div>
-            <p className="text-[12.5px] font-semibold t-secondary leading-relaxed mb-4">
+            <p className="text-[14px] font-semibold t-secondary leading-relaxed mb-4">
               There was nothing to compare this with yet, so there is no gap to show.
               Keep recording your spends as usual and check again in a week. The app
               will then show how much of the change in your balance your entries
@@ -184,20 +184,20 @@ export default function BalanceCheckSheet({ onClose }: { onClose: () => void }) 
         {result && !result.first && (
           <div className="pb-2">
             <div className="card p-4 mb-3">
-              <div className="text-[12px] font-semibold t-secondary mb-1.5">
+              <div className="text-[13.5px] font-semibold t-secondary mb-1.5">
                 {gap < 0
                   ? "Spending you haven't recorded"
                   : gap > 0
                     ? "Money coming in you haven't recorded"
                     : "Everything adds up"}
               </div>
-              <div className={`text-[26px] font-semibold num ${gap < 0 ? "t-red" : ""}`}>
+              <div className={`text-[28px] font-semibold num ${gap < 0 ? "t-red" : ""}`}>
                 {gap === 0 ? formatINR(0) : formatINR(Math.abs(gap))}
               </div>
             </div>
 
             <div className="card p-4 mb-3">
-              <div className="text-[12px] font-semibold t-secondary mb-2.5">
+              <div className="text-[13.5px] font-semibold t-secondary mb-2.5">
                 How that was worked out
               </div>
               <Line k={`Balance on ${shortDate(result.previous_on ?? "")}`} v={formatINR(result.previous_amount ?? 0)} />
@@ -207,7 +207,7 @@ export default function BalanceCheckSheet({ onClose }: { onClose: () => void }) 
               <Line k="Difference" v={signed(gap)} strong />
             </div>
 
-            {error && <p className="text-[12.5px] font-semibold t-red mb-3">{error}</p>}
+            {error && <p className="text-[14px] font-semibold t-red mb-3">{error}</p>}
 
             {logged !== null ? (
               <>
@@ -218,7 +218,7 @@ export default function BalanceCheckSheet({ onClose }: { onClose: () => void }) 
                   >
                     <IconCheck size={16} />
                   </div>
-                  <div className="text-[12.5px] font-semibold leading-relaxed">
+                  <div className="text-[14px] font-semibold leading-relaxed">
                     {formatINR(logged)} recorded as Untracked Spending, dated today.
                   </div>
                 </div>
@@ -228,7 +228,7 @@ export default function BalanceCheckSheet({ onClose }: { onClose: () => void }) 
               </>
             ) : gap < 0 ? (
               <>
-                <p className="text-[12.5px] font-semibold t-secondary leading-relaxed mb-3">
+                <p className="text-[14px] font-semibold t-secondary leading-relaxed mb-3">
                   Record it as untracked spending to keep your totals honest, or close
                   this and go back through the week to find it.
                 </p>
@@ -256,7 +256,7 @@ export default function BalanceCheckSheet({ onClose }: { onClose: () => void }) 
               </>
             ) : (
               <>
-                <p className="text-[12.5px] font-semibold t-secondary leading-relaxed mb-3">
+                <p className="text-[14px] font-semibold t-secondary leading-relaxed mb-3">
                   {gap > 0
                     ? "Money arrived that was never entered — a payment, a refund or a transfer. Worth finding, so your income is right."
                     : "Every rupee that moved is accounted for. Nothing to do."}
@@ -276,10 +276,10 @@ export default function BalanceCheckSheet({ onClose }: { onClose: () => void }) 
 function Line({ k, v, strong }: { k: string; v: string; strong?: boolean }) {
   return (
     <div className="flex items-center justify-between gap-3 py-1">
-      <span className={`text-[12px] ${strong ? "font-bold t-primary" : "font-semibold t-secondary"}`}>
+      <span className={`text-[13.5px] ${strong ? "font-bold t-primary" : "font-semibold t-secondary"}`}>
         {k}
       </span>
-      <span className={`text-[12.5px] num ${strong ? "font-bold" : "font-semibold t-secondary"}`}>
+      <span className={`text-[14px] num ${strong ? "font-bold" : "font-semibold t-secondary"}`}>
         {v}
       </span>
     </div>

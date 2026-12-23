@@ -61,11 +61,11 @@ export default function RemoveMemberDialog({
           {hasBalance ? (
             <IconAlertTriangle size={22} className="t-red" />
           ) : (
-            <span className="text-[20px] t-green">✓</span>
+            <span className="text-[22px] t-green">✓</span>
           )}
         </div>
 
-        <h2 id="remove-member-title" className="text-[16px] font-bold mb-2">
+        <h2 id="remove-member-title" className="text-[17px] font-bold mb-2">
           {hasBalance
             ? `Remove ${member.name} from the family?`
             : `Remove ${member.name}?`}
@@ -73,7 +73,7 @@ export default function RemoveMemberDialog({
 
         {hasBalance ? (
           <>
-            <p className="text-[13.5px] font-medium t-secondary leading-relaxed text-center mb-5">
+            <p className="text-[15px] font-medium t-secondary leading-relaxed text-center mb-5">
               {member.name} still has an open loan balance of{" "}
               <b className="font-bold t-primary">{formatINRExact(openBalance.amount)}</b>
               {openBalance.count > 1
@@ -99,7 +99,7 @@ export default function RemoveMemberDialog({
               </button>
               <button
                 type="button"
-                className="w-full py-1.5 text-[13px] font-semibold"
+                className="w-full py-1.5 text-[15px] font-semibold"
                 style={{ color: "var(--text-tertiary)", background: "transparent" }}
                 onClick={onClose}
                 disabled={busy}
@@ -110,7 +110,7 @@ export default function RemoveMemberDialog({
           </>
         ) : (
           <>
-            <p className="text-[13.5px] font-medium t-secondary leading-relaxed text-center mb-5">
+            <p className="text-[15px] font-medium t-secondary leading-relaxed text-center mb-5">
               {member.name} will lose access to {familyName}: no project access, no
               family reports, no shared budgets. Their personal history stays with them.
             </p>
@@ -125,9 +125,9 @@ export default function RemoveMemberDialog({
           </>
         )}
 
-        {error && <p className="text-[12.5px] font-semibold t-red mt-3 text-center">{error}</p>}
+        {error && <p className="text-[14px] font-semibold t-red mt-3 text-center">{error}</p>}
         {member.id === meId && (
-          <p className="text-[11.5px] font-semibold t-tertiary mt-3 text-center">
+          <p className="text-[13px] font-semibold t-tertiary mt-3 text-center">
             (You can&apos;t remove yourself.)
           </p>
         )}

@@ -60,10 +60,10 @@ export default function BudgetPaceView({
           <>
             <div className="card mx-5 mt-4 px-6 py-5">
               <div className="flex items-center justify-between">
-                <span className="text-[11.5px] font-bold uppercase tracking-wide t-secondary">
+                <span className="text-[13px] font-bold uppercase tracking-wide t-secondary">
                   {range.label}
                 </span>
-                <span className="text-[13px] font-bold num t-secondary">
+                <span className="text-[15px] font-bold num t-secondary">
                   {formatINR(spentTotal)} / {formatINR(budgetTotal)}
                 </span>
               </div>
@@ -85,15 +85,15 @@ export default function BudgetPaceView({
                       <div className="flex items-center justify-between gap-3 min-w-0">
                         <span className="flex items-center gap-2.5 min-w-0">
                           <span className="dot" style={{ background: p.color }} />
-                          <span className="text-[13.5px] font-semibold truncate">
+                          <span className="text-[15px] font-semibold truncate">
                             {p.name}
                           </span>
                         </span>
                         <span className="flex items-baseline gap-2 flex-shrink-0">
-                          <span className="text-[12px] font-bold num w-[84px] text-right">
+                          <span className="text-[13.5px] font-bold num w-[84px] text-right">
                             {formatINR(p.spent)}
                           </span>
-                          <span className="text-[11.5px] font-bold t-tertiary">
+                          <span className="text-[13px] font-bold t-tertiary">
                             / {formatINR(p.budget)}
                           </span>
                         </span>
@@ -105,7 +105,7 @@ export default function BudgetPaceView({
                         />
                       </div>
                       {p.over && (
-                        <div className="flex items-center gap-1.5 text-[11px] font-bold t-red mt-1">
+                        <div className="flex items-center gap-1.5 text-[12.5px] font-bold t-red mt-1">
                           <span className="w-1.5 h-1.5 rounded-full bg-[var(--red)]" />
                           {formatINR(p.spent - p.budget)} over budget
                         </div>
@@ -121,7 +121,7 @@ export default function BudgetPaceView({
                 <span className="t-secondary mt-0.5">
                   <IconTargetArrow size={16} stroke={1.8} />
                 </span>
-                <p className="text-[13px] font-semibold leading-snug">{insight}</p>
+                <p className="text-[15px] font-semibold leading-snug">{insight}</p>
               </div>
             )}
           </>

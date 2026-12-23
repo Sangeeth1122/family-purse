@@ -13,8 +13,8 @@ export default function BillsDueCard({ bills }: { bills: RecurringBill[] }) {
   return (
     <div className="card p-3.5 mb-2.5">
       <div className="flex items-center justify-between mb-2">
-        <span className="text-[12px] font-semibold t-secondary">Due, not yet recorded</span>
-        <Link href="/app/bills" className="text-[11px] font-semibold t-secondary">
+        <span className="text-[13.5px] font-semibold t-secondary">Due, not yet recorded</span>
+        <Link href="/app/bills" className="text-[12.5px] font-semibold t-secondary">
           All bills
         </Link>
       </div>
@@ -22,8 +22,8 @@ export default function BillsDueCard({ bills }: { bills: RecurringBill[] }) {
         {bills.slice(0, 4).map((b) => (
           <div key={b.id} className="flex items-center justify-between gap-3">
             <div className="min-w-0">
-              <div className="text-[12.5px] font-semibold truncate">{b.name}</div>
-              <div className="text-[11px] font-semibold t-tertiary mt-0.5">
+              <div className="text-[14px] font-semibold truncate">{b.name}</div>
+              <div className="text-[12.5px] font-semibold t-tertiary mt-0.5">
                 {formatINR(b.amount)} · was due the {ordinalDay(b.due_day)}
               </div>
             </div>

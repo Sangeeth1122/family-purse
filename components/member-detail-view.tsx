@@ -62,7 +62,7 @@ export default function MemberDetailView({
           <Link href="/app/family" className="icon-btn" aria-label="Back">
             <IconArrowLeft size={18} stroke={1.8} />
           </Link>
-          <h1 className="text-[17px] font-bold">Member</h1>
+          <h1 className="text-[19px] font-bold">Member</h1>
         </div>
         <div className="relative" ref={menuRef}>
           <button
@@ -80,14 +80,14 @@ export default function MemberDetailView({
             >
               <button
                 type="button"
-                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-[13px] font-semibold text-left hover:bg-black/5"
+                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-[15px] font-semibold text-left hover:bg-black/5"
                 onClick={() => { setMenuOpen(false); setChangingRole(true); }}
               >
                 <IconShield size={16} /> Change role
               </button>
               <button
                 type="button"
-                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-[13px] font-semibold text-left hover:bg-black/5"
+                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-[15px] font-semibold text-left hover:bg-black/5"
                 style={{ color: "var(--red)" }}
                 onClick={() => { setMenuOpen(false); setRemoving(true); }}
               >
@@ -108,11 +108,11 @@ export default function MemberDetailView({
         </div>
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <h2 className="text-[17px] font-bold truncate">{member.name}</h2>
+            <h2 className="text-[19px] font-bold truncate">{member.name}</h2>
             <span className="role-tag shrink-0">{tag}</span>
             {isSelf && <span className="role-tag shrink-0">You</span>}
           </div>
-          <p className="text-[12.5px] font-medium t-tertiary truncate mt-0.5">
+          <p className="text-[14px] font-medium t-tertiary truncate mt-0.5">
             {member.email} · Joined {formatDayMonth(member.created_at)}{" "}
             {new Date(member.created_at).getFullYear()}
           </p>
@@ -122,16 +122,16 @@ export default function MemberDetailView({
       {/* Summary */}
       <div className="card mx-5 mt-4.5 p-[18px] flex items-center justify-between">
         <div>
-          <div className="text-[11px] font-bold uppercase tracking-wide t-secondary">
+          <div className="text-[12.5px] font-bold uppercase tracking-wide t-secondary">
             Spent this month
           </div>
-          <div className="text-[22px] font-bold num mt-1">
+          <div className="text-[24px] font-bold num mt-1">
             {formatINR(spendThisMonth)}
           </div>
         </div>
         <div className="text-right">
-          <div className="text-[15px] font-bold num">{txnCount}</div>
-          <div className="text-[11px] font-semibold t-tertiary">transactions</div>
+          <div className="text-[16.5px] font-bold num">{txnCount}</div>
+          <div className="text-[12.5px] font-semibold t-tertiary">transactions</div>
         </div>
       </div>
 
@@ -145,16 +145,16 @@ export default function MemberDetailView({
         {byCategory.length > 0 ? (
           byCategory.map((row) => (
             <div key={row.categoryId ?? "uncat"} className="card px-4 py-[13px] flex items-center justify-between">
-              <span className="flex items-center gap-2.5 text-[14px] font-semibold">
+              <span className="flex items-center gap-2.5 text-[16px] font-semibold">
                 <span className="dot" style={{ background: row.color }} />
                 {row.name}
               </span>
-              <span className="text-[14px] font-bold num">{formatINR(row.amount)}</span>
+              <span className="text-[16px] font-bold num">{formatINR(row.amount)}</span>
             </div>
           ))
         ) : (
           <div className="card p-4 text-center">
-            <p className="text-[12.5px] font-semibold t-secondary">
+            <p className="text-[14px] font-semibold t-secondary">
               No personal spending tracked this month.
             </p>
           </div>
@@ -175,7 +175,7 @@ export default function MemberDetailView({
             </div>
           ) : (
             <div className="card mx-5 mt-5 p-4">
-              <p className="flex items-center gap-2 text-[12.5px] font-semibold t-secondary leading-relaxed">
+              <p className="flex items-center gap-2 text-[14px] font-semibold t-secondary leading-relaxed">
                 <IconArrowUpRight size={15} className="shrink-0" />
                 This is you — you can&apos;t change your own role or remove yourself.
                 Ask another admin if needed.

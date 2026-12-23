@@ -55,7 +55,7 @@ export default async function AccountsPage() {
           <Link href="/app/dashboard" className="icon-btn" aria-label="Back">
             <IconArrowLeft size={18} stroke={1.8} />
           </Link>
-          <h1 className="text-[17px] font-bold">Accounts</h1>
+          <h1 className="text-[19px] font-bold">Accounts</h1>
         </div>
         <AddAccountButton />
       </div>
@@ -63,21 +63,21 @@ export default async function AccountsPage() {
       {accounts.length === 0 ? (
         <div className="card mx-5 p-6 text-center">
           <IconBuildingBank size={22} className="mx-auto mb-3 t-tertiary" />
-          <p className="text-[13.5px] font-bold mb-1">No accounts added yet</p>
-          <p className="text-[12.5px] font-semibold t-secondary leading-relaxed">
+          <p className="text-[15px] font-bold mb-1">No accounts added yet</p>
+          <p className="text-[14px] font-semibold t-secondary leading-relaxed">
             Add your bank accounts, savings, and cash in hand to track the family&apos;s liquid balances in one place.
           </p>
         </div>
       ) : (
         <>
           <div className="card mx-5 p-4">
-            <div className="text-[12px] font-semibold t-secondary mb-1.5">
+            <div className="text-[13.5px] font-semibold t-secondary mb-1.5">
               Total liquid balance
             </div>
-            <div className={`text-[26px] font-semibold num ${totalBalance < 0 ? "t-red" : ""}`}>
+            <div className={`text-[28px] font-semibold num ${totalBalance < 0 ? "t-red" : ""}`}>
               {formatINR(totalBalance)}
             </div>
-            <div className="text-[11px] font-semibold t-tertiary mt-1.5">
+            <div className="text-[12.5px] font-semibold t-tertiary mt-1.5">
               Across {accounts.length} {accounts.length === 1 ? "account" : "accounts"}
             </div>
           </div>
@@ -97,17 +97,17 @@ export default async function AccountsPage() {
                       </div>
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
-                          <span className="text-[13px] font-semibold truncate">{a.name}</span>
+                          <span className="text-[15px] font-semibold truncate">{a.name}</span>
                           {a.status === "closed" && <span className="badge neutral">Closed</span>}
                         </div>
-                        <div className="text-[11px] font-semibold t-tertiary mt-0.5">
+                        <div className="text-[12.5px] font-semibold t-tertiary mt-0.5">
                           {typeLabel(a.type)}
                           {a.user_id !== user.id ? ` · ${memberName(a.user_id)}` : ""}
                         </div>
                       </div>
                     </div>
                     <span
-                      className={`text-[14px] font-bold num shrink-0 ${
+                      className={`text-[16px] font-bold num shrink-0 ${
                         bal < 0 ? "t-red" : "t-primary"
                       }`}
                     >
@@ -121,7 +121,7 @@ export default async function AccountsPage() {
         </>
       )}
 
-      <p className="px-5 pt-4 text-[11.5px] font-medium t-tertiary leading-relaxed">
+      <p className="px-5 pt-4 text-[13px] font-medium t-tertiary leading-relaxed">
         A balance is always worked out from the account&apos;s opening balance and every
         transaction tagged to it — nothing is typed in by hand.
       </p>

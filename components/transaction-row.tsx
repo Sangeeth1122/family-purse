@@ -44,7 +44,7 @@ export default function TransactionRow({
       <div className="flex-1 min-w-0">
         <div className="txn-title truncate">
           {t.note || t.categoryName || t.type}
-          <span className="ml-1 t-tertiary font-medium text-[12px]">
+          <span className="ml-1 t-tertiary font-medium text-[13.5px]">
             {t.showCreator ? `· ${t.creatorName}` : ""}
           </span>
         </div>

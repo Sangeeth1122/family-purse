@@ -265,7 +265,7 @@ function LoanSheetBody({
       )}
 
       {counterpartyType === "family" && members.length === 0 && (
-        <p className="text-[12.5px] font-semibold t-tertiary">
+        <p className="text-[14px] font-semibold t-tertiary">
           No other family members to select. Add members first, or choose External.
         </p>
       )}
@@ -367,11 +367,13 @@ function LoanSheetBody({
         </p>
       )}
 
-      {error && <p className="text-[12.5px] font-semibold t-red mb-3">{error}</p>}
+      {error && <p className="text-[14px] font-semibold t-red mb-3">{error}</p>}
 
-      <button className="btn btn-primary w-full" disabled={busy || (editing && directionLocked)}>
-        {busy ? "Saving…" : editing ? "Save changes" : "Add Loan"}
-      </button>
+      <div className="sheet-actions">
+        <button className="btn btn-primary w-full" disabled={busy || (editing && directionLocked)}>
+          {busy ? "Saving…" : editing ? "Save changes" : "Add Loan"}
+        </button>
+      </div>
     </form>
   );
 }
@@ -402,7 +404,7 @@ export default function AddLoanSheet({
       aria-modal="true"
       aria-labelledby="add-loan-title"
     >
-      <div className="sheet" onClick={(e) => e.stopPropagation()}>
+      <div className="sheet sheet-sticky-action" onClick={(e) => e.stopPropagation()}>
         <div className="handle" />
         <div className="sheet-head">
           <h2 id="add-loan-title">{loan ? "Edit loan" : "Add Loan"}</h2>

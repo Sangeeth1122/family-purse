@@ -137,14 +137,14 @@ export default function SpendCalendarView({
           <>
             <div className="card mx-5 mt-4 px-6 py-5 flex flex-col items-center">
               <div className="w-full flex items-start justify-between mb-4">
-                <div className="text-[12.5px] font-semibold t-secondary">
+                <div className="text-[14px] font-semibold t-secondary">
                   Spending by day
                 </div>
                 <div className="text-right">
-                  <span className="text-[18px] font-bold num block">
+                  <span className="text-[20px] font-bold num block">
                     {formatINR(periodTotal)}
                   </span>
-                  <span className="text-[11px] t-tertiary font-semibold block">
+                  <span className="text-[12.5px] t-tertiary font-semibold block">
                     this period
                   </span>
                 </div>
@@ -154,7 +154,7 @@ export default function SpendCalendarView({
                 {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => (
                   <span
                     key={d}
-                    className="text-[10px] font-bold t-tertiary text-center"
+                    className="text-[11.5px] font-bold t-tertiary text-center"
                   >
                     {d}
                   </span>
@@ -194,7 +194,7 @@ export default function SpendCalendarView({
                       }}
                       onClick={() => setSelectedDay(b?.date ?? null)}
                     >
-                      <span className="absolute inset-0 flex items-center justify-center text-[10px] font-bold opacity-75">
+                      <span className="absolute inset-0 flex items-center justify-center text-[11.5px] font-bold opacity-75">
                         {d.num}
                       </span>
                     </button>
@@ -206,7 +206,7 @@ export default function SpendCalendarView({
               </div>
 
               <div className="w-full flex items-center justify-end gap-1.5 mt-4">
-                <span className="text-[10px] font-semibold t-tertiary">
+                <span className="text-[11.5px] font-semibold t-tertiary">
                   Less
                 </span>
                 <span className="flex gap-[3px]">
@@ -223,7 +223,7 @@ export default function SpendCalendarView({
                     />
                   ))}
                 </span>
-                <span className="text-[10px] font-semibold t-tertiary">
+                <span className="text-[11.5px] font-semibold t-tertiary">
                   More
                 </span>
               </div>
@@ -232,7 +232,7 @@ export default function SpendCalendarView({
             {selected && (
               <div className="card mx-5 mt-3 p-5 flex items-center justify-between">
                 <div>
-                  <div className="text-[12px] font-semibold t-secondary mb-1">
+                  <div className="text-[13.5px] font-semibold t-secondary mb-1">
                     {new Date(`${selected.date}T00:00:00`).toLocaleDateString(
                       "en-IN",
                       {
@@ -243,7 +243,7 @@ export default function SpendCalendarView({
                       },
                     )}
                   </div>
-                  <div className="text-[13.5px] font-semibold flex items-center gap-x-3 gap-y-1 flex-wrap">
+                  <div className="text-[15px] font-semibold flex items-center gap-x-3 gap-y-1 flex-wrap">
                     {selected.categories.slice(0, 3).map((c) => (
                       <span key={c.categoryId ?? "u"} className="flex items-center gap-1.5">
                         <span className="dot" style={{ background: c.color }} />
@@ -257,7 +257,7 @@ export default function SpendCalendarView({
                     )}
                   </div>
                 </div>
-                <div className="text-[18px] font-bold num">
+                <div className="text-[20px] font-bold num">
                   {formatINR(selected.total)}
                 </div>
               </div>
@@ -268,7 +268,7 @@ export default function SpendCalendarView({
                 <span className="t-secondary mt-0.5">
                   <IconBulb size={16} stroke={1.8} />
                 </span>
-                <p className="text-[13px] font-semibold leading-snug">
+                <p className="text-[15px] font-semibold leading-snug">
                   {weekendHigher ? (
                     <>
                       Weekend days average{" "}

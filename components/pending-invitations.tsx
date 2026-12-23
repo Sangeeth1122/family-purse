@@ -41,7 +41,7 @@ export default function PendingInvitations({
   return (
     <div className="mx-5 mt-3">
       <div className="flex items-center gap-2 px-0 pb-2">
-        <span className="text-[11px] font-bold uppercase tracking-wide t-tertiary">
+        <span className="text-[12.5px] font-bold uppercase tracking-wide t-tertiary">
           Pending invitations · {invitations.length}
         </span>
       </div>
@@ -55,8 +55,8 @@ export default function PendingInvitations({
             {initials(nameMap.get(inv.invitee_id) ?? "?")}
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-[13px] font-semibold truncate">{nameMap.get(inv.invitee_id) ?? "Unknown"}</p>
-            <p className="text-[11px] font-semibold t-tertiary">
+            <p className="text-[15px] font-semibold truncate">{nameMap.get(inv.invitee_id) ?? "Unknown"}</p>
+            <p className="text-[12.5px] font-semibold t-tertiary">
               {ROLE_LABEL[inv.role]} · invited {new Date(inv.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}
             </p>
           </div>

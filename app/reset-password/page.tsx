@@ -116,7 +116,7 @@ function ResetPasswordForm() {
         <Rule met={matches}>Both passwords match</Rule>
       </div>
 
-      {error && <p className="text-[12.5px] font-semibold t-red mb-3">{error}</p>}
+      {error && <p className="text-[14px] font-semibold t-red mb-3">{error}</p>}
 
       <button className="btn btn-primary w-full" disabled={busy || !ready}>
         {busy ? "Saving…" : "Save password"}
@@ -141,7 +141,7 @@ export default function ResetPasswordPage() {
         <Link href="/login" className="icon-btn" aria-label="Back">
           <IconArrowLeft size={18} />
         </Link>
-        <h1 className="text-[17px] font-bold">Set a new password</h1>
+        <h1 className="text-[19px] font-bold">Set a new password</h1>
       </div>
       <Suspense fallback={null}>
         <ResetPasswordForm />

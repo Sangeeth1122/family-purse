@@ -48,7 +48,7 @@ export default function ProjectsView({
   return (
     <div className="min-h-screen pb-28">
       <div className="flex items-center justify-between px-5 pt-5 pb-2">
-        <h1 className="text-[20px] font-bold" style={{ letterSpacing: "-0.01em" }}>Projects</h1>
+        <h1 className="text-[22px] font-bold" style={{ letterSpacing: "-0.01em" }}>Projects</h1>
         <div className="flex items-center gap-2">
           {isAdmin && <AddProjectButton />}
           <button type="button" className="icon-btn" style={{ width: 36, height: 36 }} aria-label="Filter">
@@ -80,8 +80,8 @@ export default function ProjectsView({
 
       {projects.length === 0 ? (
         <div className="card mx-5 p-6 text-center">
-          <p className="text-[13.5px] font-bold mb-1">No projects yet</p>
-          <p className="text-[12.5px] font-semibold t-secondary leading-relaxed">
+          <p className="text-[15px] font-bold mb-1">No projects yet</p>
+          <p className="text-[14px] font-semibold t-secondary leading-relaxed">
             Start a family project — a trip, a wedding, a renovation — log its
             spending as its own budget track, and keep everyone on the team in the
             loop. Family admins can create projects.
@@ -89,8 +89,8 @@ export default function ProjectsView({
         </div>
       ) : shown.length === 0 ? (
         <div className="card mx-5 p-6 text-center">
-          <p className="text-[13px] font-bold mb-1">Nothing {filter} here</p>
-          <p className="text-[12.5px] font-semibold t-secondary">
+          <p className="text-[15px] font-bold mb-1">Nothing {filter} here</p>
+          <p className="text-[14px] font-semibold t-secondary">
             No {filter} projects right now.
           </p>
         </div>
@@ -107,8 +107,8 @@ export default function ProjectsView({
               >
                 <div className="flex items-start justify-between gap-3 mb-3">
                   <div className="flex-1 min-w-0">
-                    <h2 className="text-[15.5px] font-bold truncate">{p.name}</h2>
-                    <p className="text-[12px] font-semibold t-tertiary mt-0.5">
+                    <h2 className="text-[17px] font-bold truncate">{p.name}</h2>
+                    <p className="text-[13.5px] font-semibold t-tertiary mt-0.5">
                       {p.status === "active"
                         ? `Started ${formatDayMonth(p.created_at)}`
                         : `Ran from ${formatDayMonth(p.created_at)}`}
@@ -137,9 +137,9 @@ export default function ProjectsView({
                 )}
 
                 <div className="flex items-baseline justify-between">
-                  <span className="text-[14.5px] font-bold num">
+                  <span className="text-[16px] font-bold num">
                     {formatINR(p.spent)}{" "}
-                    <span className="text-[12px] font-semibold t-tertiary">
+                    <span className="text-[13.5px] font-semibold t-tertiary">
                       {p.budget !== null && p.budget > 0
                         ? `/ ${formatINR(p.budget)} budget${p.over ? " · over" : ""}`
                         : "No budget set"}

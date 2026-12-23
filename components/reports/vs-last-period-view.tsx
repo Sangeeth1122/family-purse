@@ -79,7 +79,7 @@ export default function VsLastPeriodView({
         return (
           <>
             <div className="card mx-5 mt-4 px-6 py-5">
-              <div className="text-[11.5px] font-bold uppercase tracking-wide t-secondary">
+              <div className="text-[13px] font-bold uppercase tracking-wide t-secondary">
                 {range.label} vs {prevLabel.from.slice(0, 7)}
               </div>
               <div className="h-[220px] mt-3">
@@ -119,11 +119,11 @@ export default function VsLastPeriodView({
                 </ResponsiveContainer>
               </div>
               <div className="flex items-center justify-center gap-4 mt-3">
-                <span className="flex items-center gap-1.5 text-[11.5px] font-bold t-green">
+                <span className="flex items-center gap-1.5 text-[13px] font-bold t-green">
                   <span className="w-2 h-2 rounded-full bg-[var(--green)]" />
                   {formatINR(less)} spent less
                 </span>
-                <span className="flex items-center gap-1.5 text-[11.5px] font-bold t-red">
+                <span className="flex items-center gap-1.5 text-[13px] font-bold t-red">
                   <span className="w-2 h-2 rounded-full bg-[var(--red)]" />
                   {formatINR(more)} spent more
                 </span>
@@ -135,7 +135,7 @@ export default function VsLastPeriodView({
                 <span className="t-secondary mt-0.5">
                   <IconArrowsLeftRight size={16} stroke={1.8} />
                 </span>
-                <p className="text-[13px] font-semibold leading-snug">
+                <p className="text-[15px] font-semibold leading-snug">
                   <span className="font-bold">{biggestMover.name}</span> moved by{" "}
                   <span className="font-bold">
                     {formatINR(biggestMover.delta)}

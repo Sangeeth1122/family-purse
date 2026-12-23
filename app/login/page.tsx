@@ -90,8 +90,8 @@ export default function LoginPage() {
           style={{ height: "40px" }}
         />
       </div>
-      <h1 className="text-center text-[20px] font-bold mb-1.5">Family Purse</h1>
-      <p className="text-center text-[13px] font-semibold t-secondary mt-1 mb-7">
+      <h1 className="text-center text-[22px] font-bold mb-1.5">Family Purse</h1>
+      <p className="text-center text-[15px] font-semibold t-secondary mt-1 mb-7">
         Track it together, decide with clarity
       </p>
 
@@ -155,7 +155,7 @@ export default function LoginPage() {
 
         {mode === "login" && (
           <p className="text-right mb-6">
-            <Link href="/forgot-password" className="text-[12px] font-semibold t-secondary">
+            <Link href="/forgot-password" className="text-[13.5px] font-semibold t-secondary">
               Forgot password?
             </Link>
           </p>
@@ -163,7 +163,7 @@ export default function LoginPage() {
 
         {status && (
           <p
-            className={`text-[12.5px] font-semibold mb-3 text-center leading-snug ${
+            className={`text-[14px] font-semibold mb-3 text-center leading-snug ${
               status.kind === "error" ? "t-red" : "t-secondary"
             }`}
           >
@@ -178,11 +178,11 @@ export default function LoginPage() {
 
       <div className="flex items-center gap-3 my-2 mb-[18px]">
         <div className="flex-1 h-px" style={{ background: "rgba(0,0,0,0.08)" }} />
-        <span className="text-[11px] font-semibold t-secondary">OR</span>
+        <span className="text-[12.5px] font-semibold t-secondary">OR</span>
         <div className="flex-1 h-px" style={{ background: "rgba(0,0,0,0.08)" }} />
       </div>
 
-      <p className="text-center text-[13px] font-semibold t-secondary">
+      <p className="text-center text-[15px] font-semibold t-secondary">
         {mode === "login" ? (
           <>
             New here?{" "}

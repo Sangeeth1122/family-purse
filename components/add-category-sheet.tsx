@@ -54,7 +54,7 @@ export default function AddCategorySheet({ familyId }: { familyId: string }) {
           aria-modal="true"
           aria-labelledby="add-category-title"
         >
-          <div className="sheet sheet-category" onClick={(e) => e.stopPropagation()}>
+          <div className="sheet sheet-category sheet-sticky-action" onClick={(e) => e.stopPropagation()}>
             <div className="handle" />
             <div className="sheet-head">
               <h2 id="add-category-title">Add category</h2>
@@ -96,10 +96,12 @@ export default function AddCategorySheet({ familyId }: { familyId: string }) {
                   ))}
                 </div>
               </div>
-              {error && <p className="text-[12.5px] font-semibold t-red mb-3">{error}</p>}
-              <button className="btn btn-primary w-full" disabled={busy || !name.trim()}>
-                {busy ? "Saving…" : "Add category"}
-              </button>
+              {error && <p className="text-[14px] font-semibold t-red mb-3">{error}</p>}
+              <div className="sheet-actions">
+                <button className="btn btn-primary w-full" disabled={busy || !name.trim()}>
+                  {busy ? "Saving…" : "Add category"}
+                </button>
+              </div>
             </form>
           </div>
         </div>

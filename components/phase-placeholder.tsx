@@ -18,9 +18,9 @@ export function PhasePlaceholder({
       <div className="w-14 h-14 rounded-2xl bg-[rgba(0,0,0,0.06)] flex items-center justify-center mb-5">
         <Icon size={26} />
       </div>
-      <h1 className="text-[17px] font-bold">{title}</h1>
+      <h1 className="text-[19px] font-bold">{title}</h1>
       <span className="badge neutral mt-2 mb-3">{phase}</span>
-      <p className="text-[12.5px] font-semibold t-secondary leading-relaxed">
+      <p className="text-[14px] font-semibold t-secondary leading-relaxed">
         {lines.map((l, i) => (
           <span key={i}>
             {l}

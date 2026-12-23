@@ -89,10 +89,10 @@ export default function WhereMoneyWentView({
                   </PieChart>
                 </ResponsiveContainer>
                 <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                  <div className="text-[22px] font-bold num">
+                  <div className="text-[24px] font-bold num">
                     {formatINR(total)}
                   </div>
-                  <div className="text-[11px] t-tertiary font-bold mt-0.5">
+                  <div className="text-[12.5px] t-tertiary font-bold mt-0.5">
                     total spent
                   </div>
                 </div>
@@ -106,15 +106,15 @@ export default function WhereMoneyWentView({
                   >
                     <span className="flex items-center gap-2.5 min-w-0">
                       <span className="dot" style={{ background: d.color }} />
-                      <span className="text-[13.5px] font-semibold truncate">
+                      <span className="text-[15px] font-semibold truncate">
                         {d.name}
                       </span>
                     </span>
                     <span className="flex items-baseline gap-2 flex-shrink-0">
-                      <span className="text-[12px] font-bold t-tertiary w-8 text-right">
+                      <span className="text-[13.5px] font-bold t-tertiary w-8 text-right">
                         {d.pct}%
                       </span>
-                      <span className="text-[13.5px] font-bold num w-[76px] text-right">
+                      <span className="text-[15px] font-bold num w-[76px] text-right">
                         {formatINR(d.amount)}
                       </span>
                     </span>
@@ -128,7 +128,7 @@ export default function WhereMoneyWentView({
                 <span className="t-secondary mt-0.5">
                   <IconChartDonut4 size={16} stroke={1.8} />
                 </span>
-                <p className="text-[13px] font-semibold leading-snug">
+                <p className="text-[15px] font-semibold leading-snug">
                   <span className="font-bold">{top.name}</span> took the biggest
                   slice — {top.pct}% of this period&apos;s spend.
                 </p>

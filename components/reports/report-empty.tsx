@@ -14,8 +14,8 @@ export default function ReportEmpty({
       <span className="h-11 w-11 rounded-xl flex items-center justify-center bg-black/5">
         <IconInbox size={20} stroke={1.8} className="t-tertiary" />
       </span>
-      <p className="mt-3 text-[14px] font-bold">{message}</p>
-      <p className="mt-1 text-[12.5px] font-semibold t-tertiary">{hint}</p>
+      <p className="mt-3 text-[16px] font-bold">{message}</p>
+      <p className="mt-1 text-[14px] font-semibold t-tertiary">{hint}</p>
       <Link
         href="/app/dashboard"
         className="btn btn-secondary mt-4 px-5"

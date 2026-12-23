@@ -47,8 +47,8 @@ export default async function MemberDetailPage({
         <div className="avatar mx-auto mb-3" style={{ width: 64, height: 64, fontSize: 20 }}>
           ?
         </div>
-        <h1 className="text-[17px] font-bold mb-1">Member not found</h1>
-        <p className="text-[12.5px] font-semibold t-secondary leading-relaxed mb-5">
+        <h1 className="text-[19px] font-bold mb-1">Member not found</h1>
+        <p className="text-[14px] font-semibold t-secondary leading-relaxed mb-5">
           This member isn&apos;t part of your family, or they left it. No member
           data is visible outside the family.
         </p>

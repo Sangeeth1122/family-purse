@@ -61,7 +61,7 @@ function LoanRowLink({
       <Avatar loan={loan} name={name} />
       <div className="flex-1 min-w-0">
         <div className="txn-title truncate">{name}</div>
-        <div className="text-[11.5px] font-semibold t-tertiary mt-0.5 flex items-center gap-1.5">
+        <div className="text-[13px] font-semibold t-tertiary mt-0.5 flex items-center gap-1.5">
           {loan.interest_rate != null ? (
             <IconPercentage size={12} />
           ) : (
@@ -71,10 +71,10 @@ function LoanRowLink({
         </div>
       </div>
       <div className="text-right flex-shrink-0">
-        <div className={`text-[14px] font-bold num ${isGiven ? "t-green" : "t-red"}`}>
+        <div className={`text-[16px] font-bold num ${isGiven ? "t-green" : "t-red"}`}>
           {formatINR(balance)}
         </div>
-        <div className="text-[10.5px] font-semibold t-tertiary mt-0.5">
+        <div className="text-[12px] font-semibold t-tertiary mt-0.5">
           of {formatINR(loan.principal_amount)}
         </div>
       </div>
@@ -98,7 +98,7 @@ function Section({
     <>
       <div className="flex items-center gap-2 px-5 pt-5 pb-2">
         <span className="t-secondary">{icon}</span>
-        <h2 className="text-[13px] font-bold uppercase tracking-wide t-secondary">
+        <h2 className="text-[15px] font-bold uppercase tracking-wide t-secondary">
           {title}
         </h2>
         <span className="badge neutral">{count}</span>
@@ -155,7 +155,7 @@ export default async function LoansPage() {
           <Link href="/app/dashboard" className="icon-btn" aria-label="Back">
             <IconArrowLeft size={18} stroke={1.8} />
           </Link>
-          <h1 className="text-[17px] font-bold">Loans</h1>
+          <h1 className="text-[19px] font-bold">Loans</h1>
         </div>
         {me?.role === "admin" && <AddLoanButton />}
       </div>
@@ -163,8 +163,8 @@ export default async function LoansPage() {
       {loans.length === 0 ? (
         <div className="card mx-5 p-6 text-center">
           <IconScale size={22} className="mx-auto mb-3 t-tertiary" />
-          <p className="text-[13.5px] font-bold mb-1">No loans yet</p>
-          <p className="text-[12.5px] font-semibold t-secondary leading-relaxed">
+          <p className="text-[15px] font-bold mb-1">No loans yet</p>
+          <p className="text-[14px] font-semibold t-secondary leading-relaxed">
             Add a loan to track what family and friends owe you — or what you
             owe — as a clear principal balance with repayments.
           </p>
@@ -173,29 +173,29 @@ export default async function LoansPage() {
         <>
           <div className="card mx-5 p-5">
             <div className="flex items-baseline justify-between">
-              <span className="text-[11.5px] font-bold uppercase tracking-wide t-secondary">
+              <span className="text-[13px] font-bold uppercase tracking-wide t-secondary">
                 Net lending position
               </span>
-              <span className={`text-[22px] font-bold num ${net >= 0 ? "t-green" : "t-red"}`}>
+              <span className={`text-[24px] font-bold num ${net >= 0 ? "t-green" : "t-red"}`}>
                 {net >= 0 ? "+" : "−"}
                 {formatINR(Math.abs(net))}
               </span>
             </div>
             <div className="flex items-stretch gap-4 mt-4">
               <div className="flex-1">
-                <div className="text-[11px] font-semibold t-tertiary mb-1">
+                <div className="text-[12.5px] font-semibold t-tertiary mb-1">
                   You&apos;re owed
                 </div>
-                <div className="text-[15px] font-bold num t-green">
+                <div className="text-[16.5px] font-bold num t-green">
                   {formatINR(givenTotal)}
                 </div>
               </div>
               <div className="w-px bg-[var(--border)]" />
               <div className="flex-1">
-                <div className="text-[11px] font-semibold t-tertiary mb-1">
+                <div className="text-[12.5px] font-semibold t-tertiary mb-1">
                   You owe
                 </div>
-                <div className="text-[15px] font-bold num t-red">
+                <div className="text-[16.5px] font-bold num t-red">
                   {formatINR(takenTotal)}
                 </div>
               </div>
@@ -220,7 +220,7 @@ export default async function LoansPage() {
 </>
         )}
 
-      <p className="px-5 pt-5 text-center text-[11.5px] font-semibold t-tertiary leading-relaxed">
+      <p className="px-5 pt-5 text-center text-[13px] font-semibold t-tertiary leading-relaxed">
         Repayments and interest are recorded from Add Transaction — these balances are
         worked out from them.
       </p>
@@ -235,11 +235,11 @@ function ErrorState({ message }: { message: string }) {
         <Link href="/app/dashboard" className="icon-btn" aria-label="Back">
           <IconArrowLeft size={18} stroke={1.8} />
         </Link>
-        <h1 className="text-[17px] font-bold">Loans</h1>
+        <h1 className="text-[19px] font-bold">Loans</h1>
       </div>
       <div className="card mx-5 p-6 text-center">
-        <p className="text-[13.5px] font-bold mb-1">Couldn&apos;t load your loans</p>
-        <p className="text-[12.5px] font-semibold t-secondary leading-relaxed mb-4">{message}</p>
+        <p className="text-[15px] font-bold mb-1">Couldn&apos;t load your loans</p>
+        <p className="text-[14px] font-semibold t-secondary leading-relaxed mb-4">{message}</p>
         <Link href="/app/loans" className="btn btn-secondary w-full">
           Try again
         </Link>

@@ -159,7 +159,7 @@ export default function ProjectDetailView({
           >
             <IconArrowLeft size={18} stroke={1.8} />
           </button>
-          <h1 className="text-[17px] font-bold truncate">{project.name}</h1>
+          <h1 className="text-[19px] font-bold truncate">{project.name}</h1>
         </div>
         <div className="relative">
           {isAdmin && (
@@ -176,7 +176,7 @@ export default function ProjectDetailView({
             <div className="absolute right-0 top-10 z-40 w-48 card p-1 shadow-lg">
               <button
                 type="button"
-                className="w-full text-left px-3.5 py-2.5 text-[13px] font-bold rounded-md hover:bg-[rgba(0,0,0,0.04)] flex items-center gap-2"
+                className="w-full text-left px-3.5 py-2.5 text-[15px] font-bold rounded-md hover:bg-[rgba(0,0,0,0.04)] flex items-center gap-2"
                 onClick={() => {
                   setMenuOpen(false);
                   setEditing(true);
@@ -186,7 +186,7 @@ export default function ProjectDetailView({
               </button>
               <button
                 type="button"
-                className="w-full text-left px-3.5 py-2.5 text-[13px] font-bold rounded-md hover:bg-[rgba(0,0,0,0.04)] flex items-center gap-2"
+                className="w-full text-left px-3.5 py-2.5 text-[15px] font-bold rounded-md hover:bg-[rgba(0,0,0,0.04)] flex items-center gap-2"
                 disabled={busy}
                 onClick={() => setStatus(project.status === "active" ? "archived" : "active")}
               >
@@ -202,7 +202,7 @@ export default function ProjectDetailView({
               </button>
               <button
                 type="button"
-                className="w-full text-left px-3.5 py-2.5 text-[13px] font-bold t-red rounded-md hover:bg-[rgba(0,0,0,0.04)] flex items-center gap-2"
+                className="w-full text-left px-3.5 py-2.5 text-[15px] font-bold t-red rounded-md hover:bg-[rgba(0,0,0,0.04)] flex items-center gap-2"
                 onClick={() => {
                   setMenuOpen(false);
                   setConfirmDelete(true);
@@ -219,13 +219,13 @@ export default function ProjectDetailView({
       <div className="card mx-5 mt-4 p-5">
         <div className="flex items-start justify-between mb-3.5">
           <div>
-            <div className="text-[12px] font-semibold t-secondary uppercase" style={{ letterSpacing: "0.04em", marginBottom: 6 }}>
+            <div className="text-[13.5px] font-semibold t-secondary uppercase" style={{ letterSpacing: "0.04em", marginBottom: 6 }}>
               Spent so far
             </div>
             <div>
-              <span className="text-[24px] font-bold num">{formatINR(spent)}</span>
+              <span className="text-[26px] font-bold num">{formatINR(spent)}</span>
               {budget != null && budget > 0 && (
-                <span className="text-[13px] font-semibold t-tertiary ml-1">
+                <span className="text-[15px] font-semibold t-tertiary ml-1">
                   of {formatINR(budget)}
                 </span>
               )}
@@ -247,7 +247,7 @@ export default function ProjectDetailView({
                 style={{ width: `${Math.min(100, pct ?? 0)}%` }}
               />
             </div>
-            <div className="flex justify-between items-center text-[12px] font-semibold t-tertiary">
+            <div className="flex justify-between items-center text-[13.5px] font-semibold t-tertiary">
               <span className={over ? "t-red" : ""}>
                 {pct}% of budget used{over ? ` · ${formatINR(spent - budget)} over` : ""}
               </span>
@@ -255,7 +255,7 @@ export default function ProjectDetailView({
             </div>
           </>
         ) : (
-          <div className="flex justify-between items-center text-[12px] font-semibold t-tertiary">
+          <div className="flex justify-between items-center text-[13.5px] font-semibold t-tertiary">
             <span>no overall budget set</span>
             <span>Started {formatDayMonth(project.created_at)}</span>
           </div>
@@ -287,7 +287,7 @@ export default function ProjectDetailView({
               </span>
             )}
           </div>
-          <span className="text-[13px] font-semibold t-secondary truncate">
+          <span className="text-[15px] font-semibold t-secondary truncate">
             {peopleLabel}
           </span>
         </div>
@@ -295,14 +295,14 @@ export default function ProjectDetailView({
           <div className="flex items-center gap-3 shrink-0">
             <button
               type="button"
-              className="text-[12.5px] font-bold t-primary"
+              className="text-[14px] font-bold t-primary"
               onClick={() => setInviting(true)}
             >
               + Invite
             </button>
             <button
               type="button"
-              className="text-[12.5px] font-bold t-primary"
+              className="text-[14px] font-bold t-primary"
               onClick={() => setManagingMembers(true)}
             >
               + Add person
@@ -325,7 +325,7 @@ export default function ProjectDetailView({
           <div className="section-label">Settlement breakdown</div>
           <div className="card mx-5 p-4 space-y-3">
             <div
-              className="flex items-center justify-between text-[12px] font-semibold t-secondary border-b pb-2"
+              className="flex items-center justify-between text-[13.5px] font-semibold t-secondary border-b pb-2"
               style={{ borderColor: "var(--border)" }}
             >
               <span>
@@ -336,7 +336,7 @@ export default function ProjectDetailView({
               </span>
             </div>
             {memberContributions.map((m) => (
-              <div key={m.userId} className="flex items-center justify-between text-[13px]">
+              <div key={m.userId} className="flex items-center justify-between text-[15px]">
                 <div className="flex items-center gap-2 min-w-0">
                   <span
                     className="avatar shrink-0"
@@ -349,7 +349,7 @@ export default function ProjectDetailView({
                 <div className="text-right shrink-0">
                   <span className="font-bold num t-primary">{formatINR(m.paid)}</span>
                   <span
-                    className={`block text-[11px] font-semibold num ${
+                    className={`block text-[12.5px] font-semibold num ${
                       m.balance > 0 ? "t-green" : m.balance < 0 ? "t-red" : "t-secondary"
                     }`}
                   >
@@ -371,8 +371,8 @@ export default function ProjectDetailView({
 
       {txnRows.length === 0 ? (
         <div className="card mx-5 p-6 text-center">
-          <p className="text-[13.5px] font-bold mb-1">No spending yet</p>
-          <p className="text-[12.5px] font-semibold t-secondary">
+          <p className="text-[15px] font-bold mb-1">No spending yet</p>
+          <p className="text-[14px] font-semibold t-secondary">
             Log expenses against this project to track its budget.
           </p>
         </div>
@@ -415,18 +415,18 @@ export default function ProjectDetailView({
           >
             <IconPlus size={18} />
           </span>
-          <span className="text-[13.5px] font-bold">Add transaction to this project</span>
+          <span className="text-[15px] font-bold">Add transaction to this project</span>
         </button>
       )}
 
       {project.status === "archived" && (
-        <p className="text-center text-[11.5px] font-semibold t-tertiary mt-4 px-8">
+        <p className="text-center text-[13px] font-semibold t-tertiary mt-4 px-8">
           This project is archived — its records stay but no new transactions or
           member changes are allowed.
         </p>
       )}
 
-      {error && <p className="text-[12.5px] font-semibold t-red mx-5 mt-3">{error}</p>}
+      {error && <p className="text-[14px] font-semibold t-red mx-5 mt-3">{error}</p>}
 
       {/* ---------- Sheets / dialogs ---------- */}
       {addingTxn && (
@@ -466,8 +466,8 @@ export default function ProjectDetailView({
             <div className="w-11 h-11 rounded-full bg-[rgba(176,86,47,0.12)] flex items-center justify-center mx-auto mb-3">
               <IconTrash size={19} className="t-red" />
             </div>
-            <h2 className="text-[16px] font-bold mb-1">Delete project?</h2>
-            <p className="text-[12.5px] font-semibold t-secondary leading-relaxed mb-5">
+            <h2 className="text-[17px] font-bold mb-1">Delete project?</h2>
+            <p className="text-[14px] font-semibold t-secondary leading-relaxed mb-5">
               {txnRows.length > 0
                 ? `${txnRows.length} recorded ${txnRows.length === 1 ? "transaction references" : "transactions reference"} this project, so it can&apos;t be deleted — archive it instead. The records stay as the audit trail.`
                 : "This removes the project and its team. There are no recorded transactions, so nothing else changes in the ledger."}
@@ -503,7 +503,7 @@ export default function ProjectDetailView({
         </div>
       )}
 
-      <div className="flex items-center justify-center gap-1.5 text-center text-[10.5px] font-semibold t-tertiary pt-6">
+      <div className="flex items-center justify-center gap-1.5 text-center text-[12px] font-semibold t-tertiary pt-6">
         <IconWallet size={11} /> Progress is always computed from transactions
         {myRole === "viewer" && (
           <>

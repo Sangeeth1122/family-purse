@@ -98,7 +98,7 @@ export default function RemindersBell({
       >
         <IconBell size={18} />
         {pending > 0 && (
-          <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-[#B0562F] text-white text-[10px] font-bold flex items-center justify-center">
+          <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-[#B0562F] text-white text-[11.5px] font-bold flex items-center justify-center">
             {pending}
           </span>
         )}
@@ -128,7 +128,7 @@ export default function RemindersBell({
             </div>
 
             {pending === 0 ? (
-              <p className="text-[12.5px] font-semibold t-tertiary text-center py-8">
+              <p className="text-[14px] font-semibold t-tertiary text-center py-8">
                 No reminders right now.
               </p>
             ) : (
@@ -137,10 +137,10 @@ export default function RemindersBell({
                   <>
                     <div className="flex items-center gap-1.5 px-1 pt-1 pb-2.5">
                       <IconAlertCircle size={14} className="t-secondary" />
-                      <h3 className="text-[12px] font-bold uppercase tracking-wide t-secondary">
+                      <h3 className="text-[13.5px] font-bold uppercase tracking-wide t-secondary">
                         Overdue
                       </h3>
-                      <span className="ml-auto text-[10.5px] font-bold t-red bg-[rgba(176,86,47,0.1)] px-2 py-0.5 rounded-full">
+                      <span className="ml-auto text-[12px] font-bold t-red bg-[rgba(176,86,47,0.1)] px-2 py-0.5 rounded-full">
                         {groups.overdue.length}
                       </span>
                     </div>
@@ -174,10 +174,10 @@ export default function RemindersBell({
                   <>
                     <div className="flex items-center gap-1.5 px-1 pt-5 pb-2.5">
                       <IconCalendarTime size={14} className="t-secondary" />
-                      <h3 className="text-[12px] font-bold uppercase tracking-wide t-secondary">
+                      <h3 className="text-[13.5px] font-bold uppercase tracking-wide t-secondary">
                         Upcoming
                       </h3>
-                      <span className="ml-auto text-[10.5px] font-bold t-secondary bg-[var(--card)] border px-2 py-0.5 rounded-full">
+                      <span className="ml-auto text-[12px] font-bold t-secondary bg-[var(--card)] border px-2 py-0.5 rounded-full">
                         {groups.upcoming.length}
                       </span>
                     </div>
@@ -263,15 +263,15 @@ function ReminderRow({
           <Icon size={16} />
         </span>
         <span className="flex-1 min-w-0">
-          <span className="block text-[13px] font-bold truncate">{r.title}</span>
+          <span className="block text-[15px] font-bold truncate">{r.title}</span>
           <span
-            className={`block text-[11px] font-semibold mt-0.5 ${overdue ? "t-red" : "t-tertiary"}`}
+            className={`block text-[12.5px] font-semibold mt-0.5 ${overdue ? "t-red" : "t-tertiary"}`}
           >
             {overdueMeta}
           </span>
         </span>
         {r.amount !== null && (
-          <span className={`text-[13px] font-bold num ${amountTone}`}>
+          <span className={`text-[15px] font-bold num ${amountTone}`}>
             {formatINR(r.amount)}
           </span>
         )}
@@ -279,7 +279,7 @@ function ReminderRow({
       {canDismiss && (
         <button
           type="button"
-          className="text-[15px] t-tertiary px-1"
+          className="text-[16.5px] t-tertiary px-1"
           aria-label={`Dismiss ${r.title}`}
           onClick={onDismiss}
         >

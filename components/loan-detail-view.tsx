@@ -182,7 +182,7 @@ export default function LoanDetailView({
           <button type="button" className="icon-btn shrink-0" aria-label="Back" onClick={goBack}>
             <IconArrowLeft size={18} stroke={1.8} />
           </button>
-          <h1 className="text-[19px] font-bold truncate" style={{ letterSpacing: "-0.01em" }}>
+          <h1 className="text-[21px] font-bold truncate" style={{ letterSpacing: "-0.01em" }}>
             {partyName}
           </h1>
         </div>
@@ -201,7 +201,7 @@ export default function LoanDetailView({
             <div className="absolute right-0 top-10 z-40 w-44 card p-1 shadow-lg">
               <button
                 type="button"
-                className="w-full text-left px-3.5 py-2.5 text-[13px] font-bold rounded-md hover:bg-[rgba(0,0,0,0.04)] flex items-center gap-2"
+                className="w-full text-left px-3.5 py-2.5 text-[15px] font-bold rounded-md hover:bg-[rgba(0,0,0,0.04)] flex items-center gap-2"
                 onClick={() => {
                   setMenuOpen(false);
                   setEditing(true);
@@ -212,7 +212,7 @@ export default function LoanDetailView({
               {canWriteOff && (
                 <button
                   type="button"
-                  className="w-full text-left px-3.5 py-2.5 text-[13px] font-bold rounded-md hover:bg-[rgba(0,0,0,0.04)] flex items-center gap-2"
+                  className="w-full text-left px-3.5 py-2.5 text-[15px] font-bold rounded-md hover:bg-[rgba(0,0,0,0.04)] flex items-center gap-2"
                   onClick={() => {
                     setMenuOpen(false);
                     setWriteoffOpen(true);
@@ -225,7 +225,7 @@ export default function LoanDetailView({
               )}
               <button
                 type="button"
-                className="w-full text-left px-3.5 py-2.5 text-[13px] font-bold t-red rounded-md hover:bg-[rgba(0,0,0,0.04)] flex items-center gap-2"
+                className="w-full text-left px-3.5 py-2.5 text-[15px] font-bold t-red rounded-md hover:bg-[rgba(0,0,0,0.04)] flex items-center gap-2"
                 onClick={() => {
                   setMenuOpen(false);
                   setConfirmDelete(true);
@@ -243,7 +243,7 @@ export default function LoanDetailView({
         <div className="flex items-center justify-between">
           <div>
             <span
-              className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide"
+              className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[12.5px] font-bold uppercase tracking-wide"
               style={{
                 background: isGiven ? "rgba(74,122,94,0.12)" : "rgba(176,86,47,0.12)",
                 color: isGiven ? "var(--green)" : "var(--red)",
@@ -259,28 +259,28 @@ export default function LoanDetailView({
         </div>
 
         <div className="mt-4">
-          <div className="text-[11.5px] font-bold uppercase tracking-wide t-secondary">{heroLabel}</div>
-          <div className="text-[30px] font-bold num mt-1" style={{ color: accent }}>
+          <div className="text-[13px] font-bold uppercase tracking-wide t-secondary">{heroLabel}</div>
+          <div className="text-[32px] font-bold num mt-1" style={{ color: accent }}>
             {heroSign}
             {formatINR(heroAmount)}
           </div>
-          <div className="text-[12px] font-semibold t-tertiary mt-1">{heroSub}</div>
+          <div className="text-[13.5px] font-semibold t-tertiary mt-1">{heroSub}</div>
         </div>
 
         <div className="flex items-stretch gap-4 mt-5 pt-4 border-t" style={{ borderColor: "var(--border)" }}>
           <div className="flex-1">
-            <div className="text-[10.5px] font-bold uppercase tracking-wide t-tertiary mb-1">Interest</div>
-            <div className="text-[13.5px] font-bold">{rateMeta}</div>
+            <div className="text-[12px] font-bold uppercase tracking-wide t-tertiary mb-1">Interest</div>
+            <div className="text-[15px] font-bold">{rateMeta}</div>
           </div>
           <div className="w-px bg-[var(--border)]" />
           <div className="flex-1">
-            <div className="text-[10.5px] font-bold uppercase tracking-wide t-tertiary mb-1">Started</div>
-            <div className="text-[13.5px] font-bold">{formatDayMonth(loan.start_date)}</div>
+            <div className="text-[12px] font-bold uppercase tracking-wide t-tertiary mb-1">Started</div>
+            <div className="text-[15px] font-bold">{formatDayMonth(loan.start_date)}</div>
           </div>
           <div className="w-px bg-[var(--border)]" />
           <div className="flex-1">
-            <div className="text-[10.5px] font-bold uppercase tracking-wide t-tertiary mb-1">Due</div>
-            <div className="text-[13.5px] font-bold">{dueMeta}</div>
+            <div className="text-[12px] font-bold uppercase tracking-wide t-tertiary mb-1">Due</div>
+            <div className="text-[15px] font-bold">{dueMeta}</div>
           </div>
         </div>
       </div>
@@ -297,7 +297,7 @@ export default function LoanDetailView({
       </div>
 
       {!isAdmin && (
-        <p className="text-center text-[11.5px] font-semibold t-tertiary mt-3">
+        <p className="text-center text-[13px] font-semibold t-tertiary mt-3">
           Repayments are settled by the family admin — interest can be logged by anyone.
         </p>
       )}
@@ -309,8 +309,8 @@ export default function LoanDetailView({
             <IconBell size={17} />
           </div>
           <div className="flex-1 min-w-0">
-            <div className="text-[12px] font-semibold t-secondary">{reminder.caption}</div>
-            <div className="text-[13.5px] font-bold mt-0.5">{reminder.value}</div>
+            <div className="text-[13.5px] font-semibold t-secondary">{reminder.caption}</div>
+            <div className="text-[15px] font-bold mt-0.5">{reminder.value}</div>
           </div>
         </div>
       )}
@@ -320,8 +320,8 @@ export default function LoanDetailView({
 
       {rows.length === 0 ? (
         <div className="card mx-5 p-6 text-center">
-          <p className="text-[13.5px] font-bold mb-1">No activity yet</p>
-          <p className="text-[12.5px] font-semibold t-secondary">
+          <p className="text-[15px] font-bold mb-1">No activity yet</p>
+          <p className="text-[14px] font-semibold t-secondary">
             Repayments and interest on this loan will show up here.
           </p>
         </div>
@@ -343,7 +343,7 @@ export default function LoanDetailView({
                   {r.subtitle ? ` · ${r.subtitle}` : ""}
                 </div>
               </div>
-              <span className={`text-[13.5px] font-bold num ${toneTextStyle(r.tone)}`}>
+              <span className={`text-[15px] font-bold num ${toneTextStyle(r.tone)}`}>
                 {r.display}
               </span>
             </div>
@@ -351,12 +351,12 @@ export default function LoanDetailView({
         </div>
       )}
 
-      <p className="text-center text-[10.5px] font-semibold t-tertiary px-8 mt-4 leading-relaxed">
+      <p className="text-center text-[12px] font-semibold t-tertiary px-8 mt-4 leading-relaxed">
         Repayments and interest are recorded from Add Transaction — this screen
         shows history only.
       </p>
 
-      {error && <p className="text-[12.5px] font-semibold t-red mx-5 mt-3">{error}</p>}
+      {error && <p className="text-[14px] font-semibold t-red mx-5 mt-3">{error}</p>}
 
       {/* ---------- Sheets / dialogs ---------- */}
       {editing && (
@@ -382,8 +382,8 @@ export default function LoanDetailView({
               <div className="w-12 h-12 rounded-full bg-[rgba(176,86,47,0.12)] flex items-center justify-center mx-auto mb-3.5">
                 <IconTrash size={22} className="t-red" />
               </div>
-              <h2 className="text-[16px] font-bold mb-2">Delete loan?</h2>
-              <p className="text-[13.5px] font-medium t-secondary leading-relaxed mb-5">
+              <h2 className="text-[17px] font-bold mb-2">Delete loan?</h2>
+              <p className="text-[15px] font-medium t-secondary leading-relaxed mb-5">
                 {b > 0
                   ? `This removes the loan and its one-time principal transfer, so the ${formatINRExact(b)} it tracked disappears. External loans drop their principal transfer too; family-member loans keep their transfer records.`
                   : `This removes the loan. Its ${loan.counterparty_user_id ? "transfer" : "one-time principal transfer"} records stay in the family ledger.`}
@@ -413,8 +413,8 @@ export default function LoanDetailView({
               <div className="w-12 h-12 rounded-full bg-[rgba(176,86,47,0.12)] flex items-center justify-center mx-auto mb-3.5">
                 <IconTrash size={22} className="t-red" />
               </div>
-              <h2 className="text-[16px] font-bold mb-2">Can&apos;t delete this loan</h2>
-              <p className="text-[13.5px] font-medium t-secondary leading-relaxed mb-5">
+              <h2 className="text-[17px] font-bold mb-2">Can&apos;t delete this loan</h2>
+              <p className="text-[15px] font-medium t-secondary leading-relaxed mb-5">
                 {hasActivity} recorded repayment, interest, or write-off{" "}
                 {hasActivity === 1 ? "row references" : "rows reference"} it, so
                 it can&apos;t be deleted. Write off any balance to zero instead if
@@ -437,10 +437,10 @@ export default function LoanDetailView({
             <div className="w-11 h-11 rounded-full bg-[rgba(176,86,47,0.12)] flex items-center justify-center mx-auto mb-3.5">
               <IconScale size={19} className="t-red" />
             </div>
-            <h2 className="text-[16px] font-bold mb-1.5">
+            <h2 className="text-[17px] font-bold mb-1.5">
               Write off {formatINRExact(b)} to zero?
             </h2>
-            <p className="text-[13px] font-medium t-secondary leading-relaxed mb-4">
+            <p className="text-[15px] font-medium t-secondary leading-relaxed mb-4">
               {isGiven ? (
                 <>
                   Closing {partyName}&apos;s loan to <b className="font-bold t-primary">₹0</b> — recorded as a
@@ -453,7 +453,7 @@ export default function LoanDetailView({
                 </>
               )}
             </p>
-            <label className="text-[11.5px] font-bold uppercase tracking-wide t-secondary block mb-1.5">
+            <label className="text-[13px] font-bold uppercase tracking-wide t-secondary block mb-1.5">
               Remarks <span className="t-red">*</span>
             </label>
             <textarea
@@ -463,11 +463,11 @@ export default function LoanDetailView({
               onChange={(e) => setWriteoffRemark(e.target.value)}
               required
             />
-            <p className="text-[11px] font-semibold t-tertiary mt-1.5 mb-4">
+            <p className="text-[12.5px] font-semibold t-tertiary mt-1.5 mb-4">
               Required — this becomes the permanent record of why the balance was zeroed.
             </p>
             {writeoffError && (
-              <p className="text-[12.5px] font-semibold t-red mb-3">{writeoffError}</p>
+              <p className="text-[14px] font-semibold t-red mb-3">{writeoffError}</p>
             )}
             <div className="flex gap-2.5">
               <button
@@ -491,7 +491,7 @@ export default function LoanDetailView({
         </div>
       )}
 
-      <div className="flex items-center justify-center gap-1.5 text-center text-[10.5px] font-semibold t-tertiary pt-6">
+      <div className="flex items-center justify-center gap-1.5 text-center text-[12px] font-semibold t-tertiary pt-6">
         <IconLock size={11} /> Balance is always computed from transactions
       </div>
     </div>

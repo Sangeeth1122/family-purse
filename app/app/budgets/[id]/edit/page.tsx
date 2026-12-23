@@ -53,8 +53,8 @@ export default function BudgetEditPage() {
     return (
       <div className="min-h-screen pb-24 px-5 pt-24 text-center">
         <IconLock size={22} className="mx-auto mb-3 t-secondary" />
-        <h1 className="text-[17px] font-bold mb-1">Admins only</h1>
-        <p className="text-[12.5px] font-semibold t-secondary leading-relaxed mx-auto max-w-[280px]">
+        <h1 className="text-[19px] font-bold mb-1">Admins only</h1>
+        <p className="text-[14px] font-semibold t-secondary leading-relaxed mx-auto max-w-[280px]">
           Creating and editing budgets is kept with family admins.
         </p>
       </div>

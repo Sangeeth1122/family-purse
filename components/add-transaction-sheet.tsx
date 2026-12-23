@@ -625,7 +625,7 @@ export default function AddTransactionSheet({
             >
               <IconCheck size={22} />
             </div>
-            <p className="text-[14px] font-bold t-secondary">Transaction saved to the family records.</p>
+            <p className="text-[16px] font-bold t-secondary">Transaction saved to the family records.</p>
           </div>
         ) : (
           <>
@@ -685,7 +685,7 @@ export default function AddTransactionSheet({
                 <span className="flex-1">
                   Project · {prefill?.projectName ?? projectNameOf(initial?.scope_id ?? null)}
                 </span>
-                <span className="text-[11px] font-semibold t-tertiary">
+                <span className="text-[12.5px] font-semibold t-tertiary">
                   {editingProject ? "locked" : "locked"}
                 </span>
               </div>
@@ -704,7 +704,7 @@ export default function AddTransactionSheet({
                         ? memberNameOf(initial.counterparty_user_id)
                         : "Loan principal"}
                 </span>
-                <span className="text-[11px] font-semibold t-tertiary">
+                <span className="text-[12.5px] font-semibold t-tertiary">
                   {isAdmin ? "admin edit" : "read only"}
                 </span>
               </div>
@@ -771,7 +771,7 @@ export default function AddTransactionSheet({
                   </div>
 
                   {!isAdmin && subTab !== "person" && (
-                    <p className="text-[12px] font-semibold t-secondary mb-3">
+                    <p className="text-[13.5px] font-semibold t-secondary mb-3">
                       Card and loan settlements are managed by the family admin.
                     </p>
                   )}
@@ -809,9 +809,9 @@ export default function AddTransactionSheet({
                       <span className="flex-1">
                         Card payment · {prefill.cardName ?? cardNameOf(cardId)}
                       </span>
-                      <span className="text-[11px] font-semibold t-tertiary">locked</span>
+                      <span className="text-[12.5px] font-semibold t-tertiary">locked</span>
                     </div>
-                    <p className="text-[12px] font-semibold t-secondary mb-3">
+                    <p className="text-[13.5px] font-semibold t-secondary mb-3">
                       {cardBalanceChip(prefill.cardId!)}
                     </p>
                   </>
@@ -846,9 +846,9 @@ export default function AddTransactionSheet({
                       Loan repayment ·{" "}
                       {prefill.loanName ?? loanNameOf(loanId)}
                     </span>
-                    <span className="text-[11px] font-semibold t-tertiary">locked</span>
+                    <span className="text-[12.5px] font-semibold t-tertiary">locked</span>
                   </div>
-                  <p className="text-[12px] font-semibold t-secondary mb-3">
+                  <p className="text-[13.5px] font-semibold t-secondary mb-3">
                     {prefill.loanBalance != null
                       ? prefill.loanBalance > 0
                         ? `Balance ${formatINRExact(prefill.loanBalance)}`
@@ -964,7 +964,7 @@ export default function AddTransactionSheet({
                             Personal
                           </button>
                         </div>
-                        <p className="text-[11px] font-semibold t-tertiary mt-2">
+                        <p className="text-[12.5px] font-semibold t-tertiary mt-2">
                           {purse === "family"
                             ? "Counts towards the family's monthly budget."
                             : "Your own spending. The family budget ignores it."}
@@ -1028,7 +1028,7 @@ export default function AddTransactionSheet({
                         {spentVia === "credit_card" && (
                           <div className="flex flex-wrap gap-2 mt-2">
                             {cards.length === 0 && (
-                              <span className="text-[12px] font-semibold t-tertiary">
+                              <span className="text-[13.5px] font-semibold t-tertiary">
                                 No active cards yet
                               </span>
                             )}
@@ -1200,7 +1200,7 @@ export default function AddTransactionSheet({
                   onChange={(e) => setNote(e.target.value)}
                   placeholder={
                     tab === "transfer" && subTab === "person"
-                      ? "e.g. Allowance, grocery reimbursement, rent share"
+                      ? "e.g. Rent share, reimbursement"
                       : "What was this for?"
                   }
                 />
@@ -1211,7 +1211,7 @@ export default function AddTransactionSheet({
               {isQuickAdd && !showDetails && (
                 <button
                   type="button"
-                  className="text-[12.5px] font-semibold t-secondary mb-4"
+                  className="text-[14px] font-semibold t-secondary mb-4"
                   onClick={() => setShowDetails(true)}
                 >
                   More details
@@ -1220,7 +1220,7 @@ export default function AddTransactionSheet({
 
               {/* Sticky, so the on-screen keyboard can never cover it. */}
               <div className="sheet-actions">
-                {error && <p className="text-[12.5px] font-semibold t-red mb-3">{error}</p>}
+                {error && <p className="text-[14px] font-semibold t-red mb-3">{error}</p>}
 
                 <button
                   type="submit"
@@ -1288,17 +1288,17 @@ function Picker({
                 <span className="avatar" style={{ width: 22, height: 22, fontSize: 9 }}>
                   {selected.avatar}
                 </span>
-                <span className="text-[13px]">{selected.label}</span>
+                <span className="text-[15px]">{selected.label}</span>
               </span>
             ) : (
-              <span className="text-[13px] t-tertiary">{placeholder}</span>
+              <span className="text-[15px] t-tertiary">{placeholder}</span>
             )}
           </span>
           <IconArrowNarrowRight size={15} className="t-secondary" />
         </span>
       </button>
       {balanceChip && (
-        <p className="text-[12px] font-semibold t-secondary mt-1.5">{balanceChip}</p>
+        <p className="text-[13.5px] font-semibold t-secondary mt-1.5">{balanceChip}</p>
       )}
       {open && (
         <div className="flex flex-wrap gap-2 mt-2">
@@ -1310,7 +1310,7 @@ function Picker({
               onClick={() => onPick(t.id)}
             >
               {t.label}
-              {t.sub ? <span className="opacity-70 text-[11px]"> · {t.sub}</span> : null}
+              {t.sub ? <span className="opacity-70 text-[12.5px]"> · {t.sub}</span> : null}
             </button>
           ))}
         </div>

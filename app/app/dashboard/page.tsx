@@ -278,8 +278,8 @@ export default async function DashboardPage() {
       {/* Header (mockup: frame provides 20px top padding; greeting 13px muted / brand 17px / bell 34x34) */}
       <div className="flex items-center justify-between pb-[18px]">
         <div>
-          <div className="text-[13px] font-semibold t-secondary">{greeting()}</div>
-          <h1 className="text-[17px] font-bold">Family Purse</h1>
+          <div className="text-[15px] font-semibold t-secondary">{greeting()}</div>
+          <h1 className="text-[19px] font-bold">Family Purse</h1>
         </div>
         <RemindersBell reminders={reminders} isAdmin={me?.role === "admin"} />
       </div>
@@ -288,9 +288,9 @@ export default async function DashboardPage() {
       <div className="card p-4 mb-2.5">
         <div className="flex items-start justify-between">
           <div>
-            <div className="text-[13px] font-semibold t-secondary">Family balance</div>
+            <div className="text-[15px] font-semibold t-secondary">Family balance</div>
             <div
-              className="text-[29px] font-semibold num mt-1.5"
+              className="text-[32px] font-semibold num mt-1.5"
               style={{ letterSpacing: "-0.3px" }}
             >
               {formatINR(report.net)}
@@ -307,7 +307,7 @@ export default async function DashboardPage() {
             />
           </svg>
         </div>
-        <div className="flex gap-4 mt-2 text-[12px] font-semibold">
+        <div className="flex gap-4 mt-2 text-[13.5px] font-semibold">
           <span className="t-green">{formatINR(report.income)} in</span>
           <span className="t-red">{formatINR(report.expense)} out</span>
           {trendPct !== null && (
@@ -322,7 +322,7 @@ export default async function DashboardPage() {
       {monthlyBudget && budgetTotal > 0 && (
         <div className="card p-3.5 mb-2.5">
           <Link href={`/app/budgets/${monthlyBudget.id}`} className="block">
-            <div className="flex items-center justify-between mb-1.5 text-[12px] font-semibold">
+            <div className="flex items-center justify-between mb-1.5 text-[13.5px] font-semibold">
               <span className="t-secondary">{paceLabel}</span>
               <span className="t-primary num">
                 {formatINR(paceTotal)} / {budgetTotal.toLocaleString("en-IN")}
@@ -341,7 +341,7 @@ export default async function DashboardPage() {
                 }}
               />
             </div>
-            <div className="text-[12px] t-secondary">
+            <div className="text-[13.5px] t-secondary">
               {budgetHitDay(paceTotal, budgetTotal, elapsedDay, daysInMonth) !== null ? (
                 <>
                   At this pace, you&apos;ll hit budget by{" "}
@@ -379,10 +379,10 @@ export default async function DashboardPage() {
             <IconTrendingUp size={16} />
           </div>
           <div>
-            <div className="text-[12px] font-semibold t-primary">
+            <div className="text-[13.5px] font-semibold t-primary">
               {topMover.category.name} is your top mover
             </div>
-            <div className="text-[11px] font-semibold t-secondary mt-0.5">
+            <div className="text-[12.5px] font-semibold t-secondary mt-0.5">
               {moverDelta > 0
                 ? `${formatINR(moverDelta)} more than last month`
                 : moverDelta < 0
@@ -395,8 +395,8 @@ export default async function DashboardPage() {
 
       {/* Where it went — section head (mockup: margin 16px top / 8px bottom) */}
       <div className="flex items-center justify-between mt-4 mb-2">
-        <div className="text-[13px] font-bold">Where it went</div>
-        <Link href="/app/reports" className="text-[12px] font-semibold t-secondary">
+        <div className="text-[15px] font-bold">Where it went</div>
+        <Link href="/app/reports" className="text-[13.5px] font-semibold t-secondary">
           Full report
         </Link>
       </div>
@@ -413,11 +413,11 @@ export default async function DashboardPage() {
                 className="block"
               >
                 <div className="flex items-center justify-between mb-2.5">
-                  <span className="flex items-center gap-2 text-[12px] font-semibold">
+                  <span className="flex items-center gap-2 text-[13.5px] font-semibold">
                     <span className="h-2 w-2 rounded-full" style={{ background: row.color }} />
                     {row.name}
                   </span>
-                  <span className="text-[12px] font-semibold num">{formatINR(row.amount)}</span>
+                  <span className="text-[13.5px] font-semibold num">{formatINR(row.amount)}</span>
                 </div>
                 <div
                   className={`h-[5px] rounded-[3px] overflow-hidden ${last ? "mb-0" : "mb-3"}`}
@@ -437,8 +437,8 @@ export default async function DashboardPage() {
         </div>
       ) : (
         <div className="card px-6 py-6 text-center">
-          <p className="text-[13.5px] font-bold mb-1">No spending this month</p>
-          <p className="text-[12.5px] font-semibold t-secondary">
+          <p className="text-[15px] font-bold mb-1">No spending this month</p>
+          <p className="text-[14px] font-semibold t-secondary">
             Tap + to log your first expense or revenue.
           </p>
         </div>
