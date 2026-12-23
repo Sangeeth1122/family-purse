@@ -177,8 +177,8 @@ export default function TransactionDetailView({
         {cardName && <Row k="Card" v={cardName} />}
         {txn.purse && (
           <Row
-            k="Whose money"
-            v={txn.purse === "family" ? "Family" : "Mine"}
+            k="Spend type"
+            v={txn.purse === "family" ? "Family" : "Personal"}
           />
         )}
         {txn.kind === "pl" && <Row k="Project" v={projectName ?? "None"} muted={!projectName} />}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useEsc } from "@/components/use-esc";
 import { useRouter } from "next/navigation";
 import {
@@ -31,8 +31,8 @@ type PlWrite = {
   spent_through: "credit_card" | "manual" | null;
   card_id: string | null;
   linked_loan_id: string | null;
-  /** Whose money it was. Only personal-scope spending carries one. */
-  purse?: "mine" | "family" | null;
+  /** The spend type. Only personal-scope spending carries one. */
+  purse?: "personal" | "family" | null;
   date: string;
   note: string | null;
 };
@@ -117,12 +117,16 @@ export default function AddTransactionSheet({
     initial?.counterparty_user_id ?? null,
   );
   const [loanId, setLoanId] = useState<string | null>(initial?.linked_loan_id ?? null);
-  // The purse: whose money this spending was. Family is the default, because
-  // most household entry is family spending and the wrong default here is what
-  // quietly corrupts the budget.
-  const [purse, setPurse] = useState<"mine" | "family">(
-    initial?.purse === "mine" ? "mine" : "family",
+  // The spend type. Family is the default, because most household entry is
+  // family spending and the wrong default here is what quietly corrupts the
+  // budget.
+  const [purse, setPurse] = useState<"personal" | "family">(
+    initial?.purse === "personal" ? "personal" : "family",
   );
+  // Quick add folds date, account, paid-via and note away. Entering a spend
+  // has to take seconds or it does not happen at all, and an entry that never
+  // happens is what makes every figure in the app fiction.
+  const [showDetails, setShowDetails] = useState(false);
   const [openPicker, setOpenPicker] = useState<SubTab | null>(null);
   const [nudge, setNudge] = useState<NudgeOption | null>(null);
   const [writeoffNote, setWriteoffNote] = useState("");
@@ -195,6 +199,48 @@ export default function AddTransactionSheet({
   const projectMode = !!prefill?.projectId;
   const editingProject = editing && initial!.scope_type === "project";
   const lockedToProject = projectMode || editingProject;
+
+  /** A plain new expense: the case that has to be fast. */
+  const isQuickAdd = !editing && !prefill && !lockedToProject && tab === "expense";
+
+  /** How often this person has used each category, so the ones they actually
+   *  use sit first instead of whatever order they were created in. */
+  const categoryRank = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const t of txns) {
+      if (t.kind !== "pl" || t.type !== "expense" || !t.category_id) continue;
+      if (me && t.created_by !== me.id) continue;
+      m.set(t.category_id, (m.get(t.category_id) ?? 0) + 1);
+    }
+    return m;
+  }, [txns, me]);
+
+  const orderedCategories = useMemo(
+    () =>
+      [...categories].sort(
+        (a, b) =>
+          (categoryRank.get(b.id) ?? 0) - (categoryRank.get(a.id) ?? 0) ||
+          a.sort_order - b.sort_order,
+      ),
+    [categories, categoryRank],
+  );
+
+  /** The spend type this person last chose for a category. Groceries settles
+   *  on Family, a haircut on Personal, and neither needs thinking about
+   *  again. Kept on the device: it is a convenience, not a record. */
+  function rememberedPurse(catId: string): "personal" | "family" | null {
+    if (typeof window === "undefined") return null;
+    const v = window.localStorage.getItem(`fp:spend-type:${catId}`);
+    return v === "personal" || v === "family" ? v : null;
+  }
+
+  function pickCategory(id: string | null) {
+    setCategoryId(id);
+    if (id && !editing) {
+      const remembered = rememberedPurse(id);
+      if (remembered) setPurse(remembered);
+    }
+  }
   const outstandingByCard = cardOutstanding(cards, txns);
   if (prefill?.cardId && prefill.outstanding != null) {
     outstandingByCard.set(prefill.cardId, prefill.outstanding);
@@ -523,6 +569,11 @@ export default function AddTransactionSheet({
     if (err) {
       setError(err.message);
       return;
+    }
+    // Remember the spend type for this category, so the next one is already
+    // right and the choice stops needing a thought.
+    if (tab === "expense" && categoryId && !lockedToProject && typeof window !== "undefined") {
+      window.localStorage.setItem(`fp:spend-type:${categoryId}`, purse);
     }
     setSaved(true);
     setTimeout(() => {
@@ -859,7 +910,7 @@ export default function AddTransactionSheet({
                               Uncategorised
                             </button>
                           )}
-                          {categories
+                          {orderedCategories
                               // System categories ("Interest Paid",
                               // "Interest Received", "Balance Write-off") drive the
                               // loan and card engines. Tagging an ordinary spend with
@@ -878,7 +929,7 @@ export default function AddTransactionSheet({
                                   ? { background: c.color, borderColor: c.color, color: "#fff" }
                                   : undefined
                               }
-                              onClick={() => setCategoryId(categoryId === c.id ? null : c.id)}
+                              onClick={() => pickCategory(categoryId === c.id ? null : c.id)}
                             >
                               {c.name}
                             </button>
@@ -887,7 +938,7 @@ export default function AddTransactionSheet({
                       )}
                     </div>
 
-                    {/* ---------- Whose money: the purse ----------
+                    {/* ---------- Spend type ----------
                         Family spending is what the monthly household budget
                         counts. Personal spending is kept out of it entirely,
                         so this one tap decides whether the budget figure is
@@ -896,7 +947,7 @@ export default function AddTransactionSheet({
                         field only shows for personal-scope spending. */}
                     {tab === "expense" && !lockedToProject && (
                       <div className="field">
-                        <span className="field-label">Whose money</span>
+                        <span className="field-label">Spend type</span>
                         <div className="flex gap-2">
                           <button
                             type="button"
@@ -907,10 +958,10 @@ export default function AddTransactionSheet({
                           </button>
                           <button
                             type="button"
-                            className={`chip ${purse === "mine" ? "active" : ""}`}
-                            onClick={() => setPurse("mine")}
+                            className={`chip ${purse === "personal" ? "active" : ""}`}
+                            onClick={() => setPurse("personal")}
                           >
-                            Mine
+                            Personal
                           </button>
                         </div>
                         <p className="text-[11px] font-semibold t-tertiary mt-2">
@@ -942,7 +993,7 @@ export default function AddTransactionSheet({
                       />
                     )}
 
-                    {!editing && accounts.length > 0 && (
+                    {!editing && accounts.length > 0 && (!isQuickAdd || showDetails) && (
                       <SelectBox
                         label="Account (optional)"
                         placeholder="Not tracked against an account"
@@ -952,7 +1003,10 @@ export default function AddTransactionSheet({
                       />
                     )}
 
-                    {tab === "expense" && !editing && categoryId !== interestPaidId && (
+                    {tab === "expense" &&
+                      !editing &&
+                      categoryId !== interestPaidId &&
+                      (!isQuickAdd || showDetails) && (
                       <div className="field">
                         <span className="field-label">Paid via</span>
                         <div className="flex gap-2">
@@ -1117,7 +1171,11 @@ export default function AddTransactionSheet({
                   />
                 )}
 
-              {/* ---------- Date & note ---------- */}
+              {/* ---------- Date & note ----------
+                  Hidden on a quick add: the date is today and the note is
+                  usually the category said twice. Both are a tap away. */}
+              {(!isQuickAdd || showDetails) && (
+                <>
               <div className="field">
                 <span className="field-label">Date</span>
                 <input
@@ -1147,6 +1205,18 @@ export default function AddTransactionSheet({
                   }
                 />
               </label>
+                </>
+              )}
+
+              {isQuickAdd && !showDetails && (
+                <button
+                  type="button"
+                  className="text-[12.5px] font-semibold t-secondary mb-4"
+                  onClick={() => setShowDetails(true)}
+                >
+                  More details
+                </button>
+              )}
 
               {error && <p className="text-[12.5px] font-semibold t-red mb-3">{error}</p>}
 

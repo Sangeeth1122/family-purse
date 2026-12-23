@@ -28,7 +28,7 @@ export function reportTransactions(
 }
 
 /**
- * The rows the family's monthly budget counts: household spending from a
+ * The rows the family's monthly budget counts: family-type spending from a
  * member's own ledger. Personal spending is excluded, and so is project
  * spending, which has the project as its home. This mirrors fp_budget_spent()
  * in migration 0017 exactly — if one changes, change both.
