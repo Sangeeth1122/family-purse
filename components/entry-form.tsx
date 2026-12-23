@@ -8,13 +8,12 @@ import {
   IconEye,
   IconTransfer,
   IconWallet,
-  IconX,
 } from "@tabler/icons-react";
-import { useEsc } from "@/components/use-esc";
+import Screen from "@/components/screen";
 import { useRpc } from "@/components/use-rpc";
 import { Choice } from "@/components/ui";
 import { createClient } from "@/lib/supabase/client";
-import { formatINR, localToday, parseINR, toINRInput } from "@/lib/format";
+import { formatINR, todayInIndia, parseINR, toINRInput } from "@/lib/format";
 import { seenBy } from "@/lib/loans";
 import type { EntryOptions, LoanItem, Transaction } from "@/lib/types";
 
@@ -44,7 +43,7 @@ export function interestPart(loan: LoanItem, amount: number): number {
 
 const purseKey = (categoryId: string) => `fp:spend-type:${categoryId}`;
 
-export default function AddTransactionSheet({
+export default function EntryForm({
   initial,
   onClose,
   prefill,
@@ -70,7 +69,7 @@ export default function AddTransactionSheet({
         : "expense",
   );
   const [amount, setAmount] = useState(initial ? String(initial.amount) : "");
-  const [date, setDate] = useState(initial?.date ?? localToday());
+  const [date, setDate] = useState(initial?.date ?? todayInIndia());
   const [note, setNote] = useState(initial?.note ?? "");
   const [details, setDetails] = useState(editing);
 
@@ -118,7 +117,6 @@ export default function AddTransactionSheet({
   const [interest, setInterest] = useState<string | null>(null);
   const [grams, setGrams] = useState(initial?.grams ? String(initial.grams) : "");
 
-  useEsc(true, onClose);
 
   useEffect(() => {
     let alive = true;
@@ -134,6 +132,8 @@ export default function AddTransactionSheet({
         setOptions(o);
         // With one other person in the family there is nothing to pick.
         if (o.members.length === 1) setPersonId((p) => p ?? o.members[0].id);
+        // On your own there is nobody to move money to.
+        if (o.members.length === 0) setTarget((t) => (t === "person" ? "card" : t));
       });
     return () => {
       alive = false;
@@ -304,21 +304,7 @@ export default function AddTransactionSheet({
   );
 
   return (
-    <div
-      className="sheet-overlay"
-      onClick={onClose}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="add-txn-title"
-    >
-      <div className="sheet sheet-sticky-action" onClick={(e) => e.stopPropagation()}>
-        <div className="handle" />
-        <div className="sheet-head">
-          <h2 id="add-txn-title">{saved ? "Saved" : editing ? "Edit entry" : "Add entry"}</h2>
-          <button type="button" className="close-btn" aria-label="Close" onClick={onClose}>
-            <IconX size={16} />
-          </button>
-        </div>
+    <Screen title={saved ? "Saved" : editing ? "Edit entry" : "Add entry"} onClose={onClose}>
 
         {saved ? (
           <div className="card p-8 mb-6 text-center">
@@ -723,7 +709,7 @@ export default function AddTransactionSheet({
             )}
 
             {/* Sticky, so the on-screen keyboard can never cover it. */}
-            <div className="sheet-actions">
+            <div className="screen-actions">
               {error && <p className="text-[14px] font-semibold t-red mb-3">{error}</p>}
               <button type="submit" className="btn btn-primary w-full" disabled={busy || !options}>
                 {busy ? "Saving…" : editing ? "Save changes" : "Save"}
@@ -731,8 +717,7 @@ export default function AddTransactionSheet({
             </div>
           </form>
         )}
-      </div>
-    </div>
+    </Screen>
   );
 }
 

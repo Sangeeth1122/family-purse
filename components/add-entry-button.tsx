@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import AddTransactionSheet, { type PaymentPrefill } from "@/components/add-transaction-sheet";
+import EntryForm, { type PaymentPrefill } from "@/components/entry-form";
 
-/** Opens the add-entry sheet already pointed at one thing. */
+/** Opens the add-entry form already pointed at one thing. */
 export default function AddEntryButton({
   prefill,
   children,
@@ -19,7 +19,7 @@ export default function AddEntryButton({
       <button type="button" className={className} onClick={() => setOpen(true)}>
         {children}
       </button>
-      {open && <AddTransactionSheet prefill={prefill} onClose={() => setOpen(false)} />}
+      {open && <EntryForm prefill={prefill} onClose={() => setOpen(false)} />}
     </>
   );
 }

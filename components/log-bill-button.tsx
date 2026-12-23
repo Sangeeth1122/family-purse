@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { formatINR, localToday, parseINR, toINRInput } from "@/lib/format";
+import { formatINR, todayInIndia, parseINR, toINRInput } from "@/lib/format";
 import ConfirmDialog from "@/components/confirm-dialog";
 import { useRpc } from "@/components/use-rpc";
 
@@ -20,7 +20,7 @@ export default function LogBillButton({ billId, amount }: { billId: string; amou
     if (!(parseINR(value) > 0)) return setError("Enter the amount.");
     const ok = await call("fp_log_recurring_bill", {
       p_bill_id: billId,
-      p_date: localToday(),
+      p_date: todayInIndia(),
       p_amount: parseINR(value),
     });
     if (!ok) return;

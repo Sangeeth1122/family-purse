@@ -6,8 +6,8 @@ import { useRouter } from "next/navigation";
 import {
   IconArrowDown,
   IconArrowLeft,
-  IconArrowsSort,
-  IconGripVertical,
+  IconChevronDown,
+  IconChevronUp,
   IconPencil,
   IconPlus,
   IconTrash,
@@ -16,38 +16,36 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import { formatINR } from "@/lib/format";
 import type { Category } from "@/lib/types";
-import EditCategorySheet from "@/components/edit-category-sheet";
+import CategoryForm from "@/components/category-form";
 import DeleteCategoryDialog from "@/components/delete-category-dialog";
 
 export default function CategoryManagerView({
   categories,
   myBudget,
   tagged,
-  taggedAmount,
   monthlyBudgetId,
   allocationIds,
   familyId,
+  isAdmin,
 }: {
   categories: Category[];
   /** Category id → its allocation in the family's current monthly budget. */
   myBudget: Record<string, number>;
-  /** Category id → number of P&L transactions tagged to it. */
+  /** Category id → how many entries use it, everyone's included. */
   tagged: Record<string, number>;
-  /** Category id → amount of those transactions, this month. */
-  taggedAmount: Record<string, number>;
   /** The monthly budget allocations are carved out of, when one exists. */
   monthlyBudgetId: string | null;
   /** Category id → its allocation row id in that budget. */
   allocationIds: Record<string, string>;
   familyId: string;
+  /** Someone the admin lets set budgets may mark what is essential, no more. */
+  isAdmin: boolean;
 }) {
   const router = useRouter();
   const [order, setOrder] = useState<string[]>(() => categories.filter((c) => c.active).map((c) => c.id));
   const [prevCategoryIds, setPrevCategoryIds] = useState(() =>
     categories.filter((c) => c.active).map((c) => c.id).join(","),
   );
-  const [dragIndex, setDragIndex] = useState<number | null>(null);
-  const [overIndex, setOverIndex] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState<Category | null>(null);
@@ -59,18 +57,22 @@ export default function CategoryManagerView({
   const inactiveCategories = categories.filter((c) => !c.active);
 
   const categoryIds = activeCategories.map((c) => c.id).join(",");
-  if (categoryIds !== prevCategoryIds && dragIndex === null) {
+  if (categoryIds !== prevCategoryIds) {
     setPrevCategoryIds(categoryIds);
     setOrder(activeCategories.map((c) => c.id));
   }
 
   const byId = new Map(categories.map((c) => [c.id, c]));
 
-  async function persist(next: string[]) {
+  /** Arrows rather than dragging: a phone browser does not drag list rows. */
+  async function move(index: number, by: -1 | 1) {
+    const next = [...order];
+    [next[index], next[index + by]] = [next[index + by], next[index]];
+    setOrder(next);
     setBusy(true);
     setError(null);
     const { error: err } = await createClient().rpc("fp_reorder_categories", {
-      p_order: next.map((id) => ({ id })),
+      p_order: [...next, ...inactiveCategories.map((c) => c.id)].map((id) => ({ id })),
     });
     setBusy(false);
     if (err) {
@@ -81,19 +83,16 @@ export default function CategoryManagerView({
     router.refresh();
   }
 
-  function onDropAt(index: number) {
-    if (dragIndex === null || dragIndex === index) {
-      setDragIndex(null);
-      setOverIndex(null);
-      return;
-    }
-    const next = [...order];
-    const [moved] = next.splice(dragIndex, 1);
-    next.splice(index, 0, moved);
-    setOrder(next);
-    setDragIndex(null);
-    setOverIndex(null);
-    void persist(next);
+  async function setEssential(category: Category) {
+    setToggling(category.id);
+    setError(null);
+    const { error: err } = await createClient().rpc("fp_set_category_essential", {
+      p_category: category.id,
+      p_essential: !category.essential,
+    });
+    setToggling(null);
+    if (err) setError(err.message);
+    else router.refresh();
   }
 
   async function toggleActive(category: Category) {
@@ -120,22 +119,21 @@ export default function CategoryManagerView({
           <IconArrowLeft size={18} stroke={1.8} />
         </Link>
         <h1 className="text-[19px] font-bold">Categories</h1>
-        <button
-          type="button"
-          className="icon-btn ml-auto"
-          aria-label="Add category"
-          onClick={() => setCreating(true)}
-        >
-          <IconPlus size={19} />
-        </button>
+        {isAdmin && (
+          <button
+            type="button"
+            className="icon-btn ml-auto"
+            aria-label="Add category"
+            onClick={() => setCreating(true)}
+          >
+            <IconPlus size={19} />
+          </button>
+        )}
       </div>
 
-      <p className="mx-5 mt-3 flex items-start gap-1.5 text-[13.5px] font-semibold t-secondary leading-relaxed">
-        <IconArrowsSort size={15} className="shrink-0 mt-[1px]" />
-        <span>
-          Drag to reorder — this order sets how categories appear everywhere
-          {busy && <span className="t-tertiary"> · Reordering…</span>}
-        </span>
+      <p className="mx-5 mt-3 text-[13.5px] font-semibold t-secondary leading-relaxed">
+        Tap Essential or Chose to on a category to change how reports count it.
+        {isAdmin && " The arrows set the order categories appear in."}
       </p>
       {error && <p className="mx-5 mt-2 text-[14px] font-semibold t-red">{error}</p>}
 
@@ -147,26 +145,10 @@ export default function CategoryManagerView({
           return (
             <div
               key={c.id}
-              draggable
-              onDragStart={() => setDragIndex(i)}
-              onDragEnd={() => {
-                setDragIndex(null);
-                setOverIndex(null);
-              }}
-              onDragOver={(e) => {
-                e.preventDefault();
-                if (overIndex !== i) setOverIndex(i);
-              }}
-              onDrop={(e) => {
-                e.preventDefault();
-                onDropAt(i);
-              }}
-              className={`flex items-center gap-2.5 px-3 py-3 rounded-lg transition-shadow ${
-                i > 0 ? "border-t" : ""
-              } ${overIndex === i && dragIndex !== null && dragIndex !== i ? "shadow-[0_2px_0_var(--text)]" : ""}`}
+              className={`px-3 py-3 ${i > 0 ? "border-t" : ""}`}
               style={i > 0 ? { borderColor: "var(--border)" } : undefined}
             >
-              <IconGripVertical size={16} className="t-tertiary shrink-0" />
+              <div className="flex items-center gap-2.5">
               <span className="dot" style={{ background: c.color }} />
               <div className="flex-1 min-w-0">
                 <div className="text-[16px] font-bold truncate">{c.name}</div>
@@ -174,28 +156,50 @@ export default function CategoryManagerView({
                   {budget > 0 ? `${formatINR(budget)} / month` : "No budget set"}
                 </div>
               </div>
-              <button
-                type="button"
-                className="p-1.5 t-secondary"
-                aria-label={`Edit ${c.name}`}
-                onClick={() => setEditing(c)}
-              >
-                <IconPencil size={16} />
-              </button>
-              <button
-                type="button"
-                className="p-1.5 t-red"
-                aria-label={`Delete ${c.name}`}
-                onClick={() => setDeleting(c)}
-              >
-                <IconTrash size={16} />
-              </button>
+                <button
+                  type="button"
+                  className="chip"
+                  aria-label={`${c.name} is ${c.essential ? "essential" : "something you chose to buy"}. Change`}
+                  disabled={toggling === c.id}
+                  onClick={() => setEssential(c)}
+                >
+                  {c.essential ? "Essential" : "Chose to"}
+                </button>
+              </div>
+              {isAdmin && (
+                <div className="flex items-center justify-end gap-1 mt-2">
+                  <button
+                    type="button"
+                    className="p-2 t-secondary disabled:opacity-30"
+                    aria-label={`Move ${c.name} up`}
+                    disabled={busy || i === 0}
+                    onClick={() => move(i, -1)}
+                  >
+                    <IconChevronUp size={18} />
+                  </button>
+                  <button
+                    type="button"
+                    className="p-2 t-secondary disabled:opacity-30"
+                    aria-label={`Move ${c.name} down`}
+                    disabled={busy || i === order.length - 1}
+                    onClick={() => move(i, 1)}
+                  >
+                    <IconChevronDown size={18} />
+                  </button>
+                  <button type="button" className="p-2 t-secondary" aria-label={`Edit ${c.name}`} onClick={() => setEditing(c)}>
+                    <IconPencil size={17} />
+                  </button>
+                  <button type="button" className="p-2 t-red" aria-label={`Delete ${c.name}`} onClick={() => setDeleting(c)}>
+                    <IconTrash size={17} />
+                  </button>
+                </div>
+              )}
             </div>
           );
         })}
       </div>
 
-      {inactiveCategories.length > 0 && (
+      {isAdmin && inactiveCategories.length > 0 && (
         <div className="card mx-5 mt-3 p-1.5">
           <div className="flex items-center gap-2 px-3 py-3">
             <IconArrowDown size={16} className="t-tertiary" />
@@ -233,30 +237,34 @@ export default function CategoryManagerView({
         </div>
       )}
 
-      <button
-        type="button"
-        className="card mx-5 mt-3 w-[calc(100%-40px)] p-4 flex items-center justify-center gap-2 text-[15px] font-bold t-secondary"
-        style={{ borderStyle: "dashed" }}
-        onClick={() => setCreating(true)}
-      >
-        <IconPlus size={17} /> Add category
-      </button>
+      {isAdmin && (
+        <>
+          <button
+            type="button"
+            className="card mx-5 mt-3 w-[calc(100%-40px)] p-4 flex items-center justify-center gap-2 text-[15px] font-bold t-secondary"
+            style={{ borderStyle: "dashed" }}
+            onClick={() => setCreating(true)}
+          >
+            <IconPlus size={17} /> Add category
+          </button>
 
-      <p className="mx-5 mt-5 text-[13px] font-semibold t-tertiary leading-relaxed">
-        Deleting a category that still has transactions asks you to reassign them first.
-        System categories such as &ldquo;Interest Paid&rdquo; and &ldquo;Balance
-        Write-off&rdquo; power the loan engine and stay fixed.
-      </p>
+          <p className="mx-5 mt-5 text-[13px] font-semibold t-tertiary leading-relaxed">
+            Deleting a category that still has transactions asks you to reassign them first.
+            Built-in ones such as &ldquo;Interest Paid&rdquo; and &ldquo;Balance
+            Write-off&rdquo; power the loan engine and stay fixed.
+          </p>
+        </>
+      )}
 
       {creating && (
-        <EditCategorySheet
+        <CategoryForm
           familyId={familyId}
           monthly={{ budgetId: monthlyBudgetId, allocationId: null, amount: null }}
           onClose={() => setCreating(false)}
         />
       )}
       {editing && (
-        <EditCategorySheet
+        <CategoryForm
           familyId={familyId}
           category={editing}
           monthly={{
@@ -272,7 +280,6 @@ export default function CategoryManagerView({
           category={deleting}
           options={categories.filter((c) => c.id !== deleting.id)}
           tagged={tagged[deleting.id] ?? 0}
-          taggedAmount={taggedAmount[deleting.id] ?? 0}
           onClose={() => setDeleting(null)}
         />
       )}

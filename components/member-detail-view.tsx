@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { formatDate, formatINR, initials } from "@/lib/format";
+import { dateInIndia, formatDate, formatINR, initials } from "@/lib/format";
 import type { MemberPeriod, UserRow } from "@/lib/types";
 import type { OpenBalance } from "@/lib/family";
 import ChangeRoleDialog from "@/components/change-role-dialog";
@@ -45,7 +45,7 @@ export default function MemberDetailView({
             {member.name} <span className="role-tag">{member.role === "admin" ? "Admin" : "Member"}</span>
           </div>
           <p className="text-[13px] font-medium t-tertiary truncate mt-0.5">
-            Joined {formatDate(member.created_at)}
+            Joined {formatDate(dateInIndia(new Date(member.created_at)))}
           </p>
         </div>
       </div>

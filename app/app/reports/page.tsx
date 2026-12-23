@@ -2,11 +2,10 @@ import { createClient } from "@/lib/supabase/server";
 import { failed } from "@/lib/log-supabase-error";
 import { ScreenHead } from "@/components/ui";
 import ReportView from "@/components/reports/report-view";
+import { SMALL_SPEND } from "@/lib/report-cards";
+import { getMe } from "@/lib/session";
 import { parseOffset, parseView, reportPeriod } from "@/lib/report-period";
 import type { ReportData } from "@/lib/types";
-
-/** A spend under this is a small one. Sangeeth's figure, Dec 2026. */
-export const SMALL_SPEND = 200;
 
 export default async function ReportsPage({
   searchParams,
@@ -19,11 +18,10 @@ export default async function ReportsPage({
   const period = reportPeriod(view, offset);
 
   const supabase = await createClient();
-  const res = await supabase.rpc("fp_report", {
-    p_from: period.from,
-    p_to: period.to,
-    p_small: SMALL_SPEND,
-  });
+  const [me, res] = await Promise.all([
+    getMe(),
+    supabase.rpc("fp_report", { p_from: period.from, p_to: period.to, p_small: SMALL_SPEND }),
+  ]);
   if (res.error) throw failed("reports", "Could not build your report.", res);
 
   const data = res.data as ReportData | null;
@@ -37,6 +35,7 @@ export default async function ReportsPage({
           view={view}
           offset={offset}
           label={period.label}
+          canMark={me.role === "admin" || me.can_manage_budgets}
           printHref={`/app/reports/print?v=${view}&o=${offset}`}
         />
       ) : (

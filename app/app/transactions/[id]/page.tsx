@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { entryDirection, entryRow, TYPE_LABEL } from "@/lib/entry-row";
-import { formatFullDate, formatINR } from "@/lib/format";
+import { dateInIndia, formatFullDate, formatINR } from "@/lib/format";
 import { failed } from "@/lib/log-supabase-error";
 import { getPeople } from "@/lib/people";
 import { getMe } from "@/lib/session";
@@ -30,8 +30,10 @@ export default async function TransactionPage({ params }: { params: Promise<{ id
       : null;
   const listed = async <T,>(fn: string, needed: boolean): Promise<T[]> =>
     needed ? (((await supabase.rpc(fn)).data ?? []) as T[]) : [];
-  const [category, project, budget, source, investment, cards, accounts, loans] = await Promise.all([
-    nameIn("categories", t.category_id),
+  const [categoryRes, project, budget, source, investment, cards, accounts, loans] = await Promise.all([
+    t.category_id
+      ? supabase.from("categories").select("name, essential").eq("id", t.category_id).maybeSingle()
+      : null,
     nameIn("projects", t.scope_type === "project" ? t.scope_id : null),
     nameIn("budgets", t.budget_id),
     nameIn("income_sources", t.income_source_id),
@@ -40,6 +42,8 @@ export default async function TransactionPage({ params }: { params: Promise<{ id
     listed<AccountItem>("fp_list_accounts", !!(t.account_id || t.to_account_id)),
     listed<LoanItem>("fp_list_loans", !!t.linked_loan_id),
   ]);
+  const cat = categoryRes?.data as { name: string; essential: boolean } | null | undefined;
+  const category = cat?.name ?? null;
   const person = (uid: string | null | undefined) =>
     uid ? (uid === me.id ? "You" : (people.find((p) => p.id === uid)?.name ?? "Family member")) : null;
   const account = (aid: string | null | undefined) => accounts.find((a) => a.id === aid)?.name ?? null;
@@ -68,7 +72,7 @@ export default async function TransactionPage({ params }: { params: Promise<{ id
     ["Added by", person(t.created_by)],
     [
       "Last changed",
-      t.updated_by ? `${formatFullDate(t.updated_at!.slice(0, 10))} by ${person(t.updated_by)}` : null,
+      t.updated_by ? `${formatFullDate(dateInIndia(new Date(t.updated_at!)))} by ${person(t.updated_by)}` : null,
     ],
   ];
 
@@ -86,6 +90,7 @@ export default async function TransactionPage({ params }: { params: Promise<{ id
       paired={!!t.transfer_group_id}
       loanHref={loanItself ? `/app/loans/${t.linked_loan_id}` : null}
       isSpend={spend}
+      categoryEssential={spend && category !== "Balance Write-off" ? (cat?.essential ?? true) : null}
     />
   );
 }

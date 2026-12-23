@@ -38,6 +38,8 @@ export type Transaction = {
   covered_for?: string | null;
   covered_amount?: number | null;
   recurring_bill_id?: string | null;
+  /** Overrides the category's essential mark. Null follows the category. */
+  essential?: boolean | null;
   created_at: string;
   updated_at?: string;
   updated_by?: string | null;
@@ -51,6 +53,8 @@ export type Category = {
   system: boolean;
   sort_order: number;
   active: boolean;
+  /** Whether spending here counts as essential. One entry can say otherwise. */
+  essential: boolean;
 };
 
 export type Budget = {
@@ -405,6 +409,10 @@ export type MemberWithSpend = UserRow & {
 };
 /** Everything the monthly report draws, from one call to `fp_report`. */
 export type ReportData = {
+  /** Whether the last month on the chart has ended. */
+  month_over: boolean;
+  /** A week leaves out what others share only as a month's total. */
+  week: boolean;
   from: string;
   to: string;
   today: string;

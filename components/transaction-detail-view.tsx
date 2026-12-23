@@ -7,11 +7,12 @@ import { IconArrowLeft, IconPencil } from "@tabler/icons-react";
 import { categoryIcon } from "@/lib/category-icons";
 import { formatINR } from "@/lib/format";
 import type { Transaction } from "@/lib/types";
-import AddTransactionSheet from "@/components/add-transaction-sheet";
+import EntryForm from "@/components/entry-form";
 import ConfirmDialog from "@/components/confirm-dialog";
 import SplitForm from "@/components/split-form";
 import { useGoBack } from "@/components/use-go-back";
 import { useRpc } from "@/components/use-rpc";
+import { Choice } from "@/components/ui";
 
 export default function TransactionDetailView({
   txn,
@@ -25,6 +26,7 @@ export default function TransactionDetailView({
   paired,
   loanHref,
   isSpend,
+  categoryEssential,
 }: {
   txn: Transaction;
   title: string;
@@ -38,12 +40,25 @@ export default function TransactionDetailView({
   paired: boolean;
   loanHref: string | null;
   isSpend: boolean;
+  /** How reports count its category. Null when reports do not count it. */
+  categoryEssential: boolean | null;
 }) {
   const router = useRouter();
   const goBack = useGoBack("/app/entries");
   const { busy, error, call } = useRpc();
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
+
+  const essential = txn.essential ?? categoryEssential;
+
+  async function setEssential(next: boolean) {
+    // Matching the category again means following it again.
+    const ok = await call("fp_set_entry_essential", {
+      p_id: txn.id,
+      p_essential: next === categoryEssential ? null : next,
+    });
+    if (ok) router.refresh();
+  }
 
   return (
     <div className="min-h-screen pb-10">
@@ -99,6 +114,22 @@ export default function TransactionDetailView({
         </Link>
       )}
 
+      {canChange && categoryEssential !== null && (
+        <div className="card mx-5 mt-3 px-4 pt-4">
+          <Choice
+            label="In reports, count this as"
+            value={essential ? "yes" : "no"}
+            options={[
+              { id: "yes", label: "Essential" },
+              { id: "no", label: "Chose to" },
+            ]}
+            onChange={(v) => setEssential(v === "yes")}
+            hint={txn.essential == null ? "Follows its category." : "Set for this entry only."}
+          />
+          {error && !deleting && <p className="text-[14px] font-semibold t-red pb-4">{error}</p>}
+        </div>
+      )}
+
       {canSplit && <SplitForm txn={txn} isSpend={isSpend} />}
 
       {canChange && (
@@ -109,7 +140,7 @@ export default function TransactionDetailView({
         </div>
       )}
 
-      {editing && <AddTransactionSheet initial={txn} onClose={() => setEditing(false)} />}
+      {editing && <EntryForm initial={txn} onClose={() => setEditing(false)} />}
       {deleting && (
         <ConfirmDialog
           title="Delete this entry?"

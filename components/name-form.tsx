@@ -1,17 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { useEsc } from "@/components/use-esc";
+import Screen from "@/components/screen";
 import { useRouter } from "next/navigation";
-import { IconX } from "@tabler/icons-react";
 import { createClient } from "@/lib/supabase/client";
 
 /**
- * The pencil on Profile's Name row. The same sheet renames the family when an
+ * The pencil on Profile's Name row. The same form renames the family when an
  * admin taps the Family row — only the title, label and hint change
  * (mockup `shared-edit-name`). Email is not editable: it is the sign-in identity.
  */
-export default function EditNameSheet({
+export default function NameForm({
   current,
   familyName,
   target = "user",
@@ -51,24 +50,9 @@ export default function EditNameSheet({
     router.refresh();
   }
 
-  useEsc(true, onClose);
 
   return (
-    <div
-      className="sheet-overlay"
-      onClick={onClose}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="edit-name-title"
-    >
-      <div className="sheet sheet-sticky-action" onClick={(e) => e.stopPropagation()}>
-        <div className="handle" />
-        <div className="sheet-head">
-          <h2 id="edit-name-title">{isFamily ? "Edit family name" : "Edit name"}</h2>
-          <button type="button" className="close-btn" aria-label="Close" onClick={onClose}>
-            <IconX size={16} />
-          </button>
-        </div>
+    <Screen title={isFamily ? "Edit family name" : "Edit name"} onClose={onClose}>
         <form onSubmit={onSubmit}>
           <div>
             <label className="field">
@@ -90,14 +74,13 @@ export default function EditNameSheet({
               </div>
             </label>
             {error && <p className="text-[14px] font-semibold t-red mb-3">{error}</p>}
-            <div className="sheet-actions">
+            <div className="screen-actions">
               <button className="btn btn-primary w-full" disabled={busy || !name.trim()}>
                 {busy ? "Saving…" : "Save"}
               </button>
             </div>
           </div>
         </form>
-      </div>
-    </div>
+    </Screen>
   );
 }

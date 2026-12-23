@@ -3,11 +3,11 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { IconArrowLeft, IconDots, IconUserPlus, IconSearch } from "@tabler/icons-react";
-import { formatDayMonth, formatINR, initials } from "@/lib/format";
+import { dateInIndia, formatDate, formatINR, initials } from "@/lib/format";
 import type { Family, UserRow } from "@/lib/types";
 import type { OpenBalance } from "@/lib/family";
 import RpcButton from "@/components/rpc-button";
-import InviteMembersSheet from "@/components/invite-members-sheet";
+import InviteMembers from "@/components/invite-members";
 import ChangeRoleDialog from "@/components/change-role-dialog";
 import RemoveMemberDialog from "@/components/remove-member-dialog";
 
@@ -57,7 +57,7 @@ export default function MembersView({
       </div>
 
       <div className="px-5 mt-2">
-        <span className="text-[13.5px] font-semibold t-tertiary">{members.length} members</span>
+        <span className="text-[13.5px] font-semibold t-tertiary">{members.length} {members.length === 1 ? "member" : "members"}</span>
       </div>
 
       <div className="px-5 mt-3">
@@ -89,7 +89,7 @@ export default function MembersView({
             const meta =
               m.id === family.owner_id
                 ? "Admin since family was created"
-                : `Joined ${formatDayMonth(m.created_at)} ${new Date(m.created_at).getFullYear()}`;
+                : `Joined ${formatDate(dateInIndia(new Date(m.created_at)))}`;
             const balance = openBalances[m.id];
             return (
               <div
@@ -226,7 +226,7 @@ export default function MembersView({
       )}
 
       {inviting && (
-        <InviteMembersSheet
+        <InviteMembers
           familyName={family.name}
           inviteCode={family.invite_code}
           members={members}

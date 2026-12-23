@@ -18,7 +18,7 @@ import {
   IconChartBar,
   IconPig,
 } from "@tabler/icons-react";
-import AddTransactionSheet from "@/components/add-transaction-sheet";
+import EntryForm from "@/components/entry-form";
 
 const MANAGE = [
   { href: "/app/entries", label: "Entries", icon: IconList },
@@ -90,7 +90,7 @@ export default function PageShell({ children }: { children: React.ReactNode }) {
     <>
       {children}
 
-      {adding && <AddTransactionSheet onClose={() => setAdding(false)} />}
+      {adding && <EntryForm onClose={() => setAdding(false)} />}
 
       {/* Mockup 35 dims the page behind the Manage menu. */}
       {manageOpen && (

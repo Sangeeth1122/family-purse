@@ -1,28 +1,16 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { formatINR } from "@/lib/format";
+import { formatDayMonth, formatINR, monthSpan, shiftMonth, todayInIndia } from "@/lib/format";
 import TransactionRow, { type TxnRowDatum } from "@/components/transaction-row";
 
 type Filter = "month" | "prev" | "all";
 
-function monthKeyBounds(d: Date): { from: string; to: string } {
-  const vm = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-  const last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
-  return { from: `${vm}-01`, to: `${vm}-${String(last).padStart(2, "0")}` };
-}
-
 function dayLabel(date: string): string {
-  const d = new Date(date);
-  const today = new Date();
-  const startOfDay = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
-  const day = startOfDay(d);
-  const now = startOfDay(today);
-  const diff = Math.round((now - day) / 86400000);
-  const dateOnly = d.toLocaleDateString("en-IN", { day: "numeric", month: "short" });
-  if (diff === 0) return `Today, ${dateOnly}`;
-  if (diff === 1) return `Yesterday, ${dateOnly}`;
-  return dateOnly;
+  const diff = Math.round((Date.parse(todayInIndia()) - Date.parse(date)) / 86400000);
+  if (diff === 0) return `Today, ${formatDayMonth(date)}`;
+  if (diff === 1) return `Yesterday, ${formatDayMonth(date)}`;
+  return formatDayMonth(date);
 }
 
 export default function CategoryTransactionsClient({
@@ -35,9 +23,9 @@ export default function CategoryTransactionsClient({
 }) {
   const [filter, setFilter] = useState<Filter>("month");
   const [searchQuery, setSearchQuery] = useState("");
-  const now = new Date();
-  const cur = monthKeyBounds(now);
-  const prevBounds = monthKeyBounds(new Date(now.getFullYear(), now.getMonth() - 1, 1));
+  const month = todayInIndia().slice(0, 7);
+  const cur = monthSpan(month);
+  const prevBounds = monthSpan(shiftMonth(month, -1));
 
   const shown = useMemo(() => {
     let list = rows;
@@ -137,7 +125,6 @@ export default function CategoryTransactionsClient({
           placeholder="Search note, category, or amount…"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          style={{ padding: "9px 12px", fontSize: "13.5px" }}
         />
       </div>
 

@@ -5,11 +5,16 @@ const inr = new Intl.NumberFormat("en-IN", {
   minimumFractionDigits: 0,
 });
 
-/** Today as YYYY-MM-DD on the person's own clock. toISOString() is UTC, which
- *  is still yesterday in India until 5:30 in the morning. */
-export function localToday(): string {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+/** The date in India at a given moment, as YYYY-MM-DD. The server's clock is UTC,
+ *  which is still yesterday in India until 5:30 in the morning. */
+export function dateInIndia(at: Date): string {
+  return at.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+}
+
+/** Today in India. The same on the phone and on the server, so a screen built
+ *  on one never disagrees with the other. */
+export function todayInIndia(): string {
+  return dateInIndia(new Date());
 }
 
 export function formatINR(amount: number): string {
@@ -62,16 +67,13 @@ export function formatDayMonth(date: string): string {
 }
 
 export function formatFullDate(date: string): string {
-  const d = new Date(date);
-  const today = new Date();
-  if (
-    d.getDate() === today.getDate() &&
-    d.getMonth() === today.getMonth() &&
-    d.getFullYear() === today.getFullYear()
-  ) {
-    return "Today";
-  }
-  return d.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+  if (date === todayInIndia()) return "Today";
+  return new Date(date).toLocaleDateString("en-IN", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
 }
 
 export function formatTime(date: string): string {
@@ -89,11 +91,6 @@ export function initials(name: string): string {
     .slice(0, 2)
     .join("")
     .toUpperCase();
-}
-
-/** Today in India, for code that runs on the server, whose own clock is UTC. */
-export function todayInIndia(): string {
-  return new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
 }
 
 /** "5 Dec 2026". */

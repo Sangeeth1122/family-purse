@@ -7,7 +7,7 @@ import { formatDayMonth, formatINR } from "@/lib/format";
 import { ordinalDay } from "@/lib/bills";
 import type { BudgetListItem, HomeData } from "@/lib/types";
 import NeedsAttention from "@/components/needs-attention";
-import BalanceCheckSheet from "@/components/balance-check-sheet";
+import BalanceCheck from "@/components/balance-check";
 import OwesCard from "@/components/owes-card";
 import { Line, Meter, Signed } from "@/components/ui";
 
@@ -138,7 +138,7 @@ function MyMoney({ d }: { d: HomeData }) {
           {days === null ? "Set it" : due ? "Check now" : "Check again"}
         </button>
       </div>
-      {checking && <BalanceCheckSheet onClose={() => setChecking(false)} />}
+      {checking && <BalanceCheck onClose={() => setChecking(false)} />}
     </div>
   );
 }

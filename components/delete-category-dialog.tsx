@@ -4,7 +4,6 @@ import { useState } from "react";
 import { useEsc } from "@/components/use-esc";
 import { useRouter } from "next/navigation";
 import { IconInbox, IconTrash } from "@tabler/icons-react";
-import { formatINR } from "@/lib/format";
 import { createClient } from "@/lib/supabase/client";
 import type { Category } from "@/lib/types";
 
@@ -12,13 +11,11 @@ export default function DeleteCategoryDialog({
   category,
   options,
   tagged,
-  taggedAmount,
   onClose,
 }: {
   category: Category;
   options: Category[];
   tagged: number;
-  taggedAmount: number;
   onClose: () => void;
 }) {
   const router = useRouter();
@@ -64,10 +61,10 @@ export default function DeleteCategoryDialog({
           <>
             <p className="text-[15px] font-medium t-secondary leading-relaxed text-center mb-4">
               <b className="t-primary">
-                {tagged} {tagged === 1 ? "transaction" : "transactions"}
+                {tagged} {tagged === 1 ? "entry" : "entries"}
               </b>{" "}
-              worth <b className="t-primary num">{formatINR(taggedAmount)}</b> are tagged to{" "}
-              {category.name} this month. Pick where they should go.
+              {tagged === 1 ? "uses" : "use"} {category.name}. Pick where{" "}
+              {tagged === 1 ? "it" : "they"} should go.
             </p>
             <label className="field">
               <span className="field-label">Move those transactions to</span>

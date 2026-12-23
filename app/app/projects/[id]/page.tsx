@@ -4,7 +4,7 @@ import { IconPencil } from "@tabler/icons-react";
 import { createClient } from "@/lib/supabase/server";
 import { failed } from "@/lib/log-supabase-error";
 import { entryRow } from "@/lib/entry-row";
-import { formatDayMonth, formatINR } from "@/lib/format";
+import { dateInIndia, formatDayMonth, formatINR } from "@/lib/format";
 import { getPeople } from "@/lib/people";
 import type { ProjectTotals } from "@/lib/projects";
 import { getMe } from "@/lib/session";
@@ -81,7 +81,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
         <div className="text-[12.5px] font-semibold t-tertiary mt-2">
           {[
             running ? null : "Finished",
-            `started ${formatDayMonth(project.created_at.slice(0, 10))}`,
+            `started ${formatDayMonth(dateInIndia(new Date(project.created_at)))}`,
             project.target_date ? `expected finish ${formatDayMonth(project.target_date)}` : null,
             members.map((m) => nameOf(m.user_id)).join(", "),
           ]

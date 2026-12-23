@@ -95,7 +95,7 @@ export default function SetupPage() {
         <h1 className="text-[22px] font-bold">Set up your family</h1>
         <p className="text-[15px] font-semibold t-secondary leading-relaxed mt-2 px-2">
           Family Purse is shared across the people you trust with money. Start a new family, or
-          join one with an invite link.
+          join one with their join code.
         </p>
       </div>
 
@@ -139,12 +139,12 @@ export default function SetupPage() {
       ) : (
         <form onSubmit={onJoinFamily}>
           <label className="field">
-            <span className="field-label">Invite link or code</span>
+            <span className="field-label">Join code</span>
             <input
               className="input"
               value={code}
               onChange={(e) => setCode(e.target.value)}
-              placeholder="Paste link or enter code"
+              placeholder="e.g. 9B38D49A"
               required
             />
             <div className="field-hint">

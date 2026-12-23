@@ -14,7 +14,6 @@
   --blue: #3e7ca6;
   --radius-card: 12px;
   --radius-btn: 8px;
-  --radius-sheet: 20px;
   --radius-lg: 28px;
   --frame-bg: #e9e4d8;
 }
@@ -282,88 +281,15 @@ body {
 }
 .manage-menu-item:active { background: rgba(0,0,0,0.05); }
 
-/* ---- Bottom sheet modal ---- */
-/* ---- Backing sheet modal ---- */
-.sheet-overlay {
-  /* Pinned to the visible part of the screen, not the whole page. When the
-     keyboard is up on an iPhone those are not the same thing, and the
-     difference is what used to hide the save button. --vv-height is kept
-     current by components/visual-viewport.tsx; the fallback is what a browser
-     without visualViewport gets. */
-  position: fixed; left: 0; right: 0; top: 0;
-  height: var(--vv-height, 100dvh);
-  background: rgba(0, 0, 0, 0.35);
-  display: flex; align-items: flex-end; justify-content: center; z-index: 50;
-  padding-top: env(safe-area-inset-top);
-  overflow: hidden;
-}
-/* The wrap must pass the overlay's height limit down to the sheet, or a tall
-   sheet (Add budget) overflows the top of the screen with nothing to scroll:
-   its title and close button end up above the screen edge and the page looks
-   frozen. A flex column with min-height 0 is what lets the sheet shrink and
-   scroll inside itself instead. */
-.sheet-wrap {
-  position: relative; width: 100%; max-width: 100%;
-  max-height: 100%; min-height: 0;
-  display: flex; flex-direction: column; justify-content: flex-end;
-}
-.sheet-close-float {
-  position: absolute; top: -16px; right: 16px; z-index: 51;
-  width: 34px; height: 34px; border-radius: 50%;
-  background: var(--bg); color: var(--text-secondary);
-  display: flex; align-items: center; justify-content: center;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.22); border: none; cursor: pointer;
-}
-.sheet-close-float:active { transform: scale(0.94); }
-.sheet {
-  width: 100%; max-width: 100%; background: var(--bg);
-  border-radius: var(--radius-sheet) var(--radius-sheet) 0 0; padding: 10px 20px calc(24px + env(safe-area-inset-bottom));
-  /* 100% of .sheet-overlay, which is the part of the screen the keyboard has
-     not covered. The sheet shrinks with it and scrolls inside itself, so its
-     action button is always reachable. */
-  max-height: 100%; min-height: 0; flex: 0 1 auto;
-  overflow-y: auto; overscroll-behavior: contain;
-}
-
-.handle { width: 36px; height: 4px; border-radius: 3px; background: rgba(0, 0, 0, 0.15); margin: 6px auto 14px; }
-.sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
-.sheet-head h2 { font-size: 19px; font-weight: 700; }
-.close-btn {
-  width: 30px; height: 30px; border-radius: 50%; background: rgba(0, 0, 0, 0.06);
-  display: flex; align-items: center; justify-content: center;
-  color: var(--text-secondary); cursor: pointer;
-}
-
-/* ---- Sheet variants (visual-fidelity batch) ---- */
-.sheet.sheet-addcard { padding: 18px 16px 22px; }
-.sheet.sheet-addcard .handle { margin: 0 auto 16px; }
-.sheet.sheet-addcard .sheet-head { margin-bottom: 18px; }
-.sheet.sheet-addcard .sheet-head h2 { font-size: 16.5px; }
-.sheet.sheet-addcard .close-btn { width: 20px; height: 20px; background: transparent; }
-.sheet.sheet-addcard .field { margin-bottom: 0; }
-.sheet.sheet-addcard .field-label { font-size: 13.5px; font-weight: 600; text-transform: none; letter-spacing: 0; }
-.sheet.sheet-addcard .input { font-size: 16px; border-radius: 10px; padding: 13px 14px; }
-.sheet.sheet-addcard .btn { border-radius: 10px; padding: 13px 14px; }
-
-.sheet.sheet-category .sheet-head { margin-bottom: 20px; }
-.sheet.sheet-category .field { margin-bottom: 20px; }
-.sheet.sheet-category .input { font-size: 16.5px; }
-
-.sheet.sheet-reminders { padding: 10px 20px 28px; box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.12); }
-.sheet.sheet-reminders .handle { margin: 0 auto 16px; }
-.sheet.sheet-reminders .sheet-head { margin-bottom: 20px; }
-.sheet.sheet-reminders .rem-row { border-bottom: 1px solid var(--border); }
-.sheet.sheet-reminders .rem-row:last-child { border-bottom: none; }
-
-/* A sheet whose action button must stay reachable with the keyboard up.
-   Scoped to .sheet: the same form rendered as a full page wants an ordinary
-   button at the end, not a bar stuck to the bottom of the window. */
-.sheet.sheet-sticky-action { padding-bottom: 0; }
-.sheet .sheet-actions {
-  position: sticky; bottom: 0; z-index: 2;
-  background: var(--bg);
+/* ---- A form that takes over the screen (components/screen.tsx) ----
+   The page underneath is not drawn, so nothing is pinned to the window and an
+   iPhone can keep the field being typed in above the keyboard by itself. */
+.screen-open .app-frame > *:not(.screen) { display: none; }
+.screen-open .app-frame { padding-bottom: 0; }
+.screen { padding: 0 20px calc(24px + env(safe-area-inset-bottom)); }
+.screen-actions {
+  position: sticky; bottom: 0; z-index: 2; background: var(--bg);
   padding: 10px 0 calc(16px + env(safe-area-inset-bottom));
-  box-shadow: 0 -10px 14px -10px rgba(0, 0, 0, 0.16);
 }
 
 /* ---- Centered dialog ---- */
@@ -558,8 +484,6 @@ input[type="date"].input { min-width: 0; min-height: 52px; -webkit-appearance: n
 .btn-stack { display: flex; flex-direction: column; gap: 10px; margin-top: 24px; }
 .btn-quiet { background: transparent; color: var(--text-secondary); border-color: var(--border); }
 
-/* ---- Invite sheet (24) ---- */
-.sheet-sub { font-size: 14px; font-weight: 500; color: var(--text-secondary); margin-bottom: 20px; }
 .role-row { display: flex; gap: 8px; }
 .role-chip {
   flex: 1; padding: 10px; border-radius: var(--radius-btn); border: 1px solid var(--border);
@@ -594,8 +518,6 @@ input[type="date"].input { min-width: 0; min-height: 52px; -webkit-appearance: n
   }
 
   .bottom-nav { max-width: 390px; }
-  .sheet-wrap { max-width: 390px; }
-  .sheet { max-width: 390px; }
 }
 
 /* ---- Report charts ---- */

@@ -29,3 +29,10 @@ export const DEFAULT_ORDER = [
   "personal",
   "transfers",
 ];
+
+/** A spend under this many rupees is a small one. */
+export const SMALL_SPEND = 200;
+
+export const SERIES = ["#2a6fc0", "#d4621f", "#0e9b7d", "#c79a3a", "#8a52c8", "#c2577f"];
+
+export const OTHER = "#b4b0a6";

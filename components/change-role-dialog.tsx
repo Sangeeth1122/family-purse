@@ -5,7 +5,7 @@ import { useEsc } from "@/components/use-esc";
 import { useRouter } from "next/navigation";
 import { IconAlertCircle } from "@tabler/icons-react";
 import { createClient } from "@/lib/supabase/client";
-import { formatDayMonth, initials } from "@/lib/format";
+import { dateInIndia, formatDate, initials } from "@/lib/format";
 import type { UserRow } from "@/lib/types";
 
 export default function ChangeRoleDialog({
@@ -42,8 +42,7 @@ export default function ChangeRoleDialog({
 
   const isLastAdmin = member.role === "admin" && adminCount <= 1;
   const blocked = isLastAdmin && role === "member";
-  const joined = formatDayMonth(member.created_at);
-  const joinedYear = new Date(member.created_at).getFullYear();
+  const joined = formatDate(dateInIndia(new Date(member.created_at)));
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -85,7 +84,7 @@ export default function ChangeRoleDialog({
                 : `Change ${member.name}'s role`}
             </h2>
             <p className="text-[13px] font-semibold t-secondary">
-              {familyName} · joined {joined} {joinedYear}
+              {familyName} · joined {joined}
             </p>
           </div>
         </div>

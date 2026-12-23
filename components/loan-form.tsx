@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { localToday, parseINR, toINRInput } from "@/lib/format";
+import { todayInIndia, parseINR, toINRInput } from "@/lib/format";
 import { LOAN_STYLES } from "@/lib/loans";
 import type { AccountItem, LoanItem, LoanStyle } from "@/lib/types";
 import FormPage from "@/components/form-page";
@@ -34,7 +34,7 @@ export default function LoanForm({
   const [rate, setRate] = useState(loan?.interest_rate != null ? String(loan.interest_rate) : "");
   const [emi, setEmi] = useState(loan?.emi_amount ? String(loan.emi_amount) : "");
   const [emiDay, setEmiDay] = useState(loan?.emi_day ? String(loan.emi_day) : "");
-  const [start, setStart] = useState(loan?.start_date ?? localToday());
+  const [start, setStart] = useState(loan?.start_date ?? todayInIndia());
   const [due, setDue] = useState(loan?.due_date ?? "");
   const [note, setNote] = useState(loan?.note ?? "");
   const [money, setMoney] = useState(true);

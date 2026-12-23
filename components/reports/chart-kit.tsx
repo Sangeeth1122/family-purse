@@ -1,5 +1,6 @@
 "use client";
 
+import { SERIES, OTHER } from "@/lib/report-cards";
 import { useState } from "react";
 import { formatINR } from "@/lib/format";
 
@@ -14,8 +15,6 @@ import { formatINR } from "@/lib/format";
    --good / --warn / --red are kept for status only (money in, money out,
    over budget) and never used as a series colour.
    ────────────────────────────────────────────────────────────────────── */
-export const SERIES = ["#2a6fc0", "#d4621f", "#0e9b7d", "#c79a3a", "#8a52c8", "#c2577f"];
-export const OTHER = "#b4b0a6";
 
 /** ₹1,23,456 → ₹1.2L, ₹12k. Axis and in-chart labels only. */
 export function short(n: number): string {

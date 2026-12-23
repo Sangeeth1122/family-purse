@@ -16,11 +16,11 @@ import {
   IconUser,
   IconUserPlus,
 } from "@tabler/icons-react";
-import { initials } from "@/lib/format";
+import { dateInIndia, formatDate, initials } from "@/lib/format";
 import type { Family, UserRow } from "@/lib/types";
 import PrivacySettings from "@/components/privacy-settings";
-import EditNameSheet from "@/components/edit-name-sheet";
-import InviteMembersSheet from "@/components/invite-members-sheet";
+import NameForm from "@/components/name-form";
+import InviteMembers from "@/components/invite-members";
 
 export default function ProfileView({
   me,
@@ -96,7 +96,7 @@ export default function ProfileView({
             <Row
               leftIcon={<IconCalendar size={16} />}
               k="Member since"
-              v={new Date(me.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
+              v={formatDate(dateInIndia(new Date(me.created_at)))}
             />
             <Row
               leftIcon={<IconUserPlus size={16} />}
@@ -151,10 +151,10 @@ export default function ProfileView({
               </span>
               <div className="flex-1 min-w-0">
                 <div className="text-[12px] font-bold t-tertiary uppercase tracking-[0.02em] mb-[3px]">
-                  Family Invite Link
+                  Invite someone
                 </div>
                 <div className="text-[15px] font-semibold">
-                  Share link or code to invite members
+                  Share your family&apos;s join code
                 </div>
               </div>
               <span className="text-[16px] t-tertiary flex-shrink-0">
@@ -165,14 +165,14 @@ export default function ProfileView({
         </>
       )}
 
-      {family && isAdmin && (
+      {family && (isAdmin || me.can_manage_budgets) && (
         <>
           <div className="section-label">Categories</div>
           <div className="card mx-5 overflow-hidden">
             <Row
               leftIcon={<IconTags size={16} />}
               k="Manage categories"
-              v="Reorder, rename or deactivate"
+              v={isAdmin ? "Add, rename, and mark what is essential" : "Mark what is essential"}
               onTap={() => router.push("/app/family/categories")}
               rightIcon={<IconChevronRight size={14} />}
             />
@@ -190,14 +190,14 @@ export default function ProfileView({
       </div>
 
       {editingName && (
-        <EditNameSheet
+        <NameForm
           current={me.name}
           familyName={family?.name ?? null}
           onClose={() => setEditingName(false)}
         />
       )}
       {editingFamily && family && (
-        <EditNameSheet
+        <NameForm
           current={family.name}
           target="family"
           familyId={family.id}
@@ -205,7 +205,7 @@ export default function ProfileView({
         />
       )}
       {inviting && family && (
-        <InviteMembersSheet
+        <InviteMembers
           familyName={family.name}
           inviteCode={family.invite_code}
           members={members}

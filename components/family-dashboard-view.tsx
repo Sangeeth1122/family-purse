@@ -5,7 +5,7 @@ import Link from "next/link";
 import { IconUserPlus } from "@tabler/icons-react";
 import { formatINR, initials } from "@/lib/format";
 import type { Family, MemberPeriod, UserRow } from "@/lib/types";
-import InviteMembersSheet from "@/components/invite-members-sheet";
+import InviteMembers from "@/components/invite-members";
 import { Line, ScreenHead } from "@/components/ui";
 
 export default function FamilyDashboardView({
@@ -70,7 +70,7 @@ export default function FamilyDashboardView({
       </div>
 
       {inviting && (
-        <InviteMembersSheet
+        <InviteMembers
           familyName={family.name}
           inviteCode={family.invite_code}
           members={members}

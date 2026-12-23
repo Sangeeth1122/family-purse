@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { IconCheck, IconX } from "@tabler/icons-react";
+import { IconCheck } from "@tabler/icons-react";
 import { createClient } from "@/lib/supabase/client";
-import { formatINR, localToday, parseINR, toINRInput } from "@/lib/format";
-import { useEsc } from "@/components/use-esc";
+import { formatINR, todayInIndia, parseINR, toINRInput } from "@/lib/format";
+import Screen from "@/components/screen";
 
 type CheckResult = {
   first: boolean;
@@ -36,14 +36,14 @@ function signed(n: number): string {
  * up to — and the app says how much of the change since last time it cannot
  * account for. That gap is the bank-balance shock, measured instead of felt.
  *
- * Nothing here calls router.refresh() until the sheet closes. Refreshing while
- * it is open re-renders the dashboard underneath, which used to unmount this
- * sheet mid-answer and leave the person staring at the home screen with no
+ * Nothing here calls router.refresh() until it closes. Refreshing while
+ * it is open re-renders the dashboard underneath, which used to unmount it
+ * mid-answer and leave the person staring at the home screen with no
  * idea whether anything had been saved.
  */
-export default function BalanceCheckSheet({ onClose }: { onClose: () => void }) {
+export default function BalanceCheck({ onClose }: { onClose: () => void }) {
   const router = useRouter();
-  const today = localToday();
+  const today = todayInIndia();
   const [amount, setAmount] = useState("");
   const [result, setResult] = useState<CheckResult | null>(null);
   const [logged, setLogged] = useState<number | null>(null);
@@ -55,7 +55,6 @@ export default function BalanceCheckSheet({ onClose }: { onClose: () => void }) 
     onClose();
   }
 
-  useEsc(true, finish);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -107,21 +106,7 @@ export default function BalanceCheckSheet({ onClose }: { onClose: () => void }) 
     result && !result.first ? result.amount - (result.previous_amount ?? 0) : 0;
 
   return (
-    <div
-      className="sheet-overlay"
-      onClick={finish}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="balance-check-title"
-    >
-      <div className="sheet sheet-sticky-action" onClick={(e) => e.stopPropagation()}>
-        <div className="handle" />
-        <div className="sheet-head">
-          <h2 id="balance-check-title">Balance check</h2>
-          <button type="button" className="close-btn" aria-label="Close" onClick={finish}>
-            <IconX size={16} />
-          </button>
-        </div>
+    <Screen title="Balance check" onClose={finish}>
 
         {/* ---------- Asking ---------- */}
         {!result && (
@@ -148,7 +133,7 @@ export default function BalanceCheckSheet({ onClose }: { onClose: () => void }) 
 
             {error && <p className="text-[14px] font-semibold t-red mb-3">{error}</p>}
 
-            <div className="sheet-actions">
+            <div className="screen-actions">
             <button type="submit" className="btn btn-primary w-full" disabled={busy}>
               {busy ? "Checking…" : "Check"}
             </button>
@@ -268,8 +253,7 @@ export default function BalanceCheckSheet({ onClose }: { onClose: () => void }) 
             )}
           </div>
         )}
-      </div>
-    </div>
+    </Screen>
   );
 }
 

@@ -1,12 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { useEsc } from "@/components/use-esc";
+import Screen from "@/components/screen";
 import { useRouter } from "next/navigation";
-import { IconCheck, IconX } from "@tabler/icons-react";
+import { IconCheck } from "@tabler/icons-react";
 import { createClient } from "@/lib/supabase/client";
 import { parseINR, toINRInput } from "@/lib/format";
 import type { Category } from "@/lib/types";
+import { Choice } from "@/components/ui";
 
 const SWATCHES = ["#B0562F", "#C79A3A", "#4A7A5E", "#3E7CA6", "#7A6FA8", "#B0567F", "#5C6B73", "#8A867C"];
 
@@ -19,7 +20,7 @@ export type MonthlyAllocation = {
   amount: number | null;
 };
 
-export default function EditCategorySheet({
+export default function CategoryForm({
   familyId,
   category,
   monthly,
@@ -34,6 +35,7 @@ export default function EditCategorySheet({
   const editing = category !== undefined;
   const [name, setName] = useState(category?.name ?? "");
   const [color, setColor] = useState(category?.color ?? SWATCHES[0]);
+  const [essential, setEssential] = useState(category?.essential ?? true);
   const [budgetOn, setBudgetOn] = useState((monthly?.amount ?? 0) > 0);
   const [budgetAmount, setBudgetAmount] = useState(
     monthly?.amount ? String(monthly.amount) : "",
@@ -87,13 +89,13 @@ export default function EditCategorySheet({
       if (editing) {
         const { error } = await supabase
           .from("categories")
-          .update({ name: name.trim(), color })
+          .update({ name: name.trim(), color, essential })
           .eq("id", category!.id);
         if (error) throw new Error(error.message);
       } else {
         const { data, error } = await supabase
           .from("categories")
-          .insert({ family_id: familyId, name: name.trim(), color, system: false, sort_order: 99 })
+          .insert({ family_id: familyId, name: name.trim(), color, essential, system: false, sort_order: 99 })
           .select("id")
           .single();
         if (error) throw new Error(error.message);
@@ -109,24 +111,9 @@ export default function EditCategorySheet({
     }
   }
 
-  useEsc(true, onClose);
 
   return (
-    <div
-      className="sheet-overlay"
-      onClick={onClose}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="edit-category-title"
-    >
-      <div className="sheet sheet-category sheet-sticky-action" onClick={(e) => e.stopPropagation()}>
-        <div className="handle" />
-        <div className="sheet-head">
-          <h2 id="edit-category-title">{editing ? "Edit category" : "Add category"}</h2>
-          <button type="button" className="close-btn" aria-label="Close" onClick={onClose}>
-            <IconX size={16} />
-          </button>
-        </div>
+    <Screen title={editing ? "Edit category" : "Add category"} onClose={onClose}>
 
         <form onSubmit={onSubmit}>
           <div>
@@ -160,6 +147,17 @@ export default function EditCategorySheet({
                 ))}
               </div>
             </div>
+
+            <Choice
+              label="In reports, count it as"
+              value={essential ? "yes" : "no"}
+              options={[
+                { id: "yes", label: "Essential" },
+                { id: "no", label: "Chose to" },
+              ]}
+              onChange={(v) => setEssential(v === "yes")}
+              hint="You can still change it for a single entry."
+            />
 
             <div className="field">
               <div className="flex items-center justify-between">
@@ -205,14 +203,13 @@ export default function EditCategorySheet({
 
             {error && <p className="text-[14px] font-semibold t-red mb-3">{error}</p>}
 
-            <div className="sheet-actions">
+            <div className="screen-actions">
               <button className="btn btn-primary w-full" disabled={busy || !name.trim()}>
                 {busy ? "Saving…" : "Save category"}
               </button>
             </div>
           </div>
         </form>
-      </div>
-    </div>
+    </Screen>
   );
 }

@@ -17,17 +17,14 @@ import {
   GroupedBars,
   Legend,
   LineChart,
-  OTHER,
   ProfitBars,
   RankedBars,
-  SERIES,
   SplitBar,
   short,
   useTip,
 } from "./chart-kit";
 import * as copy from "@/lib/report-copy";
-import { CARD_NAMES, DEFAULT_ORDER } from "@/lib/report-cards";
-
+import { CARD_NAMES, DEFAULT_ORDER, OTHER, SERIES } from "@/lib/report-cards";
 
 function Card({
   id,
@@ -121,12 +118,15 @@ export default function ReportView({
   offset,
   label,
   printHref,
+  canMark,
 }: {
   data: ReportData;
   view: "month" | "week";
   offset: number;
   label: string;
   printHref: string;
+  /** May mark which categories are essential. */
+  canMark: boolean;
 }) {
   const { call } = useRpc();
   const { bind, node: tipNode } = useTip();
@@ -330,9 +330,11 @@ export default function ReportView({
               />
             </div>
           )}
-          <Link href="/app/categories" className="text-[13px] font-bold t-secondary underline mt-3 inline-block">
-            Change which categories are essential
-          </Link>
+          {canMark && (
+            <Link href="/app/family/categories" className="text-[13px] font-bold t-secondary underline mt-3 inline-block">
+              Change which categories are essential
+            </Link>
+          )}
         </div>
       );
     },
@@ -519,11 +521,13 @@ export default function ReportView({
                 <div className="flex items-center justify-between gap-3">
                   <span className="text-[13.5px] font-bold">{o.name}</span>
                   <span className="text-[13.5px] font-extrabold num">
-                    {o.total === null ? "Not shown" : formatINR(o.total)}
+                    {o.total === null ? (o.view === "none" ? "Not shown" : "In the month only") : formatINR(o.total)}
                   </span>
                 </div>
                 <div className="text-[12.5px] font-semibold t-tertiary mt-1.5 leading-snug">
-                  {o.total === null
+                  {o.total === null && o.view === "total"
+                    ? `${o.name} shares a total for the month, so a week leaves it out.`
+                    : o.total === null
                     ? `${o.name} keeps their entries private, so their income is left out of every figure here rather than hidden inside one.`
                     : "Total only. No figure on this screen is built out of one of their entries."}
                 </div>
@@ -540,7 +544,7 @@ export default function ReportView({
         return (
           <div className="text-[14px] font-semibold t-tertiary mt-3 leading-relaxed">
             {data.projects.length
-              ? "No money has gone through a project this period."
+              ? "No money has gone through a project yet."
               : "No projects yet. A poultry batch, a trip or a build is a project."}
           </div>
         );
@@ -574,7 +578,7 @@ export default function ReportView({
           <div key={p.user_id} className="flex items-center justify-between gap-3 py-2">
             <span className="text-[14px] font-bold">{p.name}</span>
             <span className="text-[14px] font-extrabold num">
-              {p.amount === null ? <span className="t-tertiary font-semibold text-[13px]">Not shown</span> : formatINR(p.amount)}
+              {p.amount === null ? <span className="t-tertiary font-semibold text-[13px]">{p.privacy === "private" ? "Not shown" : "In the month only"}</span> : formatINR(p.amount)}
             </span>
           </div>
         ))}
@@ -584,7 +588,7 @@ export default function ReportView({
     transfers: () =>
       data.transfers.count === 0 ? (
         <div className="text-[14px] font-semibold t-tertiary mt-3">
-          Neither of you moved money to the other this period.
+          You moved no money to or from anyone in the family this period.
         </div>
       ) : (
       <div className="mt-3">
@@ -606,7 +610,7 @@ export default function ReportView({
     categories: "Family spending, biggest first. Colour says essential or not.",
     pace: "What you have spent, against spending it evenly",
     who: "Family spending only. Personal spends are never in here.",
-    small: "Each square is a day. Darker means more of them.",
+    small: "Family spends and your own. Each square is a day, darker means more of them.",
     interest: "What your loans cost, against what they earn",
     sources: "Your sources, biggest first",
     projects: "Profit when a project is closed. Grey means still running.",

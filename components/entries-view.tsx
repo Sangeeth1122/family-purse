@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { IconChevronLeft, IconChevronRight, IconList } from "@tabler/icons-react";
-import { formatINR, localToday } from "@/lib/format";
+import { formatINR, todayInIndia } from "@/lib/format";
 import TransactionRow, { type TxnRowDatum } from "@/components/transaction-row";
 import { Empty } from "@/components/ui";
 
@@ -45,7 +45,7 @@ export default function EntriesView({
   );
   const total = (dir: "in" | "out") => shown.reduce((s, r) => (r.pl && r.dir === dir ? s + r.amount : s), 0);
   const days = [...new Set(shown.map((r) => r.date))];
-  const today = localToday();
+  const today = todayInIndia();
 
   return (
     <div className="min-h-screen pb-28">

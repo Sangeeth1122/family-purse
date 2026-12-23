@@ -1,12 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { useEsc } from "@/components/use-esc";
-import { IconCheck, IconUserPlus, IconX } from "@tabler/icons-react";
+import Screen from "@/components/screen";
+import { IconCheck, IconUserPlus } from "@tabler/icons-react";
 import { initials } from "@/lib/format";
 import type { UserRow } from "@/lib/types";
 
-export default function InviteMembersSheet({
+export default function InviteMembers({
   familyName,
   inviteCode,
   members,
@@ -42,24 +42,9 @@ export default function InviteMembersSheet({
     await copyCode();
   }
 
-  useEsc(true, onClose);
 
   return (
-    <div
-      className="sheet-overlay"
-      onClick={onClose}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="invite-members-title"
-    >
-      <div className="sheet" onClick={(e) => e.stopPropagation()}>
-        <div className="handle" />
-        <div className="sheet-head">
-          <h2 id="invite-members-title">Invite to family</h2>
-          <button type="button" className="close-btn" aria-label="Close" onClick={onClose}>
-            <IconX size={16} />
-          </button>
-        </div>
+    <Screen title="Invite to family" onClose={onClose}>
 
         <div className="flex items-center gap-3">
           <div className="avatar" style={{ width: 44, height: 44, fontSize: 14 }}>
@@ -107,7 +92,6 @@ export default function InviteMembersSheet({
             <IconUserPlus size={16} /> Share join code
           </button>
         </div>
-      </div>
-    </div>
+    </Screen>
   );
 }

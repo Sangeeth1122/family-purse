@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { formatINR, parseINR, toINRInput } from "@/lib/format";
+import { dateInIndia, formatINR, parseINR, todayInIndia, toINRInput } from "@/lib/format";
 import type { Budget, Category } from "@/lib/types";
 import FormPage from "@/components/form-page";
 import { Choice } from "@/components/ui";
@@ -29,9 +29,9 @@ export type EditableBudget = {
 
 function monthOptions() {
   const opts: { value: string; label: string }[] = [];
-  const now = new Date();
+  const [year, month] = todayInIndia().split("-").map(Number);
   for (let i = -12; i <= 12; i++) {
-    const d = new Date(now.getFullYear(), now.getMonth() + i, 1);
+    const d = new Date(year, month - 1 + i, 1);
     const value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
     const label = d.toLocaleString("en-IN", { month: "long", year: "numeric" });
     opts.push({ value, label });
@@ -266,7 +266,7 @@ export default function BudgetForm({
                 onChange={(e) => {
                   setProjectId(e.target.value);
                   const p = projects.find((x) => x.id === e.target.value);
-                  if (p && !startDate) setStartDate(p.created_at.slice(0, 10));
+                  if (p && !startDate) setStartDate(dateInIndia(new Date(p.created_at)));
                 }}
                 required
                 disabled={editing}

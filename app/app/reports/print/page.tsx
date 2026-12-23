@@ -1,14 +1,13 @@
 import { createClient } from "@/lib/supabase/server";
 import { failed } from "@/lib/log-supabase-error";
 import { getMe } from "@/lib/session";
-import { formatINR } from "@/lib/format";
+import { formatDate, formatINR, todayInIndia } from "@/lib/format";
 import { parseOffset, parseView, reportPeriod } from "@/lib/report-period";
 import type { ReportData } from "@/lib/types";
-import { CARD_NAMES, DEFAULT_ORDER } from "@/lib/report-cards";
+import { CARD_NAMES, DEFAULT_ORDER, SERIES, SMALL_SPEND } from "@/lib/report-cards";
 import PrintButton from "@/components/reports/print-button";
-import { GroupedBars, ProfitBars, RankedBars, SERIES, SplitBar } from "@/components/reports/chart-kit";
+import { GroupedBars, ProfitBars, RankedBars, SplitBar } from "@/components/reports/chart-kit";
 import * as copy from "@/lib/report-copy";
-import { SMALL_SPEND } from "../page";
 
 function Section({
   k,
@@ -169,7 +168,7 @@ export default async function ReportPrintPage({
         {d.sources.others.map((other) => (
           <p className="p-row" key={other.user_id}>
             <span>{other.name}</span>
-            <span>{other.total === null ? "Not shown" : formatINR(other.total)}</span>
+            <span>{other.total === null ? (other.view === "none" ? "Not shown" : "In the month only") : formatINR(other.total)}</span>
           </p>
         ))}
       </Section>
@@ -184,7 +183,7 @@ export default async function ReportPrintPage({
             tip: "",
           }))}
         />
-        <p className="p-sub">Grey is a project that is still running, so its bar is cost, not profit.</p>
+        <p className="p-sub">Grey is a project that is still running, so its bar is where it stands so far.</p>
       </Section>
     ) : null,
     personal: (
@@ -192,7 +191,7 @@ export default async function ReportPrintPage({
         {d.personal.map((p) => (
           <p className="p-row" key={p.user_id}>
             <span>{p.name}</span>
-            <span>{p.amount === null ? "Not shown" : formatINR(p.amount)}</span>
+            <span>{p.amount === null ? (p.privacy === "private" ? "Not shown" : "In the month only") : formatINR(p.amount)}</span>
           </p>
         ))}
       </Section>
@@ -211,8 +210,7 @@ export default async function ReportPrintPage({
         <h1>Family Purse — {period.label}</h1>
         <p>
           Made by {me.name} on{" "}
-          {new Date().toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}. It shows what {me.name.split(" ")[0]} can
-          see, and nothing more.
+          {formatDate(todayInIndia())}. It shows what {me.name.split(" ")[0]} can see, and nothing more.
         </p>
         {d.income_hidden.length > 0 && (
           <p className="p-warn">
