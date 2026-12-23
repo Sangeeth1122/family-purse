@@ -4,7 +4,7 @@ import { IconTrendingUp } from "@tabler/icons-react";
 import { createClient } from "@/lib/supabase/server";
 import { failed, logSupabaseError } from "@/lib/log-supabase-error";
 import { formatINR } from "@/lib/format";
-import { summarizeMonth, reportTransactions } from "@/lib/report";
+import { summarizeMonth, reportTransactions, countsInFamilyBudget } from "@/lib/report";
 import RemindersBell from "@/components/reminders/reminders-panel";
 import type { BudgetListItem, Category, Reminder, Transaction, UserRow } from "@/lib/types";
 
@@ -156,16 +156,30 @@ export default async function DashboardPage() {
   ).filter((a) => a.budget_id === monthlyBudget?.id);
   const catBudgetMap = new Map(budgetAllocations.map((a) => [a.category_id, a.amount]));
 
+  // Budget figures count family-purse household spending only. `report` above
+  // is the whole month including personal and project spending, which is right
+  // for the balance card but wrong for anything about the budget.
+  const familyReport = summarizeMonth(
+    reportTransactions(allTxns, from, to).filter(countsInFamilyBudget),
+    catName,
+  );
+
   const pace = categories
     .filter((c) => catBudgetMap.has(c.id))
     .map((c) => ({
       category: c,
       budget: catBudgetMap.get(c.id)!,
-      spent: report.byCategory.find((r) => r.categoryId === c.id)?.amount ?? 0,
+      spent: familyReport.byCategory.find((r) => r.categoryId === c.id)?.amount ?? 0,
     }))
     .sort((a, b) => b.spent / b.budget - a.spent / a.budget);
 
-  const paceTotal = report.expense;
+  // The server already measured this budget, with the one definition every
+  // screen shares. Use its figure whenever it covers the month on screen, so
+  // the dashboard and the Budgets screen cannot drift apart again.
+  const paceTotal =
+    monthlyBudget && monthlyBudget.start_date.slice(0, 7) === monthKeyOnScreen
+      ? monthlyBudget.total_spent
+      : familyReport.expense;
   const budgetTotal = (monthlyBudget?.total_amount ?? 0) + rolloverSurplus;
   const paceLabel = `${bounds.label.split(" ")[0]} budget pace`;
 

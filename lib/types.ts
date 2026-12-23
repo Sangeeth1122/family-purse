@@ -22,6 +22,9 @@ export type Transaction = {
   linked_loan_id: string | null;
   transfer_group_id: string | null;
   account_id?: string | null;
+  /** Whose money this household spending was. Null for income, for
+   *  settlements, and for project rows, which have the project as their home. */
+  purse?: "mine" | "family" | null;
   created_at: string;
   updated_at?: string;
   updated_by?: string | null;

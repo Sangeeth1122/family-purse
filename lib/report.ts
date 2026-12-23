@@ -27,6 +27,21 @@ export function reportTransactions(
   );
 }
 
+/**
+ * The rows the family's monthly budget counts: household spending from a
+ * member's own ledger. Personal spending is excluded, and so is project
+ * spending, which has the project as its home. This mirrors fp_budget_spent()
+ * in migration 0017 exactly — if one changes, change both.
+ */
+export function countsInFamilyBudget(t: Transaction): boolean {
+  return (
+    t.kind === "pl" &&
+    (t.type === "expense" || t.type === "interest_expense") &&
+    t.scope_type === "personal" &&
+    t.purse === "family"
+  );
+}
+
 export type MonthlySummary = {
   income: number;
   expense: number;

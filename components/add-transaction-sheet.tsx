@@ -31,6 +31,8 @@ type PlWrite = {
   spent_through: "credit_card" | "manual" | null;
   card_id: string | null;
   linked_loan_id: string | null;
+  /** Whose money it was. Only personal-scope spending carries one. */
+  purse?: "mine" | "family" | null;
   date: string;
   note: string | null;
 };
@@ -115,6 +117,12 @@ export default function AddTransactionSheet({
     initial?.counterparty_user_id ?? null,
   );
   const [loanId, setLoanId] = useState<string | null>(initial?.linked_loan_id ?? null);
+  // The purse: whose money this spending was. Family is the default, because
+  // most household entry is family spending and the wrong default here is what
+  // quietly corrupts the budget.
+  const [purse, setPurse] = useState<"mine" | "family">(
+    initial?.purse === "mine" ? "mine" : "family",
+  );
   const [openPicker, setOpenPicker] = useState<SubTab | null>(null);
   const [nudge, setNudge] = useState<NudgeOption | null>(null);
   const [writeoffNote, setWriteoffNote] = useState("");
@@ -418,6 +426,9 @@ export default function AddTransactionSheet({
       scope_id: projectMode ? prefill!.projectId! : me!.id,
       amount: settlementAmount,
       category_id: isInterestEdit ? (initial!.type === "interest_income" ? interestReceivedId : interestPaidId) : categoryId,
+      // Income belongs to whoever received it, and a project is its own home,
+      // so neither carries a purse.
+      purse: expenseish && !projectMode ? purse : null,
       spent_through: expenseish ? spentVia : null,
       card_id: expenseish && spentVia === "credit_card" ? cardId : null,
       linked_loan_id: isInterestEdit ? loanId : null,
@@ -476,6 +487,11 @@ export default function AddTransactionSheet({
                 ? cardId
                 : null,
           linked_loan_id: isInterestEdit ? loanId : null,
+          purse:
+            initial!.scope_type === "personal" &&
+            (initial!.type === "expense" || initial!.type === "interest_expense")
+              ? purse
+              : undefined,
         },
       });
       setBusy(false);
@@ -870,6 +886,40 @@ export default function AddTransactionSheet({
                         </div>
                       )}
                     </div>
+
+                    {/* ---------- Whose money: the purse ----------
+                        Family spending is what the monthly household budget
+                        counts. Personal spending is kept out of it entirely,
+                        so this one tap decides whether the budget figure is
+                        true. Income carries no purse (it belongs to whoever
+                        received it) and a project is its own home, so the
+                        field only shows for personal-scope spending. */}
+                    {tab === "expense" && !lockedToProject && (
+                      <div className="field">
+                        <span className="field-label">Whose money</span>
+                        <div className="flex gap-2">
+                          <button
+                            type="button"
+                            className={`chip ${purse === "family" ? "active" : ""}`}
+                            onClick={() => setPurse("family")}
+                          >
+                            Family
+                          </button>
+                          <button
+                            type="button"
+                            className={`chip ${purse === "mine" ? "active" : ""}`}
+                            onClick={() => setPurse("mine")}
+                          >
+                            Mine
+                          </button>
+                        </div>
+                        <p className="text-[11px] font-semibold t-tertiary mt-2">
+                          {purse === "family"
+                            ? "Counts towards the family's monthly budget."
+                            : "Your own spending. The family budget ignores it."}
+                        </p>
+                      </div>
+                    )}
 
                     {(isInterestEdit ||
                       (categoryId === interestPaidId && tab === "expense") ||

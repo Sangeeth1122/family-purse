@@ -175,6 +175,12 @@ export default function TransactionDetailView({
           <Row k="Type" v={TYPE_LABEL[txn.type] ?? txn.type} />
         )}
         {cardName && <Row k="Card" v={cardName} />}
+        {txn.purse && (
+          <Row
+            k="Whose money"
+            v={txn.purse === "family" ? "Family" : "Mine"}
+          />
+        )}
         {txn.kind === "pl" && <Row k="Project" v={projectName ?? "None"} muted={!projectName} />}
         {loanName && (
           <Row
