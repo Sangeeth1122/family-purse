@@ -53,7 +53,10 @@ export default function EntriesView({
         <Link href={`/app/entries?month=${prev}`} className="icon-btn" aria-label="Month before">
           <IconChevronLeft size={18} />
         </Link>
-        <h1 className="text-[18px] font-bold">{label}</h1>
+        <h1 className="text-center">
+          <span className="block text-[12.5px] font-semibold t-tertiary">Entries</span>
+          <span className="block text-[18px] font-bold">{label}</span>
+        </h1>
         {next ? (
           <Link href={`/app/entries?month=${next}`} className="icon-btn" aria-label="Next month">
             <IconChevronRight size={18} />

@@ -25,7 +25,7 @@
  *   npm run db:seed-demo        # this script
  *
  * Demo sign-in (shared password below):
- *   aravind@example.com / revathi@example.com / karthik@example.com
+ *   aravind@example.com / bunny@example.com / karthik@example.com
  */
 import * as dotenv from "dotenv";
 import { createClient, SupabaseClient } from "@supabase/supabase-js";
@@ -68,9 +68,9 @@ const DEMO_USERS = [
   },
   {
     id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2",
-    email: "revathi@example.com",
+    email: "bunny@example.com",
     password: DEMO_PASSWORD,
-    name: "Revathi",
+    name: "Bunny",
   },
   {
     id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3",
@@ -91,17 +91,21 @@ async function upsertUser(supabase: SupabaseClient, u: (typeof DEMO_USERS)[numbe
     user_metadata: { name: u.name },
   });
   if (error) {
-    // Already exists — ensure password matches so it can be used for demo logins.
-    if (error.message.toLowerCase().includes("already been registered")) {
+    // Already exists — ensure email, name and password match so it can be used
+    // for demo logins. An account whose email has since changed here is refused
+    // for its id rather than its email, so look it up by id.
+    const { data: existing } = await supabase.auth.admin.getUserById(u.id);
+    if (existing.user) {
       const { error: updateError } = await supabase.auth.admin.updateUserById(u.id, {
+        email: u.email,
         password: u.password,
         user_metadata: { name: u.name },
       });
       if (updateError) {
-        console.error(`  ${u.email}: could not reset password — ${updateError.message}`);
+        console.error(`  ${u.email}: could not update — ${updateError.message}`);
         return;
       }
-      console.log(`  ${u.email}: already registered (password synced)`);
+      console.log(`  ${u.email}: already registered (details synced)`);
       return;
     }
     console.error(`  ${u.email}: ${error.message}`);
@@ -118,6 +122,14 @@ async function applyCanonicalSeed() {
     await client.connect();
     try {
       await client.query(sql);
+      // 0002 has already run on live projects, so it stays as written. The
+      // second demo member was renamed after it, and is given their name here.
+      const member = DEMO_USERS[1];
+      await client.query("update public.users set name = $1, email = $2 where id = $3", [
+        member.name,
+        member.email,
+        member.id,
+      ]);
       console.log("Canonical demo dataset applied (0002_seed.sql) ✓");
     } finally {
       await client.end();

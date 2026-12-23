@@ -25,7 +25,7 @@ Next.js (App Router) · TypeScript · Tailwind v4 · Supabase/PostgreSQL RLS · 
    ```bash
    npm run db:seed-demo
    ```
-   Sign in with `aravind@example.com` (or revathi/karthik) and the shared demo password
+   Sign in with `aravind@example.com` (or bunny/karthik) and the shared demo password
    (default `FamilyPurse#2026`, override via `DEMO_PASSWORD`).
 
 5. **Run the app:**
@@ -38,7 +38,7 @@ Next.js (App Router) · TypeScript · Tailwind v4 · Supabase/PostgreSQL RLS · 
 | Role   | Email                |
 |--------|----------------------|
 | Admin  | aravind@example.com  |
-| Member | revathi@example.com  |
+| Member | bunny@example.com  |
 | Member | karthik@example.com  |
 
 All use the shared demo password. `aravind@example.com` is the seeded family admin.

@@ -15,11 +15,13 @@ import {
   IconBuildingBank,
   IconReceipt,
   IconList,
+  IconChartBar,
   IconPig,
 } from "@tabler/icons-react";
 import AddTransactionSheet from "@/components/add-transaction-sheet";
 
 const MANAGE = [
+  { href: "/app/entries", label: "Entries", icon: IconList },
   { href: "/app/budgets", label: "Budgets", icon: IconWallet },
   { href: "/app/bills", label: "Bills", icon: IconReceipt },
   { href: "/app/accounts", label: "Accounts", icon: IconBuildingBank },
@@ -39,9 +41,11 @@ export default function PageShell({ children }: { children: React.ReactNode }) {
     pathname.startsWith("/app/dashboard") ||
     pathname.startsWith("/app/categories")
       ? "home"
-      : pathname.startsWith("/app/entries") || pathname.startsWith("/app/transactions")
-        ? "entries"
-        : pathname.startsWith("/app/cards") ||
+      : pathname.startsWith("/app/reports")
+        ? "reports"
+        : pathname.startsWith("/app/entries") ||
+            pathname.startsWith("/app/transactions") ||
+            pathname.startsWith("/app/cards") ||
             pathname.startsWith("/app/loans") ||
             pathname.startsWith("/app/projects") ||
             pathname.startsWith("/app/budgets") ||
@@ -73,7 +77,7 @@ export default function PageShell({ children }: { children: React.ReactNode }) {
 
   const nav = [
     { key: "home", label: "Home", icon: IconHome, href: "/app/dashboard" },
-    { key: "entries", label: "Entries", icon: IconList, href: "/app/entries" },
+    { key: "reports", label: "Reports", icon: IconChartBar, href: "/app/reports" },
     { key: "manage", label: "Manage", icon: IconFolder },
     { key: "profile", label: "Profile", icon: IconUser, href: "/app/profile" },
   ];

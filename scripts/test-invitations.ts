@@ -2,7 +2,7 @@
  * Project invitation live checks (pg 0010).
  *
  * Exercises the invitation RPCs end-to-end against a real Supabase project,
- * using the canonical demo users (aravind admin / revathi + karthik members).
+ * using the canonical demo users (aravind admin / bunny + karthik members).
  *
  * Covers:
  *   invitation creation
@@ -41,7 +41,7 @@ const service = createClient(SRV_URL, serviceKey!);
 
 const GOA = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee1";
 const ARAVIND = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1";
-const REVATHI = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2";
+const BUNNY = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2";
 const KARTHIK = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3";
 
 let passed = 0;
@@ -85,7 +85,7 @@ async function main() {
   const karthik = await asUser("karthik@example.com");
 
   // ------------------------------------------------------------------
-  // 0. Ensure the Goa project is in a known state: Revathi must NOT be
+  // 0. Ensure the Goa project is in a known state: Bunny must NOT be
   //    a member so we can invite her.
   // ------------------------------------------------------------------
   console.log("\n[0] Reset Goa team to Aravind (owner) + Karthik (contributor)");
@@ -110,7 +110,7 @@ async function main() {
       process.exit(1);
     }
   }
-  check(true, "Goa team reset (Aravind owner, Karthik contributor, Revathi absent)");
+  check(true, "Goa team reset (Aravind owner, Karthik contributor, Bunny absent)");
 
   // Clean all previous invitations for Goa
   await service.from("project_invitations").delete().eq("project_id", GOA);
@@ -123,7 +123,7 @@ async function main() {
   {
     const { data, error } = await karthik.rpc("fp_create_project_invitation", {
       p_project: GOA,
-      p_invitee: REVATHI,
+      p_invitee: BUNNY,
       p_role: "contributor",
     });
     check(error !== null, "non-owner contributor is rejected", error?.message);
@@ -139,7 +139,7 @@ async function main() {
   {
     const { data, error } = await aravind.rpc("fp_create_project_invitation", {
       p_project: GOA,
-      p_invitee: REVATHI,
+      p_invitee: BUNNY,
       p_role: "owner",
     });
     check(error === null, "admin creates invitation", error?.message);
@@ -176,7 +176,7 @@ async function main() {
   {
     const { error } = await aravind.rpc("fp_create_project_invitation", {
       p_project: GOA,
-      p_invitee: REVATHI,
+      p_invitee: BUNNY,
       p_role: "viewer",
     });
     check(error !== null, "duplicate pending invitation rejected", error?.message);
@@ -206,8 +206,8 @@ async function main() {
   // ------------------------------------------------------------------
   console.log("\n[6] Cancelled invitation cannot be accepted");
   {
-    const revathi = await asUser("revathi@example.com");
-    const { error } = await revathi.rpc("fp_accept_project_invitation", {
+    const bunny = await asUser("bunny@example.com");
+    const { error } = await bunny.rpc("fp_accept_project_invitation", {
       p_token: token,
     });
     check(error !== null, "cancelled invitation rejected", error?.message);
@@ -221,15 +221,15 @@ async function main() {
   {
     const { data, error } = await aravind.rpc("fp_create_project_invitation", {
       p_project: GOA,
-      p_invitee: REVATHI,
+      p_invitee: BUNNY,
       p_role: "viewer",
     });
     check(error === null, "re-create invitation", error?.message);
     acceptToken = (data as { token: string }).token;
   }
   {
-    const revathi = await asUser("revathi@example.com");
-    const { data, error } = await revathi.rpc("fp_accept_project_invitation", {
+    const bunny = await asUser("bunny@example.com");
+    const { data, error } = await bunny.rpc("fp_accept_project_invitation", {
       p_token: acceptToken,
     });
     check(error === null, "invitee accepts invitation", error?.message);
@@ -243,7 +243,7 @@ async function main() {
       .from("project_members")
       .select("user_id, role")
       .eq("project_id", GOA)
-      .eq("user_id", REVATHI)
+      .eq("user_id", BUNNY)
       .single();
     check(data?.role === "viewer", "membership created with exact role (viewer)");
   }
@@ -263,8 +263,8 @@ async function main() {
   // ------------------------------------------------------------------
   console.log("\n[8] Duplicate acceptance prevented");
   {
-    const revathi = await asUser("revathi@example.com");
-    const { error } = await revathi.rpc("fp_accept_project_invitation", {
+    const bunny = await asUser("bunny@example.com");
+    const { error } = await bunny.rpc("fp_accept_project_invitation", {
       p_token: acceptToken,
     });
     check(error !== null, "duplicate acceptance rejected", error?.message);
@@ -282,7 +282,7 @@ async function main() {
       .delete()
       .eq("project_id", GOA)
       .eq("user_id", KARTHIK);
-    // Create an invitation for Karthik, then have Revathi try to accept it
+    // Create an invitation for Karthik, then have Bunny try to accept it
     const { data, error } = await aravind.rpc("fp_create_project_invitation", {
       p_project: GOA,
       p_invitee: KARTHIK,
@@ -290,8 +290,8 @@ async function main() {
     });
     check(error === null, "invite Karthik (now non-member)", error?.message);
     const karthikToken = (data as { token: string }).token;
-    const revathi = await asUser("revathi@example.com");
-    const { error: acceptErr } = await revathi.rpc("fp_accept_project_invitation", {
+    const bunny = await asUser("bunny@example.com");
+    const { error: acceptErr } = await bunny.rpc("fp_accept_project_invitation", {
       p_token: karthikToken,
     });
     check(acceptErr !== null, "wrong user cannot accept", acceptErr?.message);
@@ -326,7 +326,7 @@ async function main() {
       // Foreign user cannot create an invitation for Goa
       const { error: createErr } = await foreign.rpc("fp_create_project_invitation", {
         p_project: GOA,
-        p_invitee: REVATHI,
+        p_invitee: BUNNY,
         p_role: "contributor",
       });
       check(createErr !== null, "foreign-family user cannot create invitation", createErr?.message);

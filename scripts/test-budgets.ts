@@ -2,7 +2,7 @@
  * Budget live checks (pg 0012).
  *
  * Exercises the budget RPCs end-to-end against a real Supabase project,
- * using the canonical demo users (aravind admin / revathi + karthik members).
+ * using the canonical demo users (aravind admin / bunny + karthik members).
  *
  * Covers:
  *   Create Monthly Budget
@@ -37,7 +37,7 @@ const DEMO_PASSWORD = "FamilyPurse#2026";
 
 const GOA = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee1";
 const ARAVIND = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1";
-const REVATHI = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2";
+const BUNNY = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2";
 const KARTHIK = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3";
 const CAT_FOOD = "cccccccc-cccc-4ccc-8ccc-ccccccccccc1";
 const CAT_TRAVEL = "cccccccc-cccc-4ccc-8ccc-ccccccccccc2";

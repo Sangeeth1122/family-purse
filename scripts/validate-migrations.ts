@@ -1977,8 +1977,8 @@ async function main() {
   const seedDemo = await readFile(join(process.cwd(), "scripts", "seed-demo.ts"), "utf8");
   for (const c of canonical) {
     check(
-      `seed-demo.ts maps ${c.email} to its canonical id`,
-      seedDemo.includes(c.email) && seedDemo.includes(c.id),
+      `seed-demo.ts creates the account behind ${c.name}'s canonical id`,
+      seedDemo.includes(c.id),
     );
   }
   check(

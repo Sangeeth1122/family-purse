@@ -60,7 +60,7 @@ function MeTab({ d }: { d: HomeData }) {
       <NeedsAttention items={d.attention} today={d.today} />
       <MyMoney d={d} />
 
-      <Section title={`${monthName(d.month)}, your money`} href="/app/entries">
+      <Section title={`${monthName(d.month)}, your money`} href="/app/entries" link="See entries">
         <Line k="Income" v={formatINR(d.my_income)} tone={d.my_income > 0 ? "green" : undefined} />
         <Line k="Spent" v={formatINR(spent)} strong />
         <div className="pl-3 border-l-2" style={{ borderColor: "var(--border)" }}>
@@ -193,7 +193,7 @@ function FamilyTab({ d }: { d: HomeData }) {
       )}
 
       {givers.length > 0 && (
-        <Section title="Who spent it, family spending">
+        <Section title="Who spent it, family spending" href="/app/entries" link="See entries">
           {givers.map((p) => (
             <Link key={p.user_id} href={`/app/family/${p.user_id}`} className="block">
               <Line k={p.name} v={formatINR(p.family)} />
@@ -312,14 +312,24 @@ function TopCategories({ title, rows }: { title: string; rows: HomeData["my_top"
   );
 }
 
-function Section({ title, href, children }: { title: string; href?: string; children: React.ReactNode }) {
+function Section({
+  title,
+  href,
+  link = "See all",
+  children,
+}: {
+  title: string;
+  href?: string;
+  link?: string;
+  children: React.ReactNode;
+}) {
   return (
     <div className="card px-4 py-3.5 mb-2.5">
       <div className="flex items-center justify-between mb-1">
         <span className="text-[14px] font-bold">{title}</span>
         {href && (
-          <Link href={href} className="text-[13px] font-semibold t-secondary">
-            See all
+          <Link href={href} className="text-[13px] font-semibold t-secondary shrink-0">
+            {link}
           </Link>
         )}
       </div>

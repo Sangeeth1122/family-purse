@@ -36,7 +36,7 @@ const DEMO_PASSWORD = process.env.DEMO_PASSWORD ?? "FamilyPurse#2026";
 
 const U = {
   aravind: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
-  revathi: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2",
+  bunny: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2",
   karthik: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3",
 };
 const CARD_HDFC = "dddddddd-dddd-4ddd-8ddd-ddddddddddd1";
@@ -141,13 +141,13 @@ async function main() {
 
   // ------------------------------------------------------------------
   console.log("\nB. Engine create — P&L");
-  const { data: revathi } = await service.from("users").select("id").eq("id", U.revathi).single();
+  const { data: bunny } = await service.from("users").select("id").eq("id", U.bunny).single();
   const wrongScope = await aravind.rpc("fp_create_transaction", {
     p_payload: {
       kind: "pl",
       type: "expense",
       scope_type: "personal",
-      scope_id: revathi?.id,
+      scope_id: bunny?.id,
       amount: 100,
       category_id: CAT.food,
       spent_through: "manual",
@@ -479,7 +479,7 @@ async function main() {
   console.log("\nK. RLS read visibility");
   const { data: asMember } = await karthik.from("transactions").select("id");
   check("Member sees family transactions (full visibility)", (asMember ?? []).length >= 24, asMember?.length);
-  const { data: profiles } = await karthik.from("users").select("id").eq("id", U.revathi);
+  const { data: profiles } = await karthik.from("users").select("id").eq("id", U.bunny);
   check("Member reads family members' profiles", (profiles ?? []).length === 1);
 
   // ------------------------------------------------------------------
