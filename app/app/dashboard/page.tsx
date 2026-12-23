@@ -6,7 +6,10 @@ import { failed, logSupabaseError } from "@/lib/log-supabase-error";
 import { formatINR } from "@/lib/format";
 import { summarizeMonth, reportTransactions, countsInFamilyBudget } from "@/lib/report";
 import RemindersBell from "@/components/reminders/reminders-panel";
-import type { BudgetListItem, Category, Reminder, Transaction, UserRow } from "@/lib/types";
+import BillsDueCard from "@/components/bills-due-card";
+import BalanceCheckCard from "@/components/balance-check-card";
+import { billsNeedingAttention } from "@/lib/bills";
+import type { BudgetListItem, Category, RecurringBill, Reminder, Transaction, UserRow } from "@/lib/types";
 
 function monthBounds(d = new Date()) {
   const from = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-01`;
@@ -63,7 +66,8 @@ export default async function DashboardPage() {
   const syncRes = await supabase.rpc("fp_sync_reminders");
   if (syncRes.error) logSupabaseError("dashboard/sync-reminders", syncRes.error);
 
-  const [membersRes, catsRes, txnsRes, budgetsRes, allocsRes, remindersRes, billsRes] = await Promise.all([
+  const [membersRes, catsRes, txnsRes, budgetsRes, allocsRes, remindersRes, billsRes, checksRes] =
+    await Promise.all([
     supabase.from("users").select("*").order("created_at"),
     supabase.from("categories").select("*").order("sort_order"),
     supabase.from("transactions").select("*"),
@@ -71,6 +75,11 @@ export default async function DashboardPage() {
     supabase.from("budget_category_allocations").select("*"),
     supabase.from("reminders").select("*").eq("status", "pending").order("due_date"),
     supabase.from("recurring_bills").select("*").eq("active", true),
+    supabase
+      .from("balance_checks")
+      .select("*")
+      .order("checked_on", { ascending: false })
+      .limit(1),
   ]);
 
   if (membersRes.error || catsRes.error || txnsRes.error)
@@ -83,6 +92,7 @@ export default async function DashboardPage() {
   logSupabaseError("dashboard/allocations", allocsRes.error);
   logSupabaseError("dashboard/reminders", remindersRes.error);
   logSupabaseError("dashboard/recurring-bills", billsRes.error);
+  logSupabaseError("dashboard/balance-checks", checksRes.error);
 
   const members = (membersRes.data ?? []) as UserRow[];
   const categories = (catsRes.data ?? []) as Category[];
@@ -90,7 +100,18 @@ export default async function DashboardPage() {
   const budgets = (budgetsRes.data ?? []) as BudgetListItem[];
   const activeBudgets = budgets.filter((b) => b.active);
   const rawReminders = (remindersRes.data ?? []) as Reminder[];
-  const recurringBills = (billsRes.data ?? []) as { id: string; name: string; amount: number; due_day: number; category_id: string | null }[];
+  const recurringBills = (billsRes.data ?? []) as RecurringBill[];
+
+  // Bills that have come due and nobody has confirmed. A missed rent or EMI
+  // is the biggest single hole a month's figures can have.
+  const billsDue = billsNeedingAttention(recurringBills, new Date());
+
+  // How long since this person last said what their accounts actually hold.
+  const lastCheck = (checksRes.data ?? [])[0] as { checked_on: string } | undefined;
+  const daysSinceCheck = lastCheck
+    ? Math.floor((Date.now() - Date.parse(`${lastCheck.checked_on}T00:00:00`)) / 86400000)
+    : null;
+  const promptBalanceCheck = daysSinceCheck === null || daysSinceCheck >= 7;
 
   // Dashboard month. Normally the current calendar month; when it has no
   // transactions (e.g. the month just rolled over and the family's canonical
@@ -328,6 +349,10 @@ export default async function DashboardPage() {
           </Link>
         </div>
       )}
+
+      <BillsDueCard bills={billsDue} />
+
+      {promptBalanceCheck && <BalanceCheckCard daysSince={daysSinceCheck} />}
 
       {/* Top mover (mockup: padding 14px, 32px red icon tile, title 12px / sub 11px) */}
       {topMover ? (

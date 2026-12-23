@@ -137,9 +137,22 @@ export type RecurringBill = {
   due_day: number;
   frequency: "monthly" | "weekly" | "yearly";
   active: boolean;
+  /** The spend type a logged bill carries. Rent is family; a gym is personal. */
+  purse: "personal" | "family";
+  /** When a spend was last logged from this bill. Null means never. */
+  last_logged_on: string | null;
   created_by: string | null;
   created_at: string;
   updated_at: string;
+};
+
+export type BalanceCheck = {
+  id: string;
+  family_id: string;
+  user_id: string;
+  checked_on: string;
+  amount: number;
+  created_at: string;
 };
 
 export type UserRow = {

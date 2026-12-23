@@ -13,6 +13,7 @@ import {
   IconFolderOpen,
   IconWallet,
   IconBuildingBank,
+  IconReceipt,
 } from "@tabler/icons-react";
 import AddTransactionSheet from "@/components/add-transaction-sheet";
 
@@ -178,6 +179,17 @@ export default function PageShell({ children }: { children: React.ReactNode }) {
                     >
                       <IconBuildingBank size={17} stroke={1.8} />
                       Accounts
+                    </button>
+                    <button
+                      type="button"
+                      className="manage-menu-item"
+                      onClick={() => {
+                        setManageOpen(false);
+                        router.push("/app/bills");
+                      }}
+                    >
+                      <IconReceipt size={17} stroke={1.8} />
+                      Bills
                     </button>
                   </div>
                 )}
