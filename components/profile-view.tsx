@@ -15,6 +15,7 @@ import {
   IconTrash,
   IconUser,
   IconUserPlus,
+  IconPalette,
 } from "@tabler/icons-react";
 import { dateInIndia, formatDate, initials } from "@/lib/format";
 import type { Family, UserRow } from "@/lib/types";
@@ -49,35 +50,39 @@ export default function ProfileView({
 
   return (
     <div className="min-h-screen pb-24">
-      <div className="px-5 pt-5 pb-1">
-        <h1 className="text-[22px] font-bold" style={{ letterSpacing: "-0.01em" }}>
-          Profile
-        </h1>
+      <div className="px-4 pt-5 pb-1">
+        <p className="text-[12.5px] font-semibold t-secondary">You</p>
+        <h1 className="text-[20px] font-extrabold">Profile</h1>
       </div>
 
-      <div className="flex flex-col items-center pt-6 pb-6">
-        <div className="relative">
-          <div className="avatar" style={{ width: 76, height: 76, fontSize: 26 }}>
+      <div className="hero mx-4 mt-2.5 mb-1">
+        <div className="flex items-center gap-3.5">
+          <div
+            className="flex items-center justify-center rounded-2xl text-[22px] font-extrabold shrink-0"
+            style={{ width: 58, height: 58, background: "var(--on-hero-chip)" }}
+          >
             {initials(me.name)}
+          </div>
+          <div className="min-w-0">
+            <div className="text-[20px] font-extrabold truncate">{me.name}</div>
+            <p className="text-[12.5px] font-semibold hero-soft mt-0.5">
+              {me.role === "admin" ? "Admin of the family" : "Member"}
+              {family ? ` · ${family.name}` : ""}
+            </p>
           </div>
           <button
             type="button"
             aria-label="Edit name"
-            className="absolute -bottom-0.5 -right-0.5 w-6 h-6 rounded-full bg-[var(--card)] border flex items-center justify-center t-secondary"
-            style={{ borderColor: "var(--border)" }}
+            className="hero-chip ml-auto shrink-0"
+            style={{ cursor: "pointer" }}
             onClick={() => setEditingName(true)}
           >
-            <IconPencil size={12} />
+            <IconPencil size={13} />
           </button>
         </div>
-        <div className="text-[19px] font-bold mt-3">{me.name}</div>
-        <p className="text-[13.5px] font-semibold t-tertiary mt-0.5">
-          {me.role === "admin" ? "Admin" : "Member"}
-          {family ? ` · ${family.name}` : ""}
-        </p>
       </div>
 
-      <div className="card mx-5 overflow-hidden">
+      <div className="card mx-4 overflow-hidden">
         <Row leftIcon={<IconUser size={16} />} k="Name" v={me.name} onTap={() => setEditingName(true)} rightIcon={<IconPencil size={14} />} />
         <Row leftIcon={<IconMail size={16} />} k="Email" v={defaultEmail} />
       </div>
@@ -85,7 +90,7 @@ export default function ProfileView({
       {family && (
         <>
           <div className="section-label">Family</div>
-          <div className="card mx-5 overflow-hidden">
+          <div className="card mx-4 overflow-hidden">
             <Row
               leftIcon={<IconHome size={16} />}
               k="Family"
@@ -117,8 +122,19 @@ export default function ProfileView({
             familyDefault={isAdmin ? family.default_privacy : null}
             hasOthers={members.length > 1}
           />
+          <div className="section-label">Yours alone</div>
+          <div className="card mx-4 overflow-hidden">
+            <Row
+              leftIcon={<IconPalette size={16} />}
+              k="Appearance"
+              v="Theme and night mode"
+              onTap={() => router.push("/app/profile/appearance")}
+              rightIcon={<IconChevronRight size={14} />}
+            />
+          </div>
+
           <div className="section-label">Your entries</div>
-          <div className="card mx-5 overflow-hidden">
+          <div className="card mx-4 overflow-hidden">
             <Row
               leftIcon={<IconCash size={16} />}
               k="Income sources"
@@ -139,7 +155,7 @@ export default function ProfileView({
 
       {family && isAdmin && (
         <>
-          <div className="mx-5 mt-3">
+          <div className="mx-4 mt-3">
             <button
               type="button"
               className="card w-full p-4 flex items-center gap-3 text-left"
@@ -168,7 +184,7 @@ export default function ProfileView({
       {family && (isAdmin || me.can_manage_budgets) && (
         <>
           <div className="section-label">Categories</div>
-          <div className="card mx-5 overflow-hidden">
+          <div className="card mx-4 overflow-hidden">
             <Row
               leftIcon={<IconTags size={16} />}
               k="Manage categories"
@@ -180,7 +196,7 @@ export default function ProfileView({
         </>
       )}
 
-      <div className="mx-5 mt-6">
+      <div className="mx-4 mt-6">
         <button type="button" className="btn btn-danger w-full" onClick={onLogout}>
           <IconLogout size={16} /> Log out
         </button>

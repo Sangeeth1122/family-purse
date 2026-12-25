@@ -166,3 +166,72 @@ export function Signed({ amount }: { amount: number }) {
     </span>
   );
 }
+
+/** The month, drawn as a ring. Sits on a hero card, so its colours come from
+ *  the hero's own tokens rather than the page's. */
+export function Ring({
+  pct,
+  label,
+  sub,
+  size = 104,
+  stroke = 11,
+}: {
+  pct: number;
+  label: string;
+  sub?: string;
+  size?: number;
+  stroke?: number;
+}) {
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  const used = Math.min(100, Math.max(0, pct));
+  return (
+    <div className="relative shrink-0" style={{ width: size, height: size }}>
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
+        <g transform={`rotate(-90 ${size / 2} ${size / 2})`}>
+          <circle
+            cx={size / 2}
+            cy={size / 2}
+            r={r}
+            fill="none"
+            stroke="var(--on-hero-chip)"
+            strokeWidth={stroke}
+          />
+          <circle
+            cx={size / 2}
+            cy={size / 2}
+            r={r}
+            fill="none"
+            stroke="var(--accent)"
+            strokeWidth={stroke}
+            strokeLinecap="round"
+            strokeDasharray={c}
+            strokeDashoffset={c * (1 - used / 100)}
+          />
+        </g>
+      </svg>
+      <div className="absolute inset-0 flex flex-col items-center justify-center leading-none">
+        <span className="text-[20px] font-extrabold num">{label}</span>
+        {sub && <span className="text-[10.5px] font-semibold hero-soft mt-1">{sub}</span>}
+      </div>
+    </div>
+  );
+}
+
+/** One of the three figures along the bottom of a hero card. */
+export function HeroFigure({
+  k,
+  v,
+  accent,
+}: {
+  k: string;
+  v: React.ReactNode;
+  accent?: boolean;
+}) {
+  return (
+    <div className="min-w-0">
+      <div className="text-[11px] font-semibold hero-soft">{k}</div>
+      <div className={`text-[15px] font-extrabold num mt-1 ${accent ? "hero-accent" : ""}`}>{v}</div>
+    </div>
+  );
+}

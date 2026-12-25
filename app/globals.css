@@ -1,21 +1,171 @@
 @import "tailwindcss";
 
-:root {
-  --bg: #f7f4ee;
-  --card: #fdfcfa;
-  --border: rgba(0, 0, 0, 0.07);
-  --shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
-  --shadow-modal: 0 8px 24px rgba(0, 0, 0, 0.12);
-  --text: #1a1a18;
-  --text-secondary: #8a867c;
-  --text-tertiary: #a8a398;
-  --red: #b0562f;
-  --green: #4a7a5e;
-  --blue: #3e7ca6;
-  --radius-card: 12px;
-  --radius-btn: 8px;
+/* ---------------------------------------------------------------
+   Themes.
+
+   Every colour in the app comes from the variables below, so adding or
+   changing a theme means changing this block and nothing else. Never
+   hard-code a colour in a component.
+
+   data-theme on <html> picks the palette, data-dark picks night. Both
+   are set before the first paint by the small script in app/layout.tsx,
+   so the page never flashes the wrong colours.
+   --------------------------------------------------------------- */
+
+/* Deep ocean — the default. */
+:root,
+html[data-theme="ocean"] {
+  --hero: #0b6fa4;
+  --on-hero: #ffffff;
+  /* Solid controls on the page: buttons, chosen chips, the add button. */
+  --ink: #0b6fa4;
+  --on-ink: #ffffff;
+  /* The same colour used as text or an icon on a card. */
+  --ink-text: #0b6fa4;
+  --on-hero-soft: rgba(255, 255, 255, 0.82);
+  --on-hero-line: rgba(255, 255, 255, 0.18);
+  --on-hero-chip: rgba(255, 255, 255, 0.16);
+  --accent: #ffc46b;
+  --p1: #0b6fa4;
+  --p2: #0e8a6a;
+  --p1-soft: #a9d3ea;
+  --bg: #f3f8fc;
+  --card: #ffffff;
+  --track: #e5edf3;
+  --rule: #edf2f6;
+  --nav-pill: #e2eff8;
+  --nav-ink: #0b6fa4;
+  --dashed: #c2d8e6;
+  --text: #15161c;
+  --text-secondary: #6a6e7d;
+  --text-tertiary: #5c5f6b;
+  --red: #b8431b;
+  --red-bg: #ffe4da;
+  --green: #0e8a6a;
+  --blue: #0b6fa4;
+  --border: transparent;
+  --shadow: 0 6px 20px rgba(29, 31, 61, 0.07);
+  --shadow-sm: 0 4px 14px rgba(29, 31, 61, 0.08);
+  --shadow-hero: 0 12px 28px rgba(11, 111, 164, 0.3);
+  --shadow-nav: 0 10px 28px rgba(29, 31, 61, 0.14);
+  --shadow-modal: 0 18px 44px rgba(29, 31, 61, 0.22);
+  --radius-card: 22px;
+  --radius-btn: 15px;
   --radius-lg: 28px;
-  --frame-bg: #e9e4d8;
+  --frame-bg: #dfe9f1;
+}
+
+/* Pastel sage — soft green, dark text on the hero. */
+html[data-theme="sage"] {
+  --hero: #d9e8df;
+  --on-hero: #16261e;
+  --ink: #2f6b52;
+  --on-ink: #ffffff;
+  --ink-text: #2f6b52;
+  --on-hero-soft: rgba(22, 38, 30, 0.66);
+  --on-hero-line: rgba(22, 38, 30, 0.14);
+  --on-hero-chip: rgba(22, 38, 30, 0.08);
+  --accent: #9a5324;
+  --p1: #3c7a63;
+  --p2: #2f6f8c;
+  --p1-soft: #b9d6c6;
+  --bg: #f7fbf8;
+  --track: #e3eee7;
+  --rule: #ecf3ee;
+  --nav-pill: #ddede3;
+  --nav-ink: #2f6b52;
+  --dashed: #c3d9cb;
+  --green: #3c7a63;
+  --blue: #2f6f8c;
+  --shadow-hero: 0 12px 28px rgba(60, 122, 99, 0.18);
+  --frame-bg: #e3eee7;
+}
+
+/* Monochrome — black, white and grey. */
+html[data-theme="mono"] {
+  --hero: #1b1d23;
+  --on-hero: #ffffff;
+  --ink: #1b1d23;
+  --on-ink: #ffffff;
+  --ink-text: #1b1d23;
+  --on-hero-soft: rgba(255, 255, 255, 0.76);
+  --on-hero-line: rgba(255, 255, 255, 0.18);
+  --on-hero-chip: rgba(255, 255, 255, 0.14);
+  --accent: #ffffff;
+  --p1: #1b1d23;
+  --p2: #767e8c;
+  --p1-soft: #c9cdd4;
+  --bg: #f4f5f7;
+  --track: #e4e6ea;
+  --rule: #eceef1;
+  --nav-pill: #e8eaee;
+  --nav-ink: #1b1d23;
+  --dashed: #c9cdd4;
+  --red: #8c3a1e;
+  --red-bg: #eeeaE8;
+  --green: #3f6b57;
+  --blue: #1b1d23;
+  --shadow-hero: 0 12px 28px rgba(27, 29, 35, 0.26);
+  --frame-bg: #e4e6ea;
+}
+
+/* Night. The page and the cards go dark; the hero card keeps its own
+   colour, which is what makes it still feel like the same app. */
+html[data-dark="1"] {
+  --bg: #0d1318;
+  --card: #151e26;
+  --track: #22303b;
+  --rule: #1f2b34;
+  --dashed: #2e3e4a;
+  --text: #e9eef3;
+  --text-secondary: #98a4af;
+  --text-tertiary: #8b97a2;
+  --nav-pill: #123245;
+  --nav-ink: #6fc2ee;
+  --ink-text: #6fc2ee;
+  --p1: #4aa8dd;
+  --p2: #3fb996;
+  --p1-soft: #2a5f7d;
+  --red: #ff9e73;
+  --red-bg: #3a2217;
+  --green: #5bc9a3;
+  --blue: #6fc2ee;
+  --shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+  --shadow-sm: 0 4px 14px rgba(0, 0, 0, 0.4);
+  --shadow-nav: 0 10px 28px rgba(0, 0, 0, 0.5);
+  --shadow-modal: 0 18px 44px rgba(0, 0, 0, 0.6);
+  --frame-bg: #070b0e;
+}
+
+html[data-theme="sage"][data-dark="1"] {
+  --nav-pill: #16302a;
+  --nav-ink: #7fd0ad;
+  --ink-text: #7fd0ad;
+  --blue: #7fd0ad;
+  --green: #7fd0ad;
+  --p1: #7fd0ad;
+  --p2: #7cc0dd;
+}
+
+html[data-theme="mono"][data-dark="1"] {
+  --hero: #e9eef3;
+  --on-hero: #0d1318;
+  --on-hero-soft: rgba(13, 19, 24, 0.66);
+  --on-hero-line: rgba(13, 19, 24, 0.14);
+  --on-hero-chip: rgba(13, 19, 24, 0.08);
+  --accent: #0d1318;
+  --nav-pill: #242b33;
+  --nav-ink: #e9eef3;
+  --ink: #e9eef3;
+  --on-ink: #0d1318;
+  --ink-text: #e9eef3;
+  --blue: #cfd6de;
+  --p1: #e9eef3;
+  --p2: #98a4af;
+  --p1-soft: #4b5661;
+  --red: #ff9e73;
+  --red-bg: #2a2320;
+  --green: #a8b4bf;
 }
 
 @theme inline {
@@ -61,7 +211,7 @@ body {
      app/layout.tsx is what makes these env() values non-zero. */
   padding-top: env(safe-area-inset-top);
   padding-right: env(safe-area-inset-right);
-  padding-bottom: calc(76px + env(safe-area-inset-bottom));
+  padding-bottom: calc(100px + env(safe-area-inset-bottom));
   padding-left: env(safe-area-inset-left);
   box-sizing: border-box;
 }
@@ -73,9 +223,56 @@ body {
 /* ---- Cards ---- */
 .card {
   background: var(--card);
-  border: 1px solid var(--border);
+  border: none;
   border-radius: var(--radius-card);
   box-shadow: var(--shadow);
+}
+
+/* A card that leads the screen: the month, the amount, the one answer. */
+.hero {
+  background: var(--hero);
+  color: var(--on-hero);
+  border-radius: 26px;
+  box-shadow: var(--shadow-hero);
+  padding: 16px 18px;
+}
+.hero-soft { color: var(--on-hero-soft); }
+.hero-rule { border-top: 1px solid var(--on-hero-line); }
+.hero-chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  background: var(--on-hero-chip); border-radius: 999px;
+  padding: 5px 11px; font-size: 12px; font-weight: 700;
+}
+.hero-accent { color: var(--accent); }
+
+/* Rows that belong together sit in one card, split by hairlines. */
+.rows {
+  background: var(--card); border-radius: var(--radius-card);
+  box-shadow: var(--shadow); overflow: hidden;
+}
+.rows > * + * { border-top: 1px solid var(--rule); }
+.row {
+  display: flex; align-items: center; gap: 12px;
+  padding: 13px 15px; width: 100%; text-align: left;
+  color: var(--text); background: none; border: none;
+  font-family: inherit; cursor: pointer;
+}
+.row-icon {
+  width: 34px; height: 34px; border-radius: 11px; flex-shrink: 0;
+  background: var(--nav-pill); color: var(--ink-text);
+  display: flex; align-items: center; justify-content: center;
+}
+
+/* Your own money. Never inside a family card, always marked. */
+.mine {
+  border: 1.5px dashed var(--dashed);
+  border-radius: var(--radius-card);
+  background: var(--card);
+  padding: 15px 16px;
+}
+.mine-label {
+  font-size: 11px; font-weight: 700; letter-spacing: 0.05em;
+  text-transform: uppercase; color: var(--text-secondary);
 }
 
 /* ---- Text helpers ---- */
@@ -88,9 +285,9 @@ body {
 /* ---- Icon button ---- */
 .icon-btn {
   width: 42px; height: 42px;
-  border-radius: var(--radius-btn);
+  border-radius: 14px;
   display: flex; align-items: center; justify-content: center;
-  background: var(--card); border: 1px solid var(--border);
+  background: var(--card); border: none; box-shadow: var(--shadow-sm);
   color: var(--text); flex-shrink: 0;
   cursor: pointer;
 }
@@ -98,35 +295,36 @@ body {
 /* ---- Buttons ---- */
 .btn {
   display: flex; align-items: center; justify-content: center; gap: 6px;
-  padding: 14px; border-radius: var(--radius-btn);
+  padding: 15px; border-radius: 18px;
   font-weight: 700; font-size: 16px; cursor: pointer;
   border: 1px solid transparent; text-align: center;
 }
-.btn-primary { background: var(--text); color: var(--bg); }
-.btn-secondary { background: var(--card); border-color: var(--border); color: var(--text); }
-.btn-ghost { background: transparent; color: var(--text-secondary); font-weight: 600; border: 1px dashed rgba(0, 0, 0, 0.15); }
-.btn-danger { background: transparent; color: var(--red); border: 1px solid var(--border); }
+.btn-primary { background: var(--ink); color: var(--on-ink); }
+.btn-secondary { background: var(--card); box-shadow: var(--shadow-sm); color: var(--text); }
+.btn-ghost { background: transparent; color: var(--text-secondary); font-weight: 600; border: 1.5px dashed var(--dashed); }
+.btn-danger { background: var(--card); color: var(--red); box-shadow: var(--shadow-sm); }
 .btn-red { background: var(--red); color: #fff; }
 
 /* ---- Inputs ---- */
 .field { display: block; margin-bottom: 18px; }
 .field-label {
-  display: block; font-size: 13.5px; font-weight: 700; color: var(--text-secondary);
-  text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px;
+  display: block; font-size: 13px; font-weight: 700; color: var(--text-secondary);
+  margin-bottom: 8px;
 }
 .input {
   width: 100%; padding: 14px 15px; border-radius: var(--radius-btn);
-  border: 1px solid var(--border); background: var(--card);
+  border: 1.5px solid var(--track); background: var(--card);
   font-family: inherit; font-size: 17px; font-weight: 600; color: var(--text);
   font-variant-numeric: tabular-nums;
 }
 .input::placeholder { color: var(--text-tertiary); font-weight: 500; }
+.input:focus { outline: none; border-color: var(--ink-text); }
 .field-hint { font-size: 13px; color: var(--text-tertiary); font-weight: 500; margin-top: 7px; line-height: 1.4; }
 
 /* ---- Select box (looks like a field but is a picker) ---- */
 .select-box {
   display: flex; align-items: center; justify-content: space-between;
-  padding: 14px 15px; border-radius: var(--radius-btn); border: 1px solid var(--border);
+  padding: 14px 15px; border-radius: var(--radius-btn); border: 1.5px solid var(--track);
   background: var(--card); font-size: 16px; font-weight: 600; color: var(--text);
   cursor: pointer;
 }
@@ -134,46 +332,45 @@ body {
 
 /* ---- Segmented control ---- */
 .segmented {
-  display: flex; background: rgba(0, 0, 0, 0.05); border-radius: 10px; padding: 3px;
+  display: flex; background: var(--track); border-radius: 16px; padding: 3px;
 }
 .seg {
-  flex: 1; text-align: center; padding: 11px; border-radius: 8px;
+  flex: 1; text-align: center; padding: 9px; border-radius: 13px;
   font-size: 15px; font-weight: 700; color: var(--text-secondary);
   display: flex; align-items: center; justify-content: center; gap: 5px;
   cursor: pointer;
 }
-.seg.active { background: var(--card); color: var(--text); box-shadow: var(--shadow); }
-.seg.active.expense { color: var(--red); }
-.seg.active.revenue { color: var(--green); }
+.seg.active { background: var(--ink); color: var(--on-ink); }
+.seg.active.expense { background: var(--red); color: #fff; }
+.seg.active.revenue { background: var(--green); color: #fff; }
 
 /* ---- Big amount field ---- */
-.amt-field { display: flex; align-items: baseline; justify-content: center; gap: 1px; padding: 6px 0 16px; }
-.amt-field .curr { font-size: 22px; font-weight: 600; color: var(--text-tertiary); }
+.amt-field { display: flex; align-items: baseline; justify-content: center; gap: 2px; padding: 2px 0 6px; }
+.amt-field .curr { font-size: 26px; font-weight: 700; color: var(--on-hero-soft); }
 .amt-input {
   width: 100%; border: none; background: none; font-family: inherit;
-  font-size: 40px; font-weight: 700; text-align: center;
-  font-variant-numeric: tabular-nums; color: var(--text); caret-color: var(--text);
+  font-size: 46px; font-weight: 800; text-align: center; letter-spacing: -1px;
+  font-variant-numeric: tabular-nums; color: var(--on-hero); caret-color: var(--on-hero);
 }
 .amt-input:focus { outline: none; }
-.amt-input:focus-visible { outline: none; box-shadow: inset 0 -2px 0 0 var(--blue); }
-.amt-input.expense { color: var(--red); }
-.amt-input.revenue { color: var(--green); }
-.amt-input::placeholder { color: var(--text-tertiary); font-size: 28px; }
+.amt-input:focus-visible { outline: none; box-shadow: inset 0 -2px 0 0 var(--on-hero-line); }
+
+.amt-input::placeholder { color: var(--on-hero-soft); font-size: 34px; }
 
 /* ---- Sub-chips (Transfer: To Person / To Card / To Loan) ---- */
 .sub-chips { display: flex; gap: 8px; margin-bottom: 18px; }
 .sub-chip {
-  flex: 1; text-align: center; padding: 9px; border-radius: 20px;
-  border: 1px solid var(--border); background: var(--card);
+  flex: 1; text-align: center; padding: 10px; border-radius: 16px;
+  border: none; background: var(--track);
   font-size: 14px; font-weight: 700; color: var(--text-secondary);
   white-space: nowrap; cursor: pointer;
 }
-.sub-chip.active { background: var(--text); color: var(--bg); border-color: var(--text); }
+.sub-chip.active { background: var(--ink); color: var(--on-ink); }
 
 /* ---- Overpay / balance nudge (guard rails) ---- */
 .nudge {
-  background: #FBF1E8; border: 1px solid rgba(176, 86, 47, 0.25);
-  border-radius: var(--radius-btn); padding: 14px; margin-bottom: 16px;
+  background: var(--red-bg); border: none;
+  border-radius: 18px; padding: 15px; margin-bottom: 16px;
 }
 .nudge-head { display: flex; align-items: flex-start; gap: 9px; margin-bottom: 12px; }
 .nudge-head i { font-size: 17px; color: var(--red); margin-top: 1px; }
@@ -185,101 +382,91 @@ body {
   font-size: 14px; font-weight: 700; text-align: left;
   display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer;
 }
-.nudge-btn.primary { background: var(--text); color: var(--bg); }
-.nudge-btn.secondary { background: var(--card); color: var(--text); border: 1px solid var(--border); }
-.nudge-btn.tertiary { background: transparent; color: var(--text-secondary); border: 1px dashed rgba(0, 0, 0, 0.15); }
+.nudge-btn.primary { background: var(--ink); color: var(--on-ink); }
+.nudge-btn.secondary { background: var(--card); color: var(--text); }
+.nudge-btn.tertiary { background: transparent; color: var(--text-secondary); border: 1.5px dashed var(--dashed); }
 .nudge-btn i { font-size: 15px; display: inline-flex; }
 
 /* ---- Locked entity chip (settlement edit mode) ---- */
 .locked-chip {
   display: flex; align-items: center; gap: 8px;
   padding: 11px 14px; border-radius: var(--radius-btn);
-  border: 1px solid rgba(0, 0, 0, 0.08); background: var(--card);
+  border: none; background: var(--track);
   font-size: 15px; font-weight: 700; color: var(--text);
 }
 
 /* ---- Chips ---- */
 .chip {
-  padding: 8px 14px; border-radius: 20px; border: 1px solid var(--border);
-  background: var(--card); font-size: 14px; font-weight: 600; color: var(--text-secondary);
-  white-space: nowrap; cursor: pointer; min-height: 38px; display: inline-flex;
+  padding: 9px 15px; border-radius: 16px; border: none;
+  background: var(--track); font-size: 14px; font-weight: 600; color: var(--text-secondary);
+  white-space: nowrap; cursor: pointer; min-height: 40px; display: inline-flex;
   align-items: center;
 }
-.chip.active { background: var(--text); color: var(--bg); border-color: var(--text); }
+.chip.active { background: var(--ink); color: var(--on-ink); }
 
 /* ---- Category dot ---- */
 .dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; display: inline-block; }
 
 /* ---- Avatar ---- */
 .avatar {
-  border-radius: 50%; background: rgba(0, 0, 0, 0.08);
+  border-radius: 9px; background: var(--track);
   display: flex; align-items: center; justify-content: center;
   font-weight: 700; color: var(--text-secondary); flex-shrink: 0;
 }
-.avatar.external { border: 1px dashed var(--border); background: var(--card); }
+.avatar.external { border: 1.5px dashed var(--dashed); background: var(--card); }
 
 /* ---- Progress bar ---- */
-.bar-track { height: 6px; border-radius: 4px; background: rgba(0, 0, 0, 0.06); overflow: hidden; }
-.bar-fill { height: 100%; border-radius: 4px; background: var(--text); }
+.bar-track { height: 8px; border-radius: 4px; background: var(--track); overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 4px; background: var(--ink); }
 
 /* ---- Section label ---- */
 .section-label {
-  padding: 22px 20px 8px;
-  font-size: 13.5px; font-weight: 700; color: var(--text-secondary);
-  text-transform: uppercase; letter-spacing: 0.05em;
+  padding: 20px 16px 9px;
+  font-size: 11.5px; font-weight: 700; color: var(--text-secondary);
+  text-transform: uppercase; letter-spacing: 0.06em;
   display: flex; align-items: center; justify-content: space-between;
 }
-.section-label .action { font-size: 13.5px; font-weight: 700; color: var(--text); text-transform: none; letter-spacing: 0; }
+.section-label .action { font-size: 12.5px; font-weight: 700; color: var(--ink-text); text-transform: none; letter-spacing: 0; }
 
 /* ---- Status badge / role tag ---- */
 .badge {
   font-size: 12px; font-weight: 700; padding: 4px 9px; border-radius: 20px; white-space: nowrap;
 }
-.badge.green { background: rgba(74, 122, 94, 0.12); color: var(--green); }
-.badge.neutral { background: rgba(0, 0, 0, 0.06); color: var(--text-secondary); }
+.badge.green { background: var(--track); color: var(--green); }
+.badge.neutral { background: var(--track); color: var(--text-secondary); }
 
-/* ---- Bottom nav ---- */
+/* ---- Bottom nav ----
+   A pill that floats clear of the screen edge rather than a bar stuck to it.
+   position: fixed makes this a stacking context; the z-index keeps it above
+   the page but below anything that takes the screen over. */
 .bottom-nav {
-  /* position: fixed makes this a stacking context, so the manage menu inside it
-     cannot rise above anything painted higher than the nav itself. Without a
-     z-index here the nav sits at 0 and the manage-menu scrim (30) covers both
-     the nav and the open menu, swallowing every click. */
   position: fixed; z-index: 40; bottom: 0; left: 0; right: 0;
-  width: 100%; max-width: 100%; margin: 0 auto;
-  background: var(--card);
-  display: flex; align-items: center; justify-content: space-around;
-  padding-top: 14px;
-  padding-bottom: calc(env(safe-area-inset-bottom));
-  border-top: 1px solid rgba(0, 0, 0, 0.08);
+  width: 100%; margin: 0 auto;
+  display: flex; justify-content: center;
+  background: none; border: none;
+  padding: 10px 16px calc(14px + env(safe-area-inset-bottom));
+  pointer-events: none;
+}
+.nav-pill {
+  display: flex; align-items: center; justify-content: space-between;
+  width: 100%; pointer-events: auto;
+  background: var(--card); border-radius: 26px;
+  padding: 9px 10px; box-shadow: var(--shadow-nav);
 }
 .nav-item {
   display: flex; flex-direction: column; align-items: center; gap: 3px;
-  color: var(--text-tertiary); font-size: 11.5px; font-weight: 600; cursor: pointer;
-  background: none; border: none; font-family: inherit;
-  text-decoration: none; text-align: center; padding: 2px 0;
+  width: 62px; padding: 7px 0; border-radius: 16px;
+  color: var(--text-secondary); font-size: 10.5px; font-weight: 700;
+  background: none; border: none; font-family: inherit; cursor: pointer;
+  text-decoration: none; text-align: center;
 }
-.nav-item.active { color: var(--text); }
+.nav-item.active { color: var(--nav-ink); background: var(--nav-pill); }
 .nav-add {
-  width: 40px; height: 40px; border-radius: 10px;
-  background: var(--text); color: var(--bg);
+  width: 50px; height: 50px; border-radius: 19px; flex-shrink: 0;
+  background: var(--ink); color: var(--on-ink);
   display: flex; align-items: center; justify-content: center;
-  margin-top: -14px; font-size: 20px; cursor: pointer; border: none;
+  box-shadow: var(--shadow-nav); cursor: pointer; border: none;
 }
-
-/* ---- Manage menu (bottom nav popover) ---- */
-.manage-menu {
-  position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%);
-  margin-bottom: 8px; background: var(--card);
-  border-radius: 12px; box-shadow: 0 -4px 20px rgba(0,0,0,0.18);
-  padding: 6px 0; z-index: 60; min-width: 130px;
-}
-.manage-menu-item {
-  display: flex; align-items: center; gap: 10px; width: 100%;
-  padding: 11px 16px; border: none; background: none;
-  font-size: 15px; font-weight: 600; font-family: inherit;
-  color: var(--text); cursor: pointer; text-align: left; text-decoration: none;
-}
-.manage-menu-item:active { background: rgba(0,0,0,0.05); }
 
 /* ---- A form that takes over the screen (components/screen.tsx) ----
    The page underneath is not drawn, so nothing is pinned to the window and an
@@ -289,6 +476,7 @@ body {
 .screen { padding: 0 20px calc(24px + env(safe-area-inset-bottom)); }
 .screen-actions {
   position: sticky; bottom: 0; z-index: 2; background: var(--bg);
+  /* so the button is never half-hidden behind the floating nav */
   padding: 10px 0 calc(16px + env(safe-area-inset-bottom));
 }
 
@@ -298,25 +486,25 @@ body {
   display: flex; align-items: center; justify-content: center; z-index: 60; padding: 0 24px;
 }
 .dialog {
-  width: 100%; max-width: 330px; background: var(--bg);
-  border-radius: 14px; padding: 24px 22px 20px;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18); text-align: center;
+  width: 100%; max-width: 330px; background: var(--card);
+  border-radius: var(--radius-card); padding: 24px 22px 20px;
+  box-shadow: var(--shadow-modal); text-align: center;
 }
 
 /* ---- Transaction row ---- */
 .txn-row {
-  background: var(--card); border: 1px solid var(--border); box-shadow: var(--shadow);
-  border-radius: var(--radius-card); padding: 13px 16px;
+  background: var(--card); border: none; box-shadow: var(--shadow);
+  border-radius: 18px; padding: 13px 15px;
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
   cursor: pointer;
 }
 .txn-icon {
-  width: 36px; height: 36px; border-radius: 9px; background: rgba(0, 0, 0, 0.04);
+  width: 34px; height: 34px; border-radius: 11px; background: var(--nav-pill);
   display: flex; align-items: center; justify-content: center;
-  color: var(--text-secondary); flex-shrink: 0;
+  color: var(--ink-text); flex-shrink: 0; font-size: 13.5px; font-weight: 800;
 }
 .txn-title { font-size: 16px; font-weight: 600; }
-.txn-sub { font-size: 13.5px; color: var(--text-tertiary); font-weight: 600; margin-top: 2px; }
+.txn-sub { font-size: 12.5px; color: var(--text-secondary); font-weight: 600; margin-top: 2px; }
 .txn-amt { font-size: 16.5px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--red); }
 .txn-amt.pos { color: var(--green); }
 
@@ -332,18 +520,19 @@ body {
 }
 /* ---- Toggle switch (mockup 11: "Set a monthly budget") ---- */
 .toggle {
-  width: 44px; height: 26px; border-radius: 14px;
-  background: rgba(0, 0, 0, 0.12);
+  width: 46px; height: 28px; border-radius: 14px;
+  background: var(--track);
   position: relative; cursor: pointer; flex-shrink: 0;
   border: none; padding: 0;
 }
-.toggle.on { background: var(--text); }
+.toggle.on { background: var(--ink); }
 .toggle .knob {
-  width: 20px; height: 20px; border-radius: 50%; background: #fff;
+  width: 22px; height: 22px; border-radius: 50%; background: #fff;
   position: absolute; top: 3px; left: 3px; transition: left 0.15s;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
 }
 .toggle.on .knob { left: 21px; }
+.toggle:disabled { opacity: 0.5; }
 
 /* ---- Colour swatch (mockup 11) ---- */
 .swatch {
@@ -352,18 +541,18 @@ body {
   color: #fff;
 }
 .swatch.selected::after {
-  content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 2px solid var(--text);
+  content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 2px solid var(--ink);
 }
 
 /* ---- Budget type chips (mockup 31) ---- */
 .type-row { display: flex; gap: 10px; }
 .type-chip {
   flex: 1; display: flex; align-items: center; justify-content: center; gap: 7px;
-  padding: 12px; border-radius: var(--radius-btn); border: 1px solid var(--border);
+  padding: 13px; border-radius: var(--radius-btn); border: 1.5px solid var(--track);
   background: var(--card); font-size: 16px; font-weight: 600;
   color: var(--text-secondary); cursor: pointer; font-family: inherit;
 }
-.type-chip.active { background: var(--text); color: var(--bg); border-color: var(--text); }
+.type-chip.active { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
 .type-chip:disabled { opacity: 0.5; cursor: not-allowed; }
 
 .date-row { display: flex; gap: 10px; margin-bottom: 18px; }
@@ -374,8 +563,8 @@ input[type="date"].input { min-width: 0; min-height: 52px; -webkit-appearance: n
 /* ---- Category allocations (mockup 31) ---- */
 .alloc-head {
   display: flex; align-items: baseline; justify-content: space-between;
-  font-size: 13.5px; font-weight: 700; color: var(--text-secondary);
-  text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 10px;
+  font-size: 11.5px; font-weight: 700; color: var(--text-secondary);
+  text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 10px;
 }
 .alloc-remaining {
   font-size: 13px; font-weight: 700; color: var(--text);
@@ -383,19 +572,19 @@ input[type="date"].input { min-width: 0; min-height: 52px; -webkit-appearance: n
 }
 .alloc-remaining.over { color: var(--red); }
 .alloc-list {
-  background: var(--card); border: 1px solid var(--border);
+  background: var(--card); border: none;
   border-radius: var(--radius-card); box-shadow: var(--shadow);
   overflow: hidden; margin-bottom: 8px;
 }
 .alloc-row {
-  display: flex; align-items: center; gap: 10px; padding: 12px 14px;
-  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 10px; padding: 12px 15px;
+  border-bottom: 1px solid var(--rule);
 }
 .alloc-row:last-child { border-bottom: none; }
 .alloc-name { flex: 1; font-size: 16px; font-weight: 600; }
 .alloc-input {
-  width: 106px; padding: 9px 11px; border-radius: var(--radius-btn);
-  border: 1px solid var(--border); background: var(--bg); font-family: inherit;
+  width: 106px; padding: 9px 11px; border-radius: 12px;
+  border: 1.5px solid var(--track); background: var(--bg); font-family: inherit;
   font-size: 16px; font-weight: 700; color: var(--text); text-align: right;
   font-variant-numeric: tabular-nums;
 }
@@ -403,16 +592,16 @@ input[type="date"].input { min-width: 0; min-height: 52px; -webkit-appearance: n
 
 /* ---- Budget list card (mockup 29) ---- */
 .budget-card {
-  background: var(--card); border: 1px solid var(--border);
+  background: var(--card); border: none;
   box-shadow: var(--shadow); border-radius: var(--radius-card);
   padding: 15px 16px; display: flex; flex-direction: column; gap: 10px;
 }
-.badge.inactive { color: var(--text-tertiary); background: rgba(0, 0, 0, 0.05); }
+.badge.inactive { color: var(--text-tertiary); background: var(--track); }
 
 /* ---- Member row (mockup 17 / 26) ---- */
 .role-tag {
   font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 20px;
-  background: rgba(0, 0, 0, 0.06); color: var(--text-secondary); white-space: nowrap;
+  background: var(--track); color: var(--text-secondary); white-space: nowrap;
 }
 .member-sub { font-size: 13.5px; color: var(--text-tertiary); font-weight: 500; margin-top: 2px; }
 
@@ -420,10 +609,10 @@ input[type="date"].input { min-width: 0; min-height: 52px; -webkit-appearance: n
 .avatar-row { display: flex; gap: 10px; overflow-x: auto; padding: 2px 0; }
 .avatar-chip { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 6px; width: 60px; }
 .avatar-chip .avatar {
-  background: var(--card); border: 2px solid var(--border);
+  background: var(--track); border: none;
   font-size: 16.5px; font-weight: 700; color: var(--text-secondary);
 }
-.avatar-chip.selected .avatar { border-color: var(--text); background: var(--text); color: var(--bg); }
+.avatar-chip.selected .avatar { background: var(--ink); color: var(--on-ink); }
 .avatar-chip span { font-size: 12.5px; font-weight: 600; color: var(--text-secondary); text-align: center; }
 .avatar-chip.selected span { color: var(--text); }
 
@@ -433,22 +622,22 @@ input[type="date"].input { min-width: 0; min-height: 52px; -webkit-appearance: n
   font-size: 12.5px; font-weight: 700; color: var(--text-tertiary);
 }
 .divider-text::before, .divider-text::after {
-  content: ""; flex: 1; height: 1px; background: var(--border);
+  content: ""; flex: 1; height: 1px; background: var(--rule);
 }
 
 /* ---- Invite landing (34) ---- */
 .invite-brand { display: flex; align-items: center; gap: 9px; margin-bottom: 34px; }
 .invite-brand .mark {
-  width: 30px; height: 30px; border-radius: 9px; background: var(--text); color: var(--bg);
+  width: 30px; height: 30px; border-radius: 9px; background: var(--ink); color: var(--on-ink);
   display: flex; align-items: center; justify-content: center;
 }
 .invite-brand .name { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
 .icon-circle {
-  width: 56px; height: 56px; border-radius: 16px; background: rgba(74, 122, 94, 0.1);
+  width: 56px; height: 56px; border-radius: 18px; background: var(--nav-pill);
   display: flex; align-items: center; justify-content: center; margin-bottom: 16px;
-  color: var(--green);
+  color: var(--ink-text);
 }
-.icon-circle.warn { background: rgba(176, 86, 47, 0.1); color: var(--red); }
+.icon-circle.warn { background: var(--red-bg); color: var(--red); }
 .invite-headline { font-size: 21px; font-weight: 700; letter-spacing: -0.01em; margin-bottom: 7px; }
 .invite-subtext {
   font-size: 15px; font-weight: 600; color: var(--text-secondary);
@@ -456,7 +645,7 @@ input[type="date"].input { min-width: 0; min-height: 52px; -webkit-appearance: n
 }
 .invite-subtext b { color: var(--text); }
 .detail-card {
-  background: var(--card); border: 1px solid var(--border); box-shadow: var(--shadow);
+  background: var(--card); border: none; box-shadow: var(--shadow);
   border-radius: var(--radius-card); padding: 16px 18px; margin-bottom: 22px;
 }
 .d-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 7px 0; }
@@ -465,11 +654,11 @@ input[type="date"].input { min-width: 0; min-height: 52px; -webkit-appearance: n
 .role-pill {
   font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 999px;
   text-transform: uppercase; letter-spacing: 0.04em;
-  color: var(--green); background: rgba(74, 122, 94, 0.11);
+  color: var(--green); background: var(--track);
 }
 .avatars { display: flex; }
 .avatars span {
-  width: 24px; height: 24px; border-radius: 50%; background: rgba(0, 0, 0, 0.07);
+  width: 24px; height: 24px; border-radius: 8px; background: var(--track);
   display: flex; align-items: center; justify-content: center;
   font-size: 12px; font-weight: 700; color: var(--text-secondary);
   margin-left: -6px; border: 2px solid var(--card);
@@ -477,20 +666,20 @@ input[type="date"].input { min-width: 0; min-height: 52px; -webkit-appearance: n
 .avatars span:first-child { margin-left: 0; }
 .perm-note {
   display: flex; gap: 9px; padding: 13px 14px; border-radius: var(--radius-btn);
-  background: rgba(0, 0, 0, 0.035);
+  background: var(--track);
 }
 .perm-note > svg { color: var(--text-secondary); flex-shrink: 0; margin-top: 1px; }
 .perm-note p { font-size: 13px; font-weight: 500; color: var(--text-secondary); line-height: 1.5; }
 .btn-stack { display: flex; flex-direction: column; gap: 10px; margin-top: 24px; }
-.btn-quiet { background: transparent; color: var(--text-secondary); border-color: var(--border); }
+.btn-quiet { background: transparent; color: var(--text-secondary); border: 1.5px solid var(--track); }
 
 .role-row { display: flex; gap: 8px; }
 .role-chip {
-  flex: 1; padding: 10px; border-radius: var(--radius-btn); border: 1px solid var(--border);
+  flex: 1; padding: 11px; border-radius: var(--radius-btn); border: 1.5px solid var(--track);
   background: var(--card); text-align: center; font-size: 14px; font-weight: 700;
   color: var(--text-secondary); cursor: pointer; font-family: inherit;
 }
-.role-chip.active { background: var(--text); color: var(--bg); border-color: var(--text); }
+.role-chip.active { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
 
 /* ---- Password rules (32) ---- */
 .rule-list { margin: 4px 0 18px; }
@@ -508,20 +697,21 @@ input[type="date"].input { min-width: 0; min-height: 52px; -webkit-appearance: n
   body { background: var(--frame-bg); }
 
   .app-frame {
-    width: 390px;
+    width: 414px;
     max-width: 100%;
     min-height: 0;
     margin: 24px auto 0;
     border-radius: var(--radius-lg);
-    border: 1px solid rgba(0, 0, 0, 0.08);
-    padding: 0 0 calc(84px + env(safe-area-inset-bottom));
+    border: none;
+    box-shadow: var(--shadow);
+    padding: 0 0 calc(104px + env(safe-area-inset-bottom));
   }
 
-  .bottom-nav { max-width: 390px; }
+  .bottom-nav { max-width: 414px; }
 }
 
 /* ---- Report charts ---- */
-:root { --grid-ink: rgba(0, 0, 0, 0.08); }
+:root { --grid-ink: var(--track); }
 .r-ax {
   font-size: 10.5px; font-weight: 700; fill: var(--text-tertiary);
   font-family: inherit;

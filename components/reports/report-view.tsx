@@ -12,6 +12,7 @@ import {
 import { formatINR, formatDayMonth } from "@/lib/format";
 import type { ReportData, SmallSpends, Split } from "@/lib/types";
 import { useRpc } from "@/components/use-rpc";
+import { HeroFigure, Ring } from "@/components/ui";
 import {
   DayGrid,
   GroupedBars,
@@ -26,6 +27,49 @@ import {
 } from "./chart-kit";
 import * as copy from "@/lib/report-copy";
 import { CARD_NAMES, DEFAULT_ORDER, OTHER, OUT, SERIES, outParts } from "@/lib/report-cards";
+
+/** The period in one card: what came in, what went out, what was kept. */
+function PeriodHero({ data, label }: { data: ReportData; label: string }) {
+  const m = data.series[data.series.length - 1];
+  if (!m || (m.income === 0 && m.expense === 0)) return null;
+  const kept = m.income - m.expense;
+  const pct = m.income > 0 ? (kept / m.income) * 100 : 0;
+  const before = data.series[data.series.length - 2];
+  const change = before ? kept - (before.income - before.expense) : null;
+
+  return (
+    <div className="hero mb-3">
+      <div className="flex items-center gap-4">
+        <Ring
+          pct={Math.max(0, pct)}
+          label={`${Math.max(0, Math.round(pct))}%`}
+          sub={kept >= 0 ? "kept" : "over"}
+        />
+        <div className="min-w-0">
+          <div className="text-[12.5px] font-semibold hero-soft">
+            {kept >= 0 ? `You kept in ${label}` : `You spent more than you earned in ${label}`}
+          </div>
+          <div className="text-[30px] font-extrabold num mt-0.5" style={{ letterSpacing: "-0.6px" }}>
+            {formatINR(Math.abs(kept))}
+          </div>
+          {change !== null && before && (
+            <div className="hero-chip mt-2">
+              {change >= 0
+                ? `${formatINR(Math.round(change))} more than ${before.label}`
+                : `${formatINR(Math.round(-change))} less than ${before.label}`}
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="hero-rule grid grid-cols-3 gap-3 mt-3.5 pt-3">
+        <HeroFigure k="Money in" v={formatINR(m.income)} />
+        <HeroFigure k="Money out" v={formatINR(m.expense)} />
+        <HeroFigure k="Kept" v={formatINR(kept)} accent />
+      </div>
+    </div>
+  );
+}
 
 function Card({
   id,
@@ -64,7 +108,7 @@ function Card({
       {sub && <div className="text-[12.5px] font-semibold t-tertiary leading-snug mt-0.5">{sub}</div>}
       {children}
       {take && (
-        <div className="text-[14.5px] font-semibold leading-relaxed mt-3.5 pt-3 border-t" style={{ borderColor: "var(--border)" }}>
+        <div className="text-[14.5px] font-semibold leading-relaxed mt-3.5 pt-3 border-t" style={{ borderColor: "var(--rule)" }}>
           {take}
         </div>
       )}
@@ -73,7 +117,7 @@ function Card({
           <button
             onClick={onHide}
             className="absolute top-2.5 right-[52px] text-[12px] font-bold px-2.5 py-[7px] rounded-lg border"
-            style={{ borderColor: "var(--border)", background: "var(--bg)" }}
+            style={{ border: "1.5px solid var(--track)", background: "var(--bg)" }}
           >
             Hide
           </button>
@@ -83,7 +127,7 @@ function Card({
             aria-label={`Move ${title}`}
             tabIndex={0}
             className="absolute top-2.5 right-2.5 w-[34px] h-[34px] rounded-lg border flex items-center justify-center t-secondary"
-            style={{ borderColor: "var(--border)", background: "var(--bg)", touchAction: "none" }}
+            style={{ border: "1.5px solid var(--track)", background: "var(--bg)", touchAction: "none" }}
           >
             <IconGripVertical size={18} stroke={1.8} />
           </div>
@@ -93,7 +137,7 @@ function Card({
               disabled={first}
               aria-label="Move up"
               className="w-[34px] h-[34px] rounded-lg border font-extrabold t-secondary disabled:opacity-35"
-              style={{ borderColor: "var(--border)", background: "var(--bg)" }}
+              style={{ border: "1.5px solid var(--track)", background: "var(--bg)" }}
             >
               ↑
             </button>
@@ -102,7 +146,7 @@ function Card({
               disabled={last}
               aria-label="Move down"
               className="w-[34px] h-[34px] rounded-lg border font-extrabold t-secondary disabled:opacity-35"
-              style={{ borderColor: "var(--border)", background: "var(--bg)" }}
+              style={{ border: "1.5px solid var(--track)", background: "var(--bg)" }}
             >
               ↓
             </button>
@@ -189,12 +233,14 @@ export default function ReportView({
   label,
   printHref,
   canMark,
+  meId,
 }: {
   data: ReportData;
   view: "month" | "week";
   offset: number;
   label: string;
   printHref: string;
+  meId?: string;
   /** May mark which categories are essential. */
   canMark: boolean;
 }) {
@@ -322,7 +368,7 @@ export default function ReportView({
                 className={`badge ${b.spent > b.amount ? "red" : "green"}`}
                 style={
                   b.spent > b.amount
-                    ? { background: "rgba(176,86,47,.13)", color: "var(--red)" }
+                    ? { background: "var(--red-bg)", color: "var(--red)" }
                     : undefined
                 }
               >
@@ -449,7 +495,9 @@ export default function ReportView({
     },
 
     who: () => {
-      const rows = data.who.filter((w) => w.amount > 0);
+      const rows = data.who
+        .filter((w) => w.amount > 0)
+        .sort((a, b) => (a.user_id === meId ? -1 : b.user_id === meId ? 1 : 0));
       if (!rows.length) return <div className="text-[14px] font-semibold t-tertiary mt-3">No family spending yet.</div>;
       const total = rows.reduce((s, w) => s + w.amount, 0);
       return (
@@ -697,6 +745,8 @@ export default function ReportView({
       </div>
 
       <div className="px-5">
+        <PeriodHero data={data} label={label} />
+
         {hiddenFigures && (
           <div className="nudge !mb-3">
             <div className="nudge-head !mb-0">
@@ -725,7 +775,7 @@ export default function ReportView({
                 key={k}
                 onClick={() => show(k)}
                 className="inline-flex items-center text-[12.5px] font-bold px-3 py-2 rounded-full mr-1.5 mb-1.5 t-secondary"
-                style={{ border: "1px dashed rgba(0,0,0,.2)" }}
+                style={{ border: "1.5px dashed var(--dashed)" }}
               >
                 + {CARD_NAMES[k]}
               </button>

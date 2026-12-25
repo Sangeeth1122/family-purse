@@ -42,9 +42,13 @@ export function outParts(m: { expense: number; family: number; personal: number 
 /** A spend under this many rupees is a small one. */
 export const SMALL_SPEND = 200;
 
-export const SERIES = ["#2a6fc0", "#d4621f", "#0e9b7d", "#c79a3a", "#8a52c8", "#c2577f"];
+/** The chart palette. Deliberately the same whatever theme the app is in:
+ *  a colour here means a person or a category, and that meaning should not
+ *  change when someone switches to the dark or the grey look. The first two
+ *  match --p1 and --p2, so a person keeps their colour across the app. */
+export const SERIES = ["#0b6fa4", "#0e8a6a", "#d98324", "#7a5af8", "#c2577f", "#4b9fd1"];
 
 /** Which part of the money out a colour stands for. */
-export const OUT = { family: "#b0562f", personal: "#8a52c8", other: "#b4b0a6" };
+export const OUT = { family: "#0b6fa4", personal: "#7a5af8", other: "#9aa7b2" };
 
-export const OTHER = "#b4b0a6";
+export const OTHER = "#9aa7b2";

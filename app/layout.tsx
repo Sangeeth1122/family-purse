@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Figtree } from "next/font/google";
 import { SwRegister } from "@/components/pwa/sw-register";
+import { THEME_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
 const figtree = Figtree({
@@ -35,7 +36,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#F7F4EE",
+  themeColor: "#f3f8fc",
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
@@ -51,8 +52,13 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en">
-      <body className={figtree.variable} style={{ background: "#F7F4EE" }}>
+    <html lang="en" data-theme="ocean">
+      <head>
+        {/* Reads the person’s theme and sets it on <html> before anything is
+            painted, so the page never flashes the wrong colours. */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
+      <body className={figtree.variable}>
         <div className="app-frame">{children}</div>
         <SwRegister />
       </body>

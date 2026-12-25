@@ -14,6 +14,11 @@ function greeting(): string {
   return "Good evening";
 }
 
+/** "December" — the month the person is in, not the server’s. */
+function thisMonth(): string {
+  return new Date().toLocaleDateString("en-IN", { month: "long", timeZone: "Asia/Kolkata" });
+}
+
 export default async function DashboardPage({
   searchParams,
 }: {
@@ -26,10 +31,10 @@ export default async function DashboardPage({
   return (
     <div className="min-h-screen leading-[1.2] px-5 pt-5">
       <div className="pb-4">
-        <div className="text-[15px] font-semibold t-secondary">
+        <div className="text-[13px] font-semibold t-secondary">
           {greeting()}, {me.name.split(" ")[0]}
         </div>
-        <h1 className="text-[19px] font-bold">Family Purse</h1>
+        <h1 className="text-[20px] font-extrabold">{thisMonth()}</h1>
       </div>
       <HomeView
         data={homeRes.data as HomeData}

@@ -346,17 +346,21 @@ export default function EntryForm({
               </div>
             )}
 
-            <div className="amt-field">
-              <span className="curr">₹</span>
-              <input
-                className={`amt-input ${tab === "income" ? "revenue" : tab === "expense" ? "expense" : ""}`}
-                aria-label="Amount in rupees"
-                inputMode="decimal"
-                value={amount}
-                onChange={(e) => setAmount(toINRInput(e.target.value))}
-                placeholder="0"
-                autoFocus
-              />
+            {/* The amount leads the screen, on a card of its own. */}
+            <div className="hero mb-4">
+              <div className="text-[12.5px] font-semibold hero-soft text-center">How much?</div>
+              <div className="amt-field">
+                <span className="curr">₹</span>
+                <input
+                  className="amt-input"
+                  aria-label="Amount in rupees"
+                  inputMode="decimal"
+                  value={amount}
+                  onChange={(e) => setAmount(toINRInput(e.target.value))}
+                  placeholder="0"
+                  autoFocus
+                />
+              </div>
             </div>
 
             {!options ? (

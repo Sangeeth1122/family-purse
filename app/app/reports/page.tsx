@@ -36,6 +36,7 @@ export default async function ReportsPage({
           offset={offset}
           label={period.label}
           canMark={me.role === "admin" || me.can_manage_budgets}
+          meId={me.id}
           printHref={`/app/reports/print?v=${view}&o=${offset}`}
         />
       ) : (

@@ -2,18 +2,21 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { IconChevronRight } from "@tabler/icons-react";
 import { formatDayMonth, formatINR } from "@/lib/format";
 import { ordinalDay } from "@/lib/bills";
-import type { BudgetListItem, HomeData } from "@/lib/types";
+import type { BudgetListItem, HomeData, MemberPeriod } from "@/lib/types";
 import NeedsAttention from "@/components/needs-attention";
 import BalanceCheck from "@/components/balance-check";
 import OwesCard from "@/components/owes-card";
-import { Line, Meter, Signed } from "@/components/ui";
+import { HeroFigure, Line, Meter, Ring, Signed } from "@/components/ui";
 
 type Tab = "me" | "family";
 
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
+
+/** Each person keeps the same colour everywhere in the app. You are always
+ *  the first one, so your own colour never moves about. */
+const PERSON = ["var(--p1)", "var(--p2)", "#7a5af8", "#b5612f", "#0f766e"];
 
 export default function HomeView({ data, initialTab }: { data: HomeData; initialTab: Tab }) {
   const [tab, setTab] = useState<Tab>(initialTab);
@@ -53,24 +56,38 @@ function MeTab({ d }: { d: HomeData }) {
   const me = d.people.find((p) => p.user_id === d.money[0]?.user_id);
   const mine = d.budgets.filter((b) => b.specific);
   const inBudgets = me?.other ?? 0;
-  const spent = (me?.family ?? 0) + (me?.personal ?? 0) + (me?.project ?? 0) + inBudgets + d.my_interest;
+  const personal = me?.personal ?? 0;
+  const spent = (me?.family ?? 0) + personal + (me?.project ?? 0) + inBudgets + d.my_interest;
 
   return (
     <>
       <NeedsAttention items={d.attention} today={d.today} />
-      <MyMoney d={d} />
+      <MyMoney d={d} spent={spent} />
 
-      <Section title={`${monthName(d.month)}, your money`} href="/app/entries" link="See entries">
-        <Line k="Income" v={formatINR(d.my_income)} tone={d.my_income > 0 ? "green" : undefined} />
-        <Line k="Spent" v={formatINR(spent)} strong />
-        <div className="pl-3 border-l-2" style={{ borderColor: "var(--border)" }}>
-          <Line k="Personal" v={formatINR(me?.personal ?? 0)} />
-          <Line k="Family" v={formatINR(me?.family ?? 0)} />
-          {inBudgets > 0 && <Line k="Specific budgets" v={formatINR(inBudgets)} />}
-          {(me?.project ?? 0) > 0 && <Line k="Projects" v={formatINR(me!.project)} />}
-          {d.my_interest > 0 && <Line k="Loan interest" v={formatINR(d.my_interest)} />}
-        </div>
+      <Section title={`${monthName(d.month)}, where it went`} href="/app/entries" link="Entries">
+        <Line k="For the family" v={formatINR(me?.family ?? 0)} />
+        {inBudgets > 0 && <Line k="Specific budgets" v={formatINR(inBudgets)} />}
+        {(me?.project ?? 0) > 0 && <Line k="Projects" v={formatINR(me!.project)} />}
+        {d.my_interest > 0 && <Line k="Loan interest" v={formatINR(d.my_interest)} />}
       </Section>
+
+      {/* Your own money is never folded into a family figure. */}
+      <div className="mine mb-2.5">
+        <div className="flex items-baseline justify-between gap-3">
+          <span className="text-[14px] font-bold">Your own money</span>
+          <span className="mine-label">Only you see this</span>
+        </div>
+        <div className="flex items-baseline gap-2 mt-1.5">
+          <span className="text-[24px] font-extrabold num">{formatINR(personal)}</span>
+          <span className="text-[12.5px] font-semibold t-secondary">spent on yourself</span>
+        </div>
+        {d.my_top.length > 0 && (
+          <p className="text-[12.5px] font-semibold t-secondary mt-2 leading-snug">
+            Mostly {d.my_top.slice(0, 2).map((r) => r.name).join(" and ")}. Not in any family
+            budget or chart.
+          </p>
+        )}
+      </div>
 
       <OwesCard owes={d.owes} />
 
@@ -100,45 +117,62 @@ function MeTab({ d }: { d: HomeData }) {
         </Section>
       )}
 
-      <TopCategories title="Where your personal money went" rows={d.my_top} />
+      <TopCategories title="Where your own money went" rows={d.my_top} />
       <TopCategories title="What you spent for the family" rows={d.my_family_top} />
     </>
   );
 }
 
-/** Money on hand, and the weekly balance check that keeps it true. */
-function MyMoney({ d }: { d: HomeData }) {
+/** Money on hand, the three figures of the month, and the weekly balance
+ *  check that keeps the first of them true. */
+function MyMoney({ d, spent }: { d: HomeData; spent: number }) {
   const [checking, setChecking] = useState(false);
   const m = d.money[0];
   const days = d.last_check
     ? Math.round((Date.parse(d.today) - Date.parse(d.last_check.checked_on)) / 86400000)
     : null;
   const due = days === null || days >= 7;
+  const kept = d.my_income - spent;
 
   return (
-    <div className="card p-4 mb-2.5">
-      <div className="text-[14px] font-semibold t-secondary">Money on hand</div>
+    <div className="hero mb-2.5">
+      <div className="text-[12.5px] font-semibold hero-soft">Money on hand</div>
       {m?.amount == null ? (
         <p className="text-[14px] font-semibold leading-relaxed mt-1.5">
-          Enter what your accounts add up to once, and the app keeps it up to date from your entries.
+          Enter what your accounts add up to once, and the app keeps it up to date from your
+          entries.
         </p>
       ) : (
-        <div className="text-[32px] font-semibold num mt-1" style={{ letterSpacing: "-0.3px" }}>
+        <div className="text-[32px] font-extrabold num mt-1" style={{ letterSpacing: "-0.6px" }}>
           {formatINR(m.amount)}
         </div>
       )}
       <div className="flex items-center justify-between gap-3 mt-2.5">
-        <span className="text-[12.5px] font-semibold t-tertiary leading-snug">
+        <span className="text-[11.5px] font-semibold hero-soft leading-snug min-w-0">
           {d.last_check
-            ? `Last check ${formatINR(d.last_check.amount)} ${days === 0 ? "today" : `on ${formatDayMonth(d.last_check.checked_on)}`}, plus your entries since`
+            ? `Last check ${formatINR(d.last_check.amount)} ${
+                days === 0 ? "today" : `on ${formatDayMonth(d.last_check.checked_on)}`
+              }, plus your entries since`
             : m?.from === "accounts"
               ? "From your account balances"
               : "One number from your bank app"}
         </span>
-        <button type="button" className={`chip shrink-0 ${due ? "active" : ""}`} onClick={() => setChecking(true)}>
+        <button
+          type="button"
+          className="hero-chip shrink-0"
+          style={{ cursor: "pointer" }}
+          onClick={() => setChecking(true)}
+        >
           {days === null ? "Set it" : due ? "Check now" : "Check again"}
         </button>
       </div>
+
+      <div className="hero-rule grid grid-cols-3 gap-3 mt-3.5 pt-3">
+        <HeroFigure k="Money in" v={formatINR(d.my_income)} />
+        <HeroFigure k="Money out" v={formatINR(spent)} />
+        <HeroFigure k="Kept" v={formatINR(kept)} accent />
+      </div>
+
       {checking && <BalanceCheck onClose={() => setChecking(false)} />}
     </div>
   );
@@ -151,64 +185,101 @@ function MyMoney({ d }: { d: HomeData }) {
 function FamilyTab({ d }: { d: HomeData }) {
   const monthly = d.budgets.find((b) => b.type === "monthly") ?? null;
   const known = d.money.filter((m) => m.amount != null);
+  const onHand = known.length > 0 ? sum(known.map((m) => m.amount!)) : null;
   // What members lent each other is not the family's debt.
   const outside = d.loans.filter((l) => !l.counterparty_user_id);
   const owe = outside.filter((l) => l.direction === "taken");
   const owed = outside.filter((l) => l.direction === "given");
   const invested = sum(d.investments.map((i) => i.total));
-  const givers = d.people.filter((p) => p.family > 0);
+  const meId = d.money[0]?.user_id;
+  // You first, so your colour is the same on every screen.
+  const people = [...d.people].sort((a, b) =>
+    a.user_id === meId ? -1 : b.user_id === meId ? 1 : 0,
+  );
+  const givers = people.filter((p) => p.family > 0);
+  const familyTotal = sum(people.map((p) => p.family));
 
   return (
     <>
       <NeedsAttention items={d.attention.filter((i) => i.family)} today={d.today} />
 
-      <div className="card p-4 mb-2.5">
-        <div className="text-[14px] font-semibold t-secondary">Money on hand</div>
-        <div className="text-[32px] font-semibold num mt-1 mb-1.5" style={{ letterSpacing: "-0.3px" }}>
-          {known.length > 0 ? formatINR(sum(known.map((m) => m.amount!))) : "—"}
-        </div>
-        {d.money.map((m) => (
-          <Line
-            key={m.user_id}
-            k={m.name}
-            v={
-              m.amount != null ? (
-                formatINR(m.amount)
-              ) : (
-                <span className="t-tertiary">{m.from === "hidden" ? "Private" : "Not set yet"}</span>
-              )
-            }
-          />
-        ))}
-      </div>
-
       {monthly ? (
-        <MonthlyBudget b={monthly} today={d.today} />
+        <MonthlyHero b={monthly} today={d.today} onHand={onHand} spent={familyTotal} />
       ) : (
-        <div className="card p-4 mb-2.5">
-          <div className="text-[15px] font-bold mb-1">No budget for {monthName(d.month)}</div>
-          <Link href="/app/budgets" className="text-[14px] font-semibold t-secondary underline">
-            Go to budgets
-          </Link>
+        <div className="hero mb-2.5">
+          <div className="text-[12.5px] font-semibold hero-soft">Money on hand</div>
+          <div className="text-[32px] font-extrabold num mt-1" style={{ letterSpacing: "-0.6px" }}>
+            {onHand != null ? formatINR(onHand) : "—"}
+          </div>
+          <div className="hero-rule mt-3.5 pt-3 flex items-center justify-between gap-3">
+            <span className="text-[12.5px] font-semibold hero-soft">
+              No budget for {monthName(d.month)} yet
+            </span>
+            <Link href="/app/budgets/new" className="hero-chip">
+              Set one
+            </Link>
+          </div>
         </div>
       )}
 
       {givers.length > 0 && (
-        <Section title="Who spent it, family spending" href="/app/entries" link="See entries">
-          {givers.map((p) => (
-            <Link key={p.user_id} href={`/app/family/${p.user_id}`} className="block">
-              <Line k={p.name} v={formatINR(p.family)} />
+        <>
+          <div className="flex items-center justify-between pt-3 pb-2">
+            <span className="text-[14px] font-bold">Who spent the family money</span>
+            <Link href="/app/entries" className="text-[12.5px] font-bold" style={{ color: "var(--ink-text)" }}>
+              Entries
             </Link>
+          </div>
+          <div className="grid grid-cols-2 gap-2.5 mb-2.5">
+            {givers.map((p) => (
+              <PersonCard
+                key={p.user_id}
+                p={p}
+                colour={PERSON[people.indexOf(p) % PERSON.length]}
+                share={familyTotal > 0 ? Math.round((p.family / familyTotal) * 100) : 0}
+                names={d.family_top}
+              />
+            ))}
+          </div>
+        </>
+      )}
+
+      {/* Each person's own spending, kept out of every family figure above. */}
+      {people.some((p) => p.personal != null && p.personal > 0) && (
+        <div className="mine mb-2.5">
+          <div className="flex items-baseline justify-between gap-3">
+            <span className="text-[14px] font-bold">Personal money</span>
+            <span className="mine-label">Not in any chart above</span>
+          </div>
+          <div className="mt-1.5 flex flex-wrap gap-x-5 gap-y-1">
+            {people
+              .filter((p) => p.personal != null)
+              .map((p) => (
+                <span key={p.user_id} className="text-[13.5px] font-semibold">
+                  {p.name}{" "}
+                  <span className="num font-extrabold">{formatINR(p.personal!)}</span>
+                </span>
+              ))}
+          </div>
+        </div>
+      )}
+
+      {onHand != null && (
+        <Section title="Money on hand" href="/app/accounts" link="Accounts">
+          {d.money.map((m) => (
+            <Line
+              key={m.user_id}
+              k={m.name}
+              v={
+                m.amount != null ? (
+                  formatINR(m.amount)
+                ) : (
+                  <span className="t-tertiary">{m.from === "hidden" ? "Private" : "Not set yet"}</span>
+                )
+              }
+            />
           ))}
-          {d.people.some((p) => p.personal) && (
-            <p className="text-[12.5px] font-semibold t-tertiary mt-1.5 leading-snug">
-              Personal, outside this:{" "}
-              {d.people
-                .filter((p) => p.personal != null)
-                .map((p) => `${p.name} ${formatINR(p.personal!)}`)
-                .join(" · ")}
-            </p>
-          )}
+          <Line k="Together" v={formatINR(onHand)} strong />
         </Section>
       )}
 
@@ -241,31 +312,106 @@ function FamilyTab({ d }: { d: HomeData }) {
   );
 }
 
-function MonthlyBudget({ b, today }: { b: BudgetListItem; today: string }) {
+/** The month in one card: how much of the budget is gone, what is left, and
+ *  whether that is ahead of or behind the pace the month needs. */
+function MonthlyHero({
+  b,
+  today,
+  onHand,
+  spent,
+}: {
+  b: BudgetListItem;
+  today: string;
+  onHand: number | null;
+  spent: number;
+}) {
   const left = b.total_amount - b.total_spent;
   const day = Math.round((Date.parse(today) - Date.parse(b.start_date)) / 86400000) + 1;
   const days = Math.round((Date.parse(b.end_date) - Date.parse(b.start_date)) / 86400000) + 1;
-  const remaining = days - day + 1;
+  const remaining = Math.max(0, days - day + 1);
+  const pct = b.total_amount > 0 ? (b.total_spent / b.total_amount) * 100 : 0;
+  // What should have been spent by now if the month were spent evenly.
+  const pace = b.total_amount * (day / days);
+  const ahead = pace - b.total_spent;
+
   return (
-    <Link href={`/app/budgets/${b.id}`} className="card p-4 mb-2.5 block">
-      <div className="flex items-center justify-between">
-        <span className="text-[14px] font-semibold t-secondary">
-          {left >= 0 ? "Family budget left" : "Over the family budget by"}
-        </span>
-        <IconChevronRight size={16} className="t-tertiary" />
+    <Link href={`/app/budgets/${b.id}`} className="hero mb-2.5 block">
+      <div className="flex items-center gap-4">
+        <Ring pct={pct} label={`${Math.round(pct)}%`} sub="used" />
+        <div className="min-w-0">
+          <div className="text-[12.5px] font-semibold hero-soft">
+            {left >= 0 ? "Family budget left" : "Over the family budget by"}
+          </div>
+          <div className="text-[32px] font-extrabold num mt-0.5" style={{ letterSpacing: "-0.6px" }}>
+            {formatINR(Math.abs(left))}
+          </div>
+          <div className="text-[12px] font-semibold hero-soft mt-0.5">
+            of {formatINR(b.total_amount)}
+          </div>
+          <div className="hero-chip mt-2">
+            {remaining} {remaining === 1 ? "day" : "days"} ·{" "}
+            {ahead >= 0 ? `${formatINR(Math.round(ahead))} ahead` : `${formatINR(Math.round(-ahead))} behind`}
+          </div>
+        </div>
       </div>
-      <div className={`text-[28px] font-semibold num mt-1 mb-2.5 ${left < 0 ? "t-red" : ""}`}>
-        {formatINR(Math.abs(left))}
+
+      <div className="hero-rule grid grid-cols-3 gap-3 mt-3.5 pt-3">
+        <HeroFigure k="Money on hand" v={onHand != null ? formatINR(onHand) : "—"} />
+        <HeroFigure k="Family spend" v={formatINR(spent)} />
+        <HeroFigure k="Left to spend" v={formatINR(Math.max(0, left))} accent />
       </div>
-      <Meter value={b.total_spent} max={b.total_amount} over={left < 0} />
-      <div className="flex justify-between gap-3 mt-2 text-[12.5px] font-semibold t-tertiary">
-        <span>
-          {formatINR(b.total_spent)} of {formatINR(b.total_amount)}
+    </Link>
+  );
+}
+
+/** One person's share of the family spending, in their own colour. */
+function PersonCard({
+  p,
+  colour,
+  share,
+  names,
+}: {
+  p: MemberPeriod;
+  colour: string;
+  share: number;
+  names: HomeData["family_top"];
+}) {
+  const top = p.family_by_category
+    .map((c) => ({
+      name: names.find((n) => n.id === c.category_id)?.name,
+      amount: c.amount,
+    }))
+    .filter((c): c is { name: string; amount: number } => !!c.name)
+    .sort((a, b) => b.amount - a.amount)
+    .slice(0, 2);
+
+  return (
+    <Link href={`/app/family/${p.user_id}`} className="card p-3.5 block">
+      <div className="flex items-center gap-2">
+        <span
+          className="w-6 h-6 rounded-lg flex items-center justify-center text-[12px] font-extrabold text-white shrink-0"
+          style={{ background: colour }}
+          aria-hidden="true"
+        >
+          {p.name.trim().charAt(0).toUpperCase()}
         </span>
-        <span>
-          {left > 0 ? `${formatINR(Math.floor(left / remaining))} a day for ${remaining} days` : `Day ${day} of ${days}`}
-        </span>
+        <span className="text-[13.5px] font-bold truncate">{p.name}</span>
       </div>
+      <div className="text-[22px] font-extrabold num mt-2" style={{ color: colour }}>
+        {formatINR(p.family)}
+      </div>
+      <div className="text-[11.5px] font-semibold t-secondary mt-0.5">
+        {share}% of family spending
+      </div>
+      <div className="bar-track mt-2">
+        <div className="bar-fill" style={{ width: `${Math.max(3, share)}%`, background: colour }} />
+      </div>
+      {top.map((c) => (
+        <div key={c.name} className="flex justify-between gap-2 mt-1.5 text-[11.5px] font-semibold">
+          <span className="truncate t-secondary">{c.name}</span>
+          <span className="num shrink-0">{formatINR(c.amount)}</span>
+        </div>
+      ))}
     </Link>
   );
 }
@@ -329,7 +475,7 @@ function Section({
       <div className="flex items-center justify-between mb-1">
         <span className="text-[14px] font-bold">{title}</span>
         {href && (
-          <Link href={href} className="text-[13px] font-semibold t-secondary shrink-0">
+          <Link href={href} className="text-[12.5px] font-bold shrink-0" style={{ color: "var(--ink-text)" }}>
             {link}
           </Link>
         )}
