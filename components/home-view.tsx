@@ -100,7 +100,8 @@ function MeTab({ d }: { d: HomeData }) {
         </Section>
       )}
 
-      <TopCategories title="Where your money went" rows={d.my_top} />
+      <TopCategories title="Where your personal money went" rows={d.my_top} />
+      <TopCategories title="What you spent for the family" rows={d.my_family_top} />
     </>
   );
 }

@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { formatDayMonth, formatINR, monthSpan, shiftMonth, todayInIndia } from "@/lib/format";
+import type { Pot } from "@/lib/entry-row";
 import TransactionRow, { type TxnRowDatum } from "@/components/transaction-row";
 
 type Filter = "month" | "prev" | "all";
@@ -17,7 +18,8 @@ export default function CategoryTransactionsClient({
   rows,
   budgetAmount,
 }: {
-  rows: (TxnRowDatum & { inBudget: boolean })[];
+  /** `pot` is null for income. */
+  rows: (TxnRowDatum & { pot: Pot | null })[];
   /** This category's part of the monthly budget, which counts Family spends only. */
   budgetAmount: number | null;
 }) {
@@ -45,14 +47,13 @@ export default function CategoryTransactionsClient({
     return list;
   }, [filter, rows, cur.from, cur.to, prevBounds.from, prevBounds.to, searchQuery]);
 
-  const monthSpent = rows
-    .filter((r) => r.date >= cur.from && r.date <= cur.to)
-    .filter((r) => r.type === "expense" || r.type === "interest_expense")
-    .reduce((s, r) => s + r.amount, 0);
-
-  const budgetSpent = rows
-    .filter((r) => r.inBudget && r.date >= cur.from && r.date <= cur.to)
-    .reduce((s, r) => s + r.amount, 0);
+  const spent = (pot: Pot) =>
+    rows
+      .filter((r) => r.pot === pot && r.date >= cur.from && r.date <= cur.to)
+      .reduce((s, r) => s + r.amount, 0);
+  const budgetSpent = spent("family");
+  const personal = spent("personal");
+  const other = spent("other");
   const left = budgetAmount != null ? budgetAmount - budgetSpent : null;
   const over = left != null && left < 0;
 
@@ -78,14 +79,22 @@ export default function CategoryTransactionsClient({
       <div className="card mx-5 mt-4 p-5 flex items-center justify-between">
         <div>
           <div className="text-[13.5px] font-semibold t-secondary uppercase" style={{ letterSpacing: "0.04em", marginBottom: 6 }}>
-            Spent this month
+            Family spending this month
           </div>
           <div>
-            <span className="text-[24px] font-bold num">{formatINR(monthSpent)}</span>
+            <span className="text-[24px] font-bold num">{formatINR(budgetSpent)}</span>
           </div>
           {budgetAmount != null && (
             <div className="text-[13px] font-semibold t-tertiary mt-1">
-              Family budget: {formatINR(budgetSpent)} of {formatINR(budgetAmount)}
+              Of {formatINR(budgetAmount)} in the family budget
+            </div>
+          )}
+          {personal > 0 && (
+            <div className="text-[13.5px] font-semibold t-secondary mt-2">Personal: {formatINR(personal)}, kept apart</div>
+          )}
+          {other > 0 && (
+            <div className="text-[13px] font-semibold t-tertiary mt-1">
+              Projects, specific budgets, interest: {formatINR(other)}
             </div>
           )}
         </div>

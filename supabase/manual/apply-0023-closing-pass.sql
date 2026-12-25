@@ -3,10 +3,12 @@
 --   1. A new family's categories start with the same essential marks as the
 --      families that were here when 0022 ran.
 --   2. "Totals only" stays a month's total. The report covers a whole month or
---      a whole week; the week, and the day-by-day small spends, leave out
---      another person's personal entries unless they are Open.
---   3. A new person's starting income sources are ones any family has.
---   4. How many entries use each category, counted here because the app's own
+--      a whole week; the week leaves out another person's personal entries
+--      unless they are Open.
+--   3. Family and Personal spending are never added together: each has its own
+--      essential split, small spends and top categories.
+--   4. A new person's starting income sources are ones any family has.
+--   5. How many entries use each category, counted here because the app's own
 --      list leaves out what the admin may not see and stops at 1,000 rows.
 --
 -- Changes no entry. Idempotent: safe to run twice. Requires 0022.
@@ -133,18 +135,20 @@ begin
     select * from half where income_ok and date between v_from and v_to
        and (not v_week or created_by = v_me or created_by = any(v_open))
   ),
-  -- A small spend is one entry on one day. Another person's personal one is
-  -- only in here if they keep their entries Open.
+  -- A small spend is one entry on one day: the family's, and your own.
   small as (
-    select date, amount from tx
-     where amount < v_small and sk in ('family', 'personal', 'budget')
-       and (sk <> 'personal' or created_by = v_me or created_by = any(v_open))
+    select date, amount, sk from tx
+     where amount < v_small and (sk = 'family' or (sk = 'personal' and created_by = v_me))
   ),
   months as (
     select s.m,
            coalesce(sum(h.amount) filter (where h.spend_ok), 0) as expense,
            coalesce(sum(h.amount) filter (where h.income_ok), 0) as income,
-           coalesce(sum(h.amount) filter (where h.spend_ok and not h.ess), 0) as nonessential
+           coalesce(sum(h.amount) filter (where h.spend_ok and h.sk = 'family'), 0) as family,
+           coalesce(sum(h.amount) filter (where h.spend_ok and h.sk = 'personal'), 0) as personal,
+           coalesce(sum(h.amount) filter (where h.sk = 'family' and not h.ess), 0) as family_no,
+           coalesce(sum(h.amount) filter (where h.sk = 'personal' and h.created_by = v_me), 0) as mine,
+           coalesce(sum(h.amount) filter (where h.sk = 'personal' and h.created_by = v_me and not h.ess), 0) as mine_no
       from (select (v_series + (n || ' months')::interval)::date as m from generate_series(0, 5) n) s
       left join half h on h.date >= s.m and h.date < s.m + interval '1 month'
      group by s.m
@@ -159,19 +163,24 @@ begin
 
     'money', public.fp_money_on_hand(v_me),
     'untracked', coalesce((select sum(t.amount) from tx t join public.categories c on c.id = t.category_id
-                            where c.system and c.name = 'Untracked Spending'), 0),
+                            where c.system and c.name = 'Untracked Spending' and t.created_by = v_me), 0),
 
     -- income against expenses, six months
     'series', coalesce((select jsonb_agg(jsonb_build_object(
         'month', to_char(m, 'YYYY-MM'), 'label', to_char(m, 'Mon'),
         'income', income, 'expense', expense,
-        'nonessential_pct', case when expense > 0 then round(nonessential / expense * 100) else null end)
+        'family', family, 'personal', personal,
+        'nonessential_pct', case when family > 0 then round(family_no / family * 100) end,
+        'mine_nonessential_pct', case when mine > 0 then round(mine_no / mine * 100) end)
         order by m) from months), '[]'::jsonb),
 
-    -- essential against not, this period
+    'has_spending', exists (select 1 from tx where sk is not null),
+
+    -- essential against not, this period: family spending only. Personal
+    -- spending has its own split, under 'personal'.
     'essential', jsonb_build_object(
-      'yes', coalesce((select sum(amount) from tx where ess), 0),
-      'no',  coalesce((select sum(amount) from tx where not ess), 0)),
+      'yes', coalesce((select sum(amount) from tx where sk = 'family' and ess), 0),
+      'no',  coalesce((select sum(amount) from tx where sk = 'family' and not ess), 0)),
 
     -- what it went on: family spending by category
     'categories', coalesce((select jsonb_agg(q order by q->>'amount' is null, (q->>'amount')::numeric desc) from (
@@ -204,16 +213,26 @@ begin
              'privacy', u.privacy,
              'amount', case when u.id = v_me or u.privacy = 'open' or (u.privacy = 'totals' and not v_week)
                  then coalesce((select sum(t.amount) from tx t where t.created_by = u.id and t.sk = 'personal'), 0)
+                 end,
+             -- the split is a detail, so it takes more than Totals only
+             'essential', case when u.id = v_me or u.privacy = 'open' then jsonb_build_object(
+                 'yes', coalesce((select sum(t.amount) from tx t where t.created_by = u.id and t.sk = 'personal' and t.ess), 0),
+                 'no', coalesce((select sum(t.amount) from tx t where t.created_by = u.id and t.sk = 'personal' and not t.ess), 0))
                  end)
              order by (u.id = v_me) desc, u.created_at)
            from public.users u where u.family_id = v_family), '[]'::jsonb),
 
     -- the spends under the small threshold, and which day each fell on
     'small_spends', jsonb_build_object(
-      'count', (select count(*) from small),
-      'total', coalesce((select sum(amount) from small), 0),
+      'count', (select count(*) from small where sk = 'family'),
+      'total', coalesce((select sum(amount) from small where sk = 'family'), 0),
       'days', coalesce((select jsonb_agg(jsonb_build_object('date', d, 'n', n, 'amount', a) order by d) from (
-                select date as d, count(*) as n, sum(amount) as a from small group by date) q), '[]'::jsonb)),
+                select date as d, count(*) as n, sum(amount) as a from small where sk = 'family' group by date) q), '[]'::jsonb)),
+    'my_small_spends', jsonb_build_object(
+      'count', (select count(*) from small where sk = 'personal'),
+      'total', coalesce((select sum(amount) from small where sk = 'personal'), 0),
+      'days', coalesce((select jsonb_agg(jsonb_build_object('date', d, 'n', n, 'amount', a) order by d) from (
+                select date as d, count(*) as n, sum(amount) as a from small where sk = 'personal' group by date) q), '[]'::jsonb)),
 
     'interest', jsonb_build_object(
       'paid', coalesce((select sum(amount) from tx where sk = 'interest'), 0),
@@ -289,8 +308,74 @@ language sql stable security definer set search_path = public as $$
     from public.users u where u.family_id = public.fp_my_family();
 $$;
 
+-- The home screen, as in 0021 but for the two lists of top categories.
+create or replace function public.fp_home() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare
+  v_me uuid := auth.uid();
+  v_family uuid := public.fp_my_family();
+  v_today date := public.fp_today();
+  v_month date := date_trunc('month', public.fp_today())::date;
+  v_end date := (date_trunc('month', public.fp_today()) + interval '1 month - 1 day')::date;
+  v_people jsonb := public.fp_family_period(v_month, v_end);
+begin
+  if v_family is null then return null; end if;
+  return jsonb_build_object(
+    'today', v_today, 'month', v_month,
+    'money', (select jsonb_agg(jsonb_build_object('user_id', u.id, 'name', u.name)
+                || case when u.id = v_me or u.privacy <> 'private' then public.fp_money_on_hand(u.id)
+                        else jsonb_build_object('amount', null, 'from', 'hidden') end order by (u.id = v_me) desc, u.created_at)
+              from public.users u where u.family_id = v_family),
+    'people', v_people,
+    'my_income', (select coalesce(sum(t.amount), 0) from public.transactions t
+        where t.created_by = v_me and t.kind = 'pl' and t.type in ('revenue', 'interest_income') and t.date between v_month and v_end
+          and t.category_id is distinct from public.fp_write_off_category(v_family)),
+    'my_interest', (select coalesce(sum(t.amount), 0) from public.transactions t
+        where t.created_by = v_me and t.date between v_month and v_end and public.fp_spend_kind(t) = 'interest'),
+    -- your Personal and your Family spends, never in one list
+    'my_top', coalesce((select jsonb_agg(q) from (
+        select c.id, c.name, c.color, sum(t.amount) as amount
+          from public.transactions t join public.categories c on c.id = t.category_id
+         where t.created_by = v_me and t.date between v_month and v_end
+           and public.fp_spend_kind(t) = 'personal'
+         group by c.id order by 4 desc limit 5) q), '[]'::jsonb),
+    'my_family_top', coalesce((select jsonb_agg(q) from (
+        select c.id, c.name, c.color, sum(t.amount) as amount
+          from public.transactions t join public.categories c on c.id = t.category_id
+         where t.created_by = v_me and t.date between v_month and v_end
+           and public.fp_spend_kind(t) = 'family'
+         group by c.id order by 4 desc limit 5) q), '[]'::jsonb),
+    'family_top', coalesce((select jsonb_agg(q) from (
+        select c.id, c.name, c.color, sum(t.amount) as amount
+          from public.transactions t join public.categories c on c.id = t.category_id
+         where t.created_by in (select id from public.users where family_id = v_family)
+           and t.date between v_month and v_end and public.fp_spend_kind(t) = 'family'
+         group by c.id order by 4 desc limit 5) q), '[]'::jsonb),
+    'budgets', coalesce((select jsonb_agg(public.fp_budget_json(b) order by b.type, b.end_date) from public.budgets b
+        where b.family_id = v_family and b.active and b.closed_at is null
+          and (not b.specific or b.shared or b.created_by = v_me)
+          and ((b.type = 'monthly' and v_today between b.start_date and b.end_date) or b.specific)), '[]'::jsonb),
+    'cards', (select coalesce(jsonb_agg(c), '[]'::jsonb) from jsonb_array_elements(public.fp_list_cards()) c
+        where c->>'status' = 'active' and (c->>'mine')::boolean),
+    'loans', (select coalesce(jsonb_agg(l), '[]'::jsonb) from jsonb_array_elements(public.fp_list_loans()) l
+        where l->>'status' = 'active' and (l->>'left')::numeric > 0),
+    'projects', coalesce((select jsonb_agg(jsonb_build_object('id', p.id, 'name', p.name, 'income', s.income, 'spent', s.spent)
+                                 order by p.created_at desc)
+        from public.projects p cross join lateral (
+          select coalesce(sum(t.amount) filter (where t.type in ('revenue', 'interest_income')), 0) as income,
+                 coalesce(sum(t.amount) filter (where t.type in ('expense', 'interest_expense')), 0) as spent
+            from public.transactions t where t.scope_type = 'project' and t.scope_id = p.id) s
+       where p.family_id = v_family and p.status = 'active'), '[]'::jsonb),
+    'investments', (select x->'members' from public.fp_list_investments() x),
+    'owes', coalesce((select jsonb_agg(jsonb_build_object('user_id', u.id, 'name', u.name, 'amount', public.fp_owes_with(u.id)))
+        from public.users u where u.family_id = v_family and u.id <> v_me
+         and (u.track_owes or (select track_owes from public.users where id = v_me))), '[]'::jsonb),
+    'last_check', (select to_jsonb(b) from public.balance_checks b where b.user_id = v_me order by checked_on desc limit 1),
+    'attention', public.fp_attention());
+end $$;
+
 -- =====================================================================
--- 3. The income sources someone starts with
+-- 4. The income sources someone starts with
 -- =====================================================================
 -- "Poultry" was on this list for one family. Sources already made stay.
 
@@ -309,7 +394,7 @@ begin
 end $$;
 
 -- =====================================================================
--- 4. How much each category is used
+-- 5. How much each category is used
 -- =====================================================================
 
 create or replace function public.fp_category_usage() returns jsonb

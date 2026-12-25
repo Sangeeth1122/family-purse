@@ -10,7 +10,7 @@ import {
   IconLayoutGrid,
 } from "@tabler/icons-react";
 import { formatINR, formatDayMonth } from "@/lib/format";
-import type { ReportData } from "@/lib/types";
+import type { ReportData, SmallSpends, Split } from "@/lib/types";
 import { useRpc } from "@/components/use-rpc";
 import {
   DayGrid,
@@ -22,9 +22,10 @@ import {
   SplitBar,
   short,
   useTip,
+  type Bind,
 } from "./chart-kit";
 import * as copy from "@/lib/report-copy";
-import { CARD_NAMES, DEFAULT_ORDER, OTHER, SERIES } from "@/lib/report-cards";
+import { CARD_NAMES, DEFAULT_ORDER, OTHER, OUT, SERIES, outParts } from "@/lib/report-cards";
 
 function Card({
   id,
@@ -108,6 +109,75 @@ function Card({
           </div>
         </>
       )}
+    </div>
+  );
+}
+
+/** Essential against chosen, for one pot of money. */
+function EssentialSplit({ split, bind }: { split: Split; bind: Bind }) {
+  return (
+    <>
+      <SplitBar
+        parts={[
+          { value: split.yes, color: SERIES[2], tip: `Essential ${formatINR(split.yes)}` },
+          { value: split.no, color: SERIES[1], tip: `Chose to ${formatINR(split.no)}` },
+        ]}
+        bind={bind}
+      />
+      <Legend
+        items={[
+          { label: "Essential", color: SERIES[2], value: formatINR(split.yes) },
+          { label: "Chose to", color: SERIES[1], value: formatINR(split.no) },
+        ]}
+      />
+    </>
+  );
+}
+
+function ChosenTrend({ rows, bind }: { rows: { label: string; pct: number | null }[]; bind: Bind }) {
+  const trend = rows.flatMap((r) => (r.pct === null ? [] : [{ label: r.label, pct: r.pct }]));
+  if (trend.length < 2) return null;
+  return (
+    <div className="mt-4">
+      <div className="text-[12.5px] font-semibold t-tertiary mb-1.5">The share you chose to spend, month by month</div>
+      <LineChart
+        points={trend.map((r) => r.pct)}
+        labels={trend.map((r) => r.label)}
+        format={(n) => `${Math.round(n)}%`}
+        tips={trend.map((r) => `${r.label}: ${r.pct}% chosen`)}
+        bind={bind}
+      />
+    </div>
+  );
+}
+
+/** Small spends for one pot of money, a square per day. */
+function SmallDays({ title, s, data, bind }: { title: string; s: SmallSpends; data: ReportData; bind: Bind }) {
+  const days: { label: string; n: number; tip: string }[] = [];
+  const end = new Date(data.to);
+  for (let d = new Date(data.from); d <= end; d.setDate(d.getDate() + 1)) {
+    const key = d.toISOString().slice(0, 10);
+    const hit = s.days.find((x) => x.date === key);
+    days.push({
+      label: key,
+      n: hit?.n ?? 0,
+      tip: hit
+        ? `${new Date(key).getDate()} — ${hit.n} small spend${hit.n === 1 ? "" : "s"}, ${formatINR(hit.amount)}`
+        : `${new Date(key).getDate()} — none`,
+    });
+  }
+  return (
+    <div>
+      <div className="flex items-end justify-between gap-3 mb-2.5">
+        <div>
+          <div className="text-[13px] font-bold t-secondary">{title}</div>
+          <div className="text-[12.5px] font-semibold t-tertiary mt-0.5">
+            {s.count} {s.count === 1 ? "entry" : "entries"} under {formatINR(data.small)}
+          </div>
+        </div>
+        <div className="text-[20px] font-bold num">{formatINR(s.total)}</div>
+      </div>
+      {s.count > 0 && <DayGrid days={days} bind={bind} />}
     </div>
   );
 }
@@ -230,7 +300,7 @@ export default function ReportView({
   const hiddenFigures = data.income_hidden.length > 0;
   const nowSlice = data.series[data.series.length - 1];
   const nothingHere =
-    data.essential.yes + data.essential.no === 0 && (nowSlice?.income ?? 0) === 0;
+    !data.has_spending && (nowSlice?.income ?? 0) === 0;
   // Only the period that holds the very first entry is "your first".
   const isFirstPeriod =
     !!data.first_record && data.first_record >= data.from && data.first_record <= data.to;
@@ -283,14 +353,17 @@ export default function ReportView({
             label: s.label,
             a: s.income,
             b: s.expense,
-            tip: `${s.label}: in ${formatINR(s.income)}, out ${formatINR(s.expense)}, kept ${formatINR(s.income - s.expense)}`,
+            parts: outParts(s),
+            tip: `${s.label}: in ${formatINR(s.income)}, out ${formatINR(s.expense)} (family ${formatINR(s.family)}, personal ${formatINR(s.personal)})`,
           }))}
           bind={bind}
         />
         <Legend
           items={[
             { label: "Money in", color: "var(--green)" },
-            { label: "Money out", color: "var(--red)" },
+            { label: "Out: family", color: OUT.family },
+            { label: "Out: personal", color: OUT.personal },
+            { label: "Out: projects, budgets, interest", color: OUT.other },
           ]}
         />
       </div>
@@ -298,38 +371,12 @@ export default function ReportView({
 
     essential: () => {
       const e = data.essential;
-      const total = e.yes + e.no;
-      const trend = data.series.filter((s) => s.nonessential_pct !== null);
-      if (total === 0) return <div className="text-[14px] font-semibold t-tertiary mt-3">No spending in this period.</div>;
+      if (e.yes + e.no === 0)
+        return <div className="text-[14px] font-semibold t-tertiary mt-3">No family spending in this period.</div>;
       return (
         <div className="mt-3">
-          <SplitBar
-            parts={[
-              { value: e.yes, color: SERIES[2], tip: `Essential ${formatINR(e.yes)}` },
-              { value: e.no, color: SERIES[1], tip: `Chose to ${formatINR(e.no)}` },
-            ]}
-            bind={bind}
-          />
-          <Legend
-            items={[
-              { label: "Essential", color: SERIES[2], value: formatINR(e.yes) },
-              { label: "Chose to", color: SERIES[1], value: formatINR(e.no) },
-            ]}
-          />
-          {trend.length > 1 && (
-            <div className="mt-4">
-              <div className="text-[12.5px] font-semibold t-tertiary mb-1.5">
-                The share you chose to spend, month by month
-              </div>
-              <LineChart
-                points={trend.map((s) => s.nonessential_pct ?? 0)}
-                labels={trend.map((s) => s.label)}
-                format={(n) => `${Math.round(n)}%`}
-                tips={trend.map((s) => `${s.label}: ${s.nonessential_pct}% chosen`)}
-                bind={bind}
-              />
-            </div>
-          )}
+          <EssentialSplit split={e} bind={bind} />
+          <ChosenTrend rows={data.series.map((s) => ({ label: s.label, pct: s.nonessential_pct }))} bind={bind} />
           {canMark && (
             <Link href="/app/family/categories" className="text-[13px] font-bold t-secondary underline mt-3 inline-block">
               Change which categories are essential
@@ -426,36 +473,12 @@ export default function ReportView({
       );
     },
 
-    small: () => {
-      const s = data.small_spends;
-      const start = new Date(data.from);
-      const end = new Date(data.to);
-      const days: { label: string; n: number; tip: string }[] = [];
-      for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
-        const key = d.toISOString().slice(0, 10);
-        const hit = s.days.find((x) => x.date === key);
-        days.push({
-          label: key,
-          n: hit?.n ?? 0,
-          tip: hit
-            ? `${new Date(key).getDate()} — ${hit.n} small spend${hit.n === 1 ? "" : "s"}, ${formatINR(hit.amount)}`
-            : `${new Date(key).getDate()} — none`,
-        });
-      }
-      return (
-        <div className="mt-3">
-          <div className="flex items-end justify-between gap-3 mb-3.5">
-            <div>
-              <div className="text-[22px] font-bold num">{formatINR(s.total)}</div>
-              <div className="text-[12.5px] font-semibold t-tertiary mt-1">
-                {s.count} {s.count === 1 ? "entry" : "entries"} under {formatINR(data.small)}
-              </div>
-            </div>
-          </div>
-          <DayGrid days={days} bind={bind} />
-        </div>
-      );
-    },
+    small: () => (
+      <div className="mt-3 flex flex-col gap-4">
+        <SmallDays title="Family" s={data.small_spends} data={data} bind={bind} />
+        <SmallDays title="Your personal" s={data.my_small_spends} data={data} bind={bind} />
+      </div>
+    ),
 
     interest: () => {
       const { paid, earned } = data.interest;
@@ -573,13 +596,27 @@ export default function ReportView({
     },
 
     personal: () => (
-      <div className="mt-3">
-        {data.personal.map((p) => (
-          <div key={p.user_id} className="flex items-center justify-between gap-3 py-2">
-            <span className="text-[14px] font-bold">{p.name}</span>
-            <span className="text-[14px] font-extrabold num">
-              {p.amount === null ? <span className="t-tertiary font-semibold text-[13px]">{p.privacy === "private" ? "Not shown" : "In the month only"}</span> : formatINR(p.amount)}
-            </span>
+      <div className="mt-1.5">
+        {data.personal.map((p, i) => (
+          <div key={p.user_id} className={i ? "border-t mt-2.5 pt-1" : ""} style={{ borderColor: "var(--border)" }}>
+            <div className="flex items-center justify-between gap-3 py-2">
+              <span className="text-[14px] font-bold">{p.name}</span>
+              <span className="text-[14px] font-extrabold num">
+                {p.amount === null ? (
+                  <span className="t-tertiary font-semibold text-[13px]">
+                    {p.privacy === "private" ? "Not shown" : "In the month only"}
+                  </span>
+                ) : (
+                  formatINR(p.amount)
+                )}
+              </span>
+            </div>
+            {p.essential && p.essential.yes + p.essential.no > 0 && (
+              <EssentialSplit split={p.essential} bind={bind} />
+            )}
+            {i === 0 && (
+              <ChosenTrend rows={data.series.map((s) => ({ label: s.label, pct: s.mine_nonessential_pct }))} bind={bind} />
+            )}
           </div>
         ))}
       </div>
@@ -605,16 +642,16 @@ export default function ReportView({
   };
 
   const subs: Record<string, string> = {
-    series: "Last 6 months",
-    essential: "Everything you spent this period, not only the family budget. Each category is marked once; a single entry can be changed.",
+    series: "Last 6 months. Family and personal are separate parts of the money out.",
+    essential: "Family spending only. Your personal spending has its own, under Personal spending.",
     categories: "Family spending, biggest first. Colour says essential or not.",
     pace: "What you have spent, against spending it evenly",
     who: "Family spending only. Personal spends are never in here.",
-    small: "Family spends and your own. Each square is a day, darker means more of them.",
+    small: "Family and your own, counted apart. Each square is a day, darker means more of them.",
     interest: "What your loans cost, against what they earn",
     sources: "Your sources, biggest first",
     projects: "Profit when a project is closed. Grey means still running.",
-    personal: "Outside the family budget. Each person chooses what the other sees.",
+    personal: "Never part of family spending or the family budget. Each person chooses what the other sees.",
     transfers: "Not spending — money changing pockets",
   };
   const takes: Record<string, string | null> = {
@@ -628,7 +665,7 @@ export default function ReportView({
     interest: copy.interestTake(data),
     sources: copy.sourcesTake(data),
     projects: copy.projectTake(data),
-    personal: null,
+    personal: copy.personalTake(data),
     transfers: copy.transferTake(data),
   };
 

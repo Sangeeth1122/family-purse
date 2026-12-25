@@ -331,7 +331,9 @@ export type HomeData = {
   people: MemberPeriod[];
   my_income: number;
   my_interest: number;
+  /** Your Personal spends, and your Family ones, kept apart. */
   my_top: TopCategory[];
+  my_family_top: TopCategory[];
   family_top: TopCategory[];
   budgets: BudgetListItem[];
   cards: CardItem[];
@@ -407,6 +409,15 @@ export type MemberWithSpend = UserRow & {
   /** Family-wide P&L spend this month (for the family view). */
   spend_this_month: number;
 };
+/** Spending that was needed, and spending that was chosen. */
+export type Split = { yes: number; no: number };
+
+export type SmallSpends = {
+  count: number;
+  total: number;
+  days: { date: string; n: number; amount: number }[];
+};
+
 /** Everything the monthly report draws, from one call to `fp_report`. */
 export type ReportData = {
   /** Whether the last month on the chart has ended. */
@@ -428,9 +439,17 @@ export type ReportData = {
     label: string;
     income: number;
     expense: number;
+    /** The two parts of `expense` that are day-to-day spending. The rest is projects, specific budgets and loan interest. */
+    family: number;
+    personal: number;
+    /** Of Family spending. */
     nonessential_pct: number | null;
+    /** Of the viewer's own Personal spending. */
+    mine_nonessential_pct: number | null;
   }[];
-  essential: { yes: number; no: number };
+  has_spending: boolean;
+  /** Family spending only. Personal spending carries its own split below. */
+  essential: Split;
   categories: {
     id: string;
     name: string;
@@ -449,12 +468,18 @@ export type ReportData = {
     pace: { date: string; total: number }[];
   } | null;
   who: { user_id: string; name: string; amount: number }[];
-  personal: { user_id: string; name: string; privacy: string; amount: number | null }[];
-  small_spends: {
-    count: number;
-    total: number;
-    days: { date: string; n: number; amount: number }[];
-  };
+  personal: {
+    user_id: string;
+    name: string;
+    privacy: string;
+    amount: number | null;
+    /** Your own, and anyone's who keeps their entries Open. */
+    essential: Split | null;
+  }[];
+  /** Family spends. */
+  small_spends: SmallSpends;
+  /** The viewer's own Personal ones. */
+  my_small_spends: SmallSpends;
   interest: { paid: number; earned: number };
   sources: {
     mine: { name: string; amount: number }[];

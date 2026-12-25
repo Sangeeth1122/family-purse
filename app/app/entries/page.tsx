@@ -1,6 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { failed } from "@/lib/log-supabase-error";
-import { entryDirection, entryRow, onlyOneSide } from "@/lib/entry-row";
+import { entryDirection, entryRow, onlyOneSide, spendPot } from "@/lib/entry-row";
 import { monthSpan, shiftMonth, todayInIndia } from "@/lib/format";
 import { getPeople } from "@/lib/people";
 import { getMe } from "@/lib/session";
@@ -49,6 +49,7 @@ export default async function EntriesPage({ searchParams }: { searchParams: Prom
     // A written-off balance is neither earned nor spent.
     pl: t.kind === "pl" && names.categories.find((c) => c.id === t.category_id)?.name !== "Balance Write-off",
     dir: entryDirection(t, loans),
+    pot: spendPot(t),
   }));
 
   return (

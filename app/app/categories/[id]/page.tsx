@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { IconArrowLeft } from "@tabler/icons-react";
 import type { Card, Category, Project, Transaction } from "@/lib/types";
 import { monthSpan, shiftMonth, todayInIndia } from "@/lib/format";
+import { spendPot } from "@/lib/entry-row";
 import CategoryTransactionsClient from "@/components/category-transactions-client";
 
 export default async function CategoryTransactionsPage({
@@ -103,7 +104,7 @@ export default async function CategoryTransactionsPage({
     creatorName: members.find((m) => m.id === t.created_by)?.name ?? "Family member",
     showCreator: true,
     subtitle: txnSubtitle(t),
-    inBudget: t.type === "expense" && t.scope_type === "personal" && t.purse === "family" && !t.budget_id,
+    pot: t.type === "expense" || t.type === "interest_expense" ? spendPot(t) : null,
   }));
 
   return (

@@ -5,7 +5,8 @@ import Link from "next/link";
 import { IconChevronLeft, IconChevronRight, IconList } from "@tabler/icons-react";
 import { formatINR, todayInIndia } from "@/lib/format";
 import TransactionRow, { type TxnRowDatum } from "@/components/transaction-row";
-import { Empty } from "@/components/ui";
+import { Empty, Line } from "@/components/ui";
+import type { Pot } from "@/lib/entry-row";
 
 export type EntryListRow = TxnRowDatum & {
   /** Whose money it was. */
@@ -13,6 +14,7 @@ export type EntryListRow = TxnRowDatum & {
   /** Income or spending, as opposed to money that only moved. */
   pl: boolean;
   dir: "in" | "out" | "neutral";
+  pot: Pot;
 };
 
 type Kind = "all" | "spent" | "income" | "moved";
@@ -43,7 +45,9 @@ export default function EntriesView({
       (kind === "all" || (kind === "moved" ? !r.pl : r.pl && r.dir === (kind === "income" ? "in" : "out"))) &&
       (!q || `${r.note} ${r.categoryName ?? ""} ${r.subtitle ?? ""} ${r.amount}`.toLowerCase().includes(q)),
   );
-  const total = (dir: "in" | "out") => shown.reduce((s, r) => (r.pl && r.dir === dir ? s + r.amount : s), 0);
+  const income = shown.reduce((s, r) => (r.pl && r.dir === "in" ? s + r.amount : s), 0);
+  const spent = (pot: Pot) => shown.reduce((s, r) => (r.pl && r.dir === "out" && r.pot === pot ? s + r.amount : s), 0);
+  const other = spent("other");
   const days = [...new Set(shown.map((r) => r.date))];
   const today = todayInIndia();
 
@@ -68,15 +72,11 @@ export default function EntriesView({
         )}
       </div>
 
-      <div className="card mx-5 p-4 flex gap-4">
-        <div className="flex-1">
-          <div className="text-[13px] font-semibold t-secondary">Income</div>
-          <div className="text-[20px] font-bold num mt-0.5 t-green">{formatINR(total("in"))}</div>
-        </div>
-        <div className="flex-1">
-          <div className="text-[13px] font-semibold t-secondary">Spent</div>
-          <div className="text-[20px] font-bold num mt-0.5">{formatINR(total("out"))}</div>
-        </div>
+      <div className="card mx-5 p-4">
+        <Line k="Income" v={formatINR(income)} tone={income > 0 ? "green" : undefined} />
+        <Line k="Family spending" v={formatINR(spent("family"))} strong />
+        <Line k="Personal spending" v={formatINR(spent("personal"))} strong />
+        {other > 0 && <Line k="Projects, specific budgets, interest" v={formatINR(other)} />}
       </div>
 
       <div className="px-5 mt-3">

@@ -3,8 +3,8 @@ import { failed } from "@/lib/log-supabase-error";
 import { getMe } from "@/lib/session";
 import { formatDate, formatINR, todayInIndia } from "@/lib/format";
 import { parseOffset, parseView, reportPeriod } from "@/lib/report-period";
-import type { ReportData } from "@/lib/types";
-import { CARD_NAMES, DEFAULT_ORDER, SERIES, SMALL_SPEND } from "@/lib/report-cards";
+import type { ReportData, Split } from "@/lib/types";
+import { CARD_NAMES, DEFAULT_ORDER, SERIES, SMALL_SPEND, outParts } from "@/lib/report-cards";
 import PrintButton from "@/components/reports/print-button";
 import { GroupedBars, ProfitBars, RankedBars, SplitBar } from "@/components/reports/chart-kit";
 import * as copy from "@/lib/report-copy";
@@ -24,6 +24,27 @@ function Section({
       {children}
       {take && <p className="p-take">{take}</p>}
     </section>
+  );
+}
+
+function SplitRows({ split }: { split: Split }) {
+  return (
+    <>
+      <SplitBar
+        parts={[
+          { value: split.yes, color: SERIES[2], tip: "" },
+          { value: split.no, color: SERIES[1], tip: "" },
+        ]}
+      />
+      <p className="p-row">
+        <span>Essential</span>
+        <span>{formatINR(split.yes)}</span>
+      </p>
+      <p className="p-row">
+        <span>Chose to</span>
+        <span>{formatINR(split.no)}</span>
+      </p>
+    </>
   );
 }
 
@@ -80,27 +101,14 @@ export default async function ReportPrintPage({
     series: (
       <Section k="series" take={copy.seriesTake(d)}>
         <GroupedBars
-          rows={d.series.map((s) => ({ label: s.label, a: s.income, b: s.expense, tip: "" }))}
+          rows={d.series.map((s) => ({ label: s.label, a: s.income, b: s.expense, parts: outParts(s), tip: "" }))}
         />
-        <p className="p-sub">Green is money in, terracotta is money out.</p>
+        <p className="p-sub">Green is money in. Money out is split into family (terracotta), personal (purple) and projects, specific budgets and loan interest (grey).</p>
       </Section>
     ),
     essential: (
       <Section k="essential" take={copy.essentialTake(d)}>
-        <SplitBar
-          parts={[
-            { value: d.essential.yes, color: SERIES[2], tip: "" },
-            { value: d.essential.no, color: SERIES[1], tip: "" },
-          ]}
-        />
-        <p className="p-row">
-          <span>Essential</span>
-          <span>{formatINR(d.essential.yes)}</span>
-        </p>
-        <p className="p-row">
-          <span>Chose to</span>
-          <span>{formatINR(d.essential.no)}</span>
-        </p>
+        <SplitRows split={d.essential} />
       </Section>
     ),
     categories: (
@@ -139,9 +147,15 @@ export default async function ReportPrintPage({
       <Section k="small" take={copy.smallTake(d)}>
         <p className="p-row">
           <span>
-            {d.small_spends.count} entries under {formatINR(d.small)}
+            Family, {d.small_spends.count} under {formatINR(d.small)}
           </span>
           <span>{formatINR(d.small_spends.total)}</span>
+        </p>
+        <p className="p-row">
+          <span>
+            Your personal, {d.my_small_spends.count} under {formatINR(d.small)}
+          </span>
+          <span>{formatINR(d.my_small_spends.total)}</span>
         </p>
       </Section>
     ),
@@ -187,12 +201,15 @@ export default async function ReportPrintPage({
       </Section>
     ) : null,
     personal: (
-      <Section k="personal">
+      <Section k="personal" take={copy.personalTake(d)}>
         {d.personal.map((p) => (
-          <p className="p-row" key={p.user_id}>
-            <span>{p.name}</span>
-            <span>{p.amount === null ? (p.privacy === "private" ? "Not shown" : "In the month only") : formatINR(p.amount)}</span>
-          </p>
+          <div key={p.user_id}>
+            <p className="p-row">
+              <span>{p.name}</span>
+              <span>{p.amount === null ? (p.privacy === "private" ? "Not shown" : "In the month only") : formatINR(p.amount)}</span>
+            </p>
+            {p.essential && p.essential.yes + p.essential.no > 0 && <SplitRows split={p.essential} />}
+          </div>
         ))}
       </Section>
     ),

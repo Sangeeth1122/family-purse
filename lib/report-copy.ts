@@ -1,4 +1,4 @@
-import type { ReportData } from "./types";
+import type { ReportData, Split } from "./types";
 import { formatINR } from "./format";
 
 /**
@@ -71,22 +71,33 @@ function keptLine(m: { income: number; expense: number }): string {
 }
 
 export function essentialTake(d: ReportData): string | null {
-  const total = d.essential.yes + d.essential.no;
+  return splitLine(d.essential, d.series.slice(0, -1).map((s) => s.nonessential_pct), "family spending");
+}
+
+/** The same question for the viewer's own Personal spending, on its own. */
+export function personalTake(d: ReportData): string | null {
+  const mine = d.personal[0]?.essential;
+  if (!mine) return null;
+  return splitLine(mine, d.series.slice(0, -1).map((s) => s.mine_nonessential_pct), "own personal spending");
+}
+
+function splitLine(split: Split, earlier: (number | null)[], what: string): string | null {
+  const total = split.yes + split.no;
   if (total === 0) return null;
-  const share = pct(d.essential.no, total);
-  const before = d.series.slice(0, -1).filter((s) => s.nonessential_pct !== null);
+  const share = pct(split.no, total);
+  const before = earlier.filter((p) => p !== null);
   // One earlier month is not yet a "usual".
   if (before.length < 2) {
-    return `${share}% of your spending was things you chose rather than needed.`;
+    return `${share}% of your ${what} was things you chose rather than needed.`;
   }
-  const avg = Math.round(before.reduce((s, x) => s + (x.nonessential_pct ?? 0), 0) / before.length);
+  const avg = Math.round(before.reduce((s, x) => s + x, 0) / before.length);
   if (share > avg + 3) {
-    return `${share}% of your spending was things you chose, not things you needed — up from your usual ${avg}%.`;
+    return `${share}% of your ${what} was things you chose, not things you needed — up from your usual ${avg}%.`;
   }
   if (share < avg - 3) {
-    return `${share}% of your spending was things you chose, down from your usual ${avg}%.`;
+    return `${share}% of your ${what} was things you chose, down from your usual ${avg}%.`;
   }
-  return `${share}% of your spending was things you chose rather than needed, which is about usual for you.`;
+  return `${share}% of your ${what} was things you chose rather than needed, which is about usual for you.`;
 }
 
 export function categoryTake(d: ReportData): string | null {
@@ -131,7 +142,7 @@ export function smallTake(d: ReportData): string | null {
   const share = budget ? ` — ${pct(s.total, budget)}% of the family budget` : "";
   const bigger = d.categories.find((c) => c.amount < s.total);
   const than = bigger ? `, more than you spent on ${bigger.name.toLowerCase()}` : "";
-  return `${s.count} spends under ${money(d.small)} came to ${money(s.total)}${share}${than}. No single one looks like anything. Together they are where the bank balance goes.`;
+  return `${s.count} family spends under ${money(d.small)} came to ${money(s.total)}${share}${than}. No single one looks like anything. Together they are where the bank balance goes.`;
 }
 
 export function interestTake(d: ReportData): string | null {

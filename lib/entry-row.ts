@@ -87,3 +87,13 @@ export function onlyOneSide(rows: Transaction[], meId: string): Transaction[] {
     return true;
   });
 }
+
+/** Which pot a spend came out of, by the same rule as fp_spend_kind in the
+ *  database. Family and Personal are never added together. */
+export type Pot = "family" | "personal" | "other";
+export function spendPot(
+  t: Pick<Transaction, "scope_type" | "budget_id" | "linked_loan_id" | "purse">,
+): Pot {
+  if (t.scope_type === "project" || t.budget_id || t.linked_loan_id) return "other";
+  return t.purse === "family" ? "family" : "personal";
+}

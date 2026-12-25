@@ -77,7 +77,8 @@ export function GroupedBars({
   rows,
   bind = noBind,
 }: {
-  rows: { label: string; a: number; b: number; tip: string }[];
+  /** `parts` stacks the second bar from the bottom up; they add up to `b`. */
+  rows: { label: string; a: number; b: number; parts: { value: number; color: string }[]; tip: string }[];
   bind?: Bind;
 }) {
   const W = 320;
@@ -101,7 +102,16 @@ export function GroupedBars({
         return (
           <g key={r.label + i}>
             {ha > 0.5 && <path d={barPath(cx - bw - 2, H - ha, bw, ha)} fill="var(--green)" />}
-            {hb > 0.5 && <path d={barPath(cx + 2, H - hb, bw, hb)} fill="var(--red)" />}
+            {r.parts.map((p, j) => {
+              const below = r.parts.slice(0, j).reduce((s, q) => s + q.value, 0);
+              const h = (p.value / max) * H;
+              const isTop = r.parts.slice(j + 1).every((q) => q.value <= 0);
+              return (
+                h > 0.5 && (
+                  <path key={j} d={barPath(cx + 2, H - (below / max) * H - h, bw, h, isTop ? 4 : 0)} fill={p.color} />
+                )
+              );
+            })}
             <text className="r-ax" x={cx} y={H + 15} textAnchor="middle">{r.label}</text>
             {i === n - 1 && (
               <>
