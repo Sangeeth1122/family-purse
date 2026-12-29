@@ -121,7 +121,7 @@ export default function TransactionDetailView({
             value={essential ? "yes" : "no"}
             options={[
               { id: "yes", label: "Essential" },
-              { id: "no", label: "Chose to" },
+              { id: "no", label: "Non-essential" },
             ]}
             onChange={(v) => setEssential(v === "yes")}
             hint={txn.essential == null ? "Follows its category." : "Set for this entry only."}

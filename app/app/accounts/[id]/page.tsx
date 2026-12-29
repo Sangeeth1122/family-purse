@@ -52,7 +52,7 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
       <div className="card mx-5 p-4">
         <div className="text-[13.5px] font-semibold t-secondary mb-1.5">Balance</div>
         <div className={`text-[28px] font-semibold num ${(account.balance ?? 0) < 0 ? "t-red" : ""}`}>
-          {formatINR(account.balance ?? 0)}
+          {account.balance === null ? "Not set yet" : formatINR(account.balance)}
         </div>
         <div className="text-[13px] font-semibold t-tertiary mt-1.5">
           {account.shared ? `Family account, ${account.mine ? "yours" : account.owner_name}` : "Personal account"}

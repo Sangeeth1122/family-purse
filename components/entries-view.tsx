@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { IconChevronLeft, IconChevronRight, IconList } from "@tabler/icons-react";
 import { formatINR, todayInIndia } from "@/lib/format";
 import TransactionRow, { type TxnRowDatum } from "@/components/transaction-row";
@@ -15,6 +16,8 @@ export type EntryListRow = TxnRowDatum & {
   pl: boolean;
   dir: "in" | "out" | "neutral";
   pot: Pot;
+  /** What an "other" spend belongs to: Project, Budget or Interest. */
+  tag: string;
 };
 
 type Kind = "all" | "spent" | "income" | "moved";
@@ -25,7 +28,7 @@ const PERSON = ["var(--p1)", "var(--p2)", "#7a5af8", "#b5612f", "#0f766e"];
 function potLabel(r: EntryListRow): string {
   if (!r.pl) return "Moved";
   if (r.dir === "in") return "Income";
-  return { family: "Family", personal: "Just mine", other: "Project" }[r.pot] ?? "";
+  return { family: "Family", personal: "Just mine", other: r.tag }[r.pot] ?? "";
 }
 
 export default function EntriesView({
@@ -35,6 +38,8 @@ export default function EntriesView({
   next,
   meId,
   people,
+  everything,
+  initialQuery = "",
 }: {
   rows: EntryListRow[];
   label: string;
@@ -42,10 +47,14 @@ export default function EntriesView({
   next: string | null;
   meId: string;
   people: { id: string; name: string }[];
+  /** True when every month is loaded, for a search across all of them. */
+  everything?: boolean;
+  initialQuery?: string;
 }) {
   const [who, setWho] = useState("");
   const [kind, setKind] = useState<Kind>("all");
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(initialQuery);
+  const router = useRouter();
 
   const q = query.trim().toLowerCase();
   const shown = rows.filter(
@@ -66,7 +75,11 @@ export default function EntriesView({
   return (
     <div className="min-h-screen pb-28">
       <div className="flex items-center justify-between px-4 pt-5 pb-3">
-        <Link href={`/app/entries?month=${prev}`} className="icon-btn" aria-label="Month before">
+        <Link
+          href={everything ? "/app/entries" : `/app/entries?month=${prev}`}
+          className="icon-btn"
+          aria-label={everything ? "Back to this month" : "Month before"}
+        >
           <IconChevronLeft size={18} />
         </Link>
         <h1 className="text-center">
@@ -95,11 +108,20 @@ export default function EntriesView({
         <input
           className="input"
           type="search"
-          aria-label="Search this month"
-          placeholder="Search this month"
+          aria-label={everything ? "Search all months" : "Search this month"}
+          placeholder={everything ? "Search all months" : "Search this month"}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
+        {!everything && (
+          <button
+            type="button"
+            className="chip mt-2.5"
+            onClick={() => router.push(`/app/entries?all=1&q=${encodeURIComponent(query.trim())}`)}
+          >
+            Search all months
+          </button>
+        )}
         <div className="flex flex-wrap gap-2 mt-2.5">
           {people.length > 1 && (
             <select
@@ -137,7 +159,12 @@ export default function EntriesView({
       ) : (
         days.map((d) => {
           const ofDay = shown.filter((r) => r.date === d);
-          const out = ofDay.reduce((s, r) => (r.pl && r.dir === "out" ? s + r.amount : s), 0);
+          // Family and your own are never added together.
+          const out = (pot: Pot) =>
+            ofDay.reduce((s, r) => (r.pl && r.dir === "out" && r.pot === pot ? s + r.amount : s), 0);
+          const totals = (
+            [["Family", out("family")], ["Personal", out("personal")], ["Other", out("other")]] as const
+          ).filter(([, v]) => v > 0);
           return (
             <section key={d}>
               <div className="section-label">
@@ -148,9 +175,14 @@ export default function EntriesView({
                         weekday: "short",
                         day: "numeric",
                         month: "short",
+                        ...(everything && { year: "numeric" }),
                       })}
                 </span>
-                {out > 0 && <span className="num t-secondary normal-case">{formatINR(out)}</span>}
+                {totals.length > 0 && (
+                  <span className="num t-secondary normal-case">
+                    {totals.map(([k, v]) => `${k} ${formatINR(v)}`).join(" · ")}
+                  </span>
+                )}
               </div>
               <div className="mx-4 rows">
                 {ofDay.map((r) => (

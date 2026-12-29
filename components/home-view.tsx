@@ -1,7 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { IconCheck } from "@tabler/icons-react";
 import { formatDayMonth, formatINR } from "@/lib/format";
 import { ordinalDay } from "@/lib/bills";
 import type { BudgetListItem, HomeData, MemberPeriod } from "@/lib/types";
@@ -18,7 +20,17 @@ const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
  *  the first one, so your own colour never moves about. */
 const PERSON = ["var(--p1)", "var(--p2)", "#7a5af8", "#b5612f", "#0f766e"];
 
-export default function HomeView({ data, initialTab }: { data: HomeData; initialTab: Tab }) {
+export type FirstStep = { label: string; done: boolean; href: string };
+
+export default function HomeView({
+  data,
+  initialTab,
+  steps,
+}: {
+  data: HomeData;
+  initialTab: Tab;
+  steps: FirstStep[];
+}) {
   const [tab, setTab] = useState<Tab>(initialTab);
 
   function pick(next: Tab) {
@@ -43,8 +55,29 @@ export default function HomeView({ data, initialTab }: { data: HomeData; initial
           </button>
         ))}
       </div>
+      {steps.some((s) => !s.done) && <FirstSteps steps={steps} />}
       {tab === "me" ? <MeTab d={data} /> : <FamilyTab d={data} />}
     </>
+  );
+}
+
+/** What to do first. Gone once everything on it is done. */
+function FirstSteps({ steps }: { steps: FirstStep[] }) {
+  return (
+    <div className="card px-4 py-3.5 mb-2.5">
+      <div className="text-[14px] font-bold mb-1">Getting started</div>
+      {steps.map((s) => (
+        <Link key={s.label} href={s.href} className="flex items-center gap-2.5 py-1.5">
+          <span
+            className="w-5 h-5 rounded-full flex items-center justify-center shrink-0"
+            style={{ border: "1.5px solid var(--dashed)" }}
+          >
+            {s.done && <IconCheck size={13} />}
+          </span>
+          <span className={`text-[14px] font-semibold ${s.done ? "t-tertiary" : ""}`}>{s.label}</span>
+        </Link>
+      ))}
+    </div>
   );
 }
 
@@ -55,6 +88,13 @@ export default function HomeView({ data, initialTab }: { data: HomeData; initial
 function MeTab({ d }: { d: HomeData }) {
   const me = d.people.find((p) => p.user_id === d.money[0]?.user_id);
   const mine = d.budgets.filter((b) => b.specific);
+  // Says what the family really sees, which depends on your own setting.
+  const seen =
+    me?.privacy === "private"
+      ? "Only you see this"
+      : me?.privacy === "open"
+        ? "Your family can see this"
+        : "Family sees only the total";
   const inBudgets = me?.other ?? 0;
   const personal = me?.personal ?? 0;
   const spent = (me?.family ?? 0) + personal + (me?.project ?? 0) + inBudgets + d.my_interest;
@@ -75,7 +115,7 @@ function MeTab({ d }: { d: HomeData }) {
       <div className="mine mb-2.5">
         <div className="flex items-baseline justify-between gap-3">
           <span className="text-[14px] font-bold">Your own money</span>
-          <span className="mine-label">Only you see this</span>
+          <span className="mine-label">{seen}</span>
         </div>
         <div className="flex items-baseline gap-2 mt-1.5">
           <span className="text-[24px] font-extrabold num">{formatINR(personal)}</span>
@@ -123,15 +163,21 @@ function MeTab({ d }: { d: HomeData }) {
   );
 }
 
+const subscribeNothing = () => () => {};
+
 /** Money on hand, the three figures of the month, and the weekly balance
  *  check that keeps the first of them true. */
 function MyMoney({ d, spent }: { d: HomeData; spent: number }) {
+  const router = useRouter();
+  // The check draws over the page, so it can only be drawn in the browser.
+  const mounted = useSyncExternalStore(subscribeNothing, () => true, () => false);
+  const review = useSearchParams().get("check") === "1" && mounted;
   const [checking, setChecking] = useState(false);
   const m = d.money[0];
   const days = d.last_check
     ? Math.round((Date.parse(d.today) - Date.parse(d.last_check.checked_on)) / 86400000)
     : null;
-  const due = days === null || days >= 7;
+  const due = days === null || days >= 7 || d.money[0]?.from !== "check";
   const kept = d.my_income - spent;
 
   return (
@@ -139,7 +185,7 @@ function MyMoney({ d, spent }: { d: HomeData; spent: number }) {
       <div className="text-[12.5px] font-semibold hero-soft">Money on hand</div>
       {m?.amount == null ? (
         <p className="text-[14px] font-semibold leading-relaxed mt-1.5">
-          Enter what your accounts add up to once, and the app keeps it up to date from your
+          Enter what is in your bank and wallet once, and the app keeps it up to date from your
           entries.
         </p>
       ) : (
@@ -147,15 +193,18 @@ function MyMoney({ d, spent }: { d: HomeData; spent: number }) {
           {formatINR(m.amount)}
         </div>
       )}
+      {m?.amount != null && (
+        <div className="text-[13.5px] font-bold num mt-1">
+          Bank {formatINR(m.bank ?? 0)} · Cash {formatINR(m.cash ?? 0)}
+        </div>
+      )}
       <div className="flex items-center justify-between gap-3 mt-2.5">
         <span className="text-[11.5px] font-semibold hero-soft leading-snug min-w-0">
-          {d.last_check
-            ? `Last check ${formatINR(d.last_check.amount)} ${
-                days === 0 ? "today" : `on ${formatDayMonth(d.last_check.checked_on)}`
-              }, plus your entries since`
+          {m?.from === "check" && m.as_of
+            ? `Counted ${m.as_of === d.today ? "today" : `on ${formatDayMonth(m.as_of)}`}, plus your entries since`
             : m?.from === "accounts"
-              ? "From your account balances"
-              : "One number from your bank app"}
+              ? "From account balances. Do a check to make it exact"
+              : "One look at your bank app and wallet"}
         </span>
         <button
           type="button"
@@ -163,7 +212,7 @@ function MyMoney({ d, spent }: { d: HomeData; spent: number }) {
           style={{ cursor: "pointer" }}
           onClick={() => setChecking(true)}
         >
-          {days === null ? "Set it" : due ? "Check now" : "Check again"}
+          {m?.amount == null ? "Set it" : due ? "Check now" : "Check again"}
         </button>
       </div>
 
@@ -173,7 +222,15 @@ function MyMoney({ d, spent }: { d: HomeData; spent: number }) {
         <HeroFigure k="Kept" v={formatINR(kept)} accent />
       </div>
 
-      {checking && <BalanceCheck onClose={() => setChecking(false)} />}
+      {(checking || review) && (
+        <BalanceCheck
+          review={review}
+          onClose={() => {
+            setChecking(false);
+            if (review) router.replace("/app/dashboard");
+          }}
+        />
+      )}
     </div>
   );
 }

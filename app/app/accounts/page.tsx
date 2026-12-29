@@ -20,7 +20,10 @@ export default async function AccountsPage() {
   const accounts = (res.data ?? []) as AccountItem[];
   const open = accounts.filter((a) => a.status === "active");
   const closed = accounts.filter((a) => a.status === "closed" && !a.lent);
-  const mine = open.filter((a) => a.mine).reduce((s, a) => s + (a.balance ?? 0), 0);
+  // The same figure as Home: your own open accounts, once they have been counted.
+  const own = open.filter((a) => a.mine);
+  const known = own.some((a) => a.counted_on) || own.every((a) => a.balance !== null);
+  const mine = own.reduce((s, a) => s + (a.balance ?? 0), 0);
 
   return (
     <div className="min-h-screen pb-10">
@@ -37,11 +40,13 @@ export default async function AccountsPage() {
       ) : (
         <>
           <div className="card mx-5 p-4">
-            <div className="text-[13.5px] font-semibold t-secondary mb-1.5">In your accounts</div>
-            <div className={`text-[28px] font-semibold num ${mine < 0 ? "t-red" : ""}`}>{formatINR(mine)}</div>
-            <div className="text-[12.5px] font-semibold t-tertiary mt-1.5 leading-snug">
-              Worked out from entries that name an account.
+            <div className="text-[13.5px] font-semibold t-secondary mb-1.5">Money on hand</div>
+            <div className={`text-[28px] font-semibold num ${known && mine < 0 ? "t-red" : ""}`}>
+              {known ? formatINR(mine) : "Not set yet"}
             </div>
+            <Link href="/app/dashboard?check=1" className="block text-[12.5px] font-semibold t-tertiary mt-1.5 leading-snug">
+              The same figure as Home. To set or correct it, do a balance check.
+            </Link>
           </div>
           <div className="px-5 pt-3.5 flex flex-col gap-2.5">
             {open.map((a) => (

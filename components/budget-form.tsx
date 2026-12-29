@@ -78,11 +78,13 @@ export default function BudgetForm({
         : "specific",
   );
   const [shared, setShared] = useState(budget?.budget.shared ?? true);
-  const [name, setName] = useState(budget?.budget.name ?? "");
+  const [typedName, setName] = useState<string | null>(budget?.budget.name ?? null);
   const [totalAmount, setTotalAmount] = useState(
     budget?.budget.total_amount ? String(budget.budget.total_amount) : "",
   );
-  const [month, setMonth] = useState(budget?.budget.start_date ? budget.budget.start_date.slice(0, 7) : "");
+  const [month, setMonth] = useState(
+    budget?.budget.start_date ? budget.budget.start_date.slice(0, 7) : todayInIndia().slice(0, 7),
+  );
   const [startDate, setStartDate] = useState(budget?.budget.start_date ?? "");
   const [endDate, setEndDate] = useState(budget?.budget.end_date ?? "");
   const [projectId, setProjectId] = useState(budget?.budget.project_id ?? "");
@@ -94,6 +96,9 @@ export default function BudgetForm({
   const [error, setError] = useState<string | null>(null);
 
   const back = budget ? `/app/budgets/${budget.budget.id}` : "/app/budgets";
+
+  // A monthly budget is named after its month unless you say otherwise.
+  const name = typedName ?? (type === "monthly" ? (monthOptions().find((m) => m.value === month)?.label ?? "") : "");
 
   const totalAmountNum = parseINR(totalAmount);
   const allocatedTotal = Object.values(amounts).reduce((s, v) => s + parseINR(v), 0);

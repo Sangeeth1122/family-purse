@@ -132,7 +132,7 @@ export default function CategoryManagerView({
       </div>
 
       <p className="mx-5 mt-3 text-[13.5px] font-semibold t-secondary leading-relaxed">
-        Tap Essential or Chose to on a category to change how reports count it.
+        Tap Essential or Non-essential on a category to change how reports count it.
         {isAdmin && " The arrows set the order categories appear in."}
       </p>
       {error && <p className="mx-5 mt-2 text-[14px] font-semibold t-red">{error}</p>}
@@ -159,11 +159,11 @@ export default function CategoryManagerView({
                 <button
                   type="button"
                   className="chip"
-                  aria-label={`${c.name} is ${c.essential ? "essential" : "something you chose to buy"}. Change`}
+                  aria-label={`${c.name} is ${c.essential ? "essential" : "non-essential"}. Change`}
                   disabled={toggling === c.id}
                   onClick={() => setEssential(c)}
                 >
-                  {c.essential ? "Essential" : "Chose to"}
+                  {c.essential ? "Essential" : "Non-essential"}
                 </button>
               </div>
               {isAdmin && (

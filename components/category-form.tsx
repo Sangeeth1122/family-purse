@@ -153,7 +153,7 @@ export default function CategoryForm({
               value={essential ? "yes" : "no"}
               options={[
                 { id: "yes", label: "Essential" },
-                { id: "no", label: "Chose to" },
+                { id: "no", label: "Non-essential" },
               ]}
               onChange={(v) => setEssential(v === "yes")}
               hint="You can still change it for a single entry."

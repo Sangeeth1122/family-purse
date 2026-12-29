@@ -88,16 +88,16 @@ function splitLine(split: Split, earlier: (number | null)[], what: string): stri
   const before = earlier.filter((p) => p !== null);
   // One earlier month is not yet a "usual".
   if (before.length < 2) {
-    return `${share}% of your ${what} was things you chose rather than needed.`;
+    return `${share}% of your ${what} was non-essential.`;
   }
   const avg = Math.round(before.reduce((s, x) => s + x, 0) / before.length);
   if (share > avg + 3) {
-    return `${share}% of your ${what} was things you chose, not things you needed — up from your usual ${avg}%.`;
+    return `${share}% of your ${what} was non-essential, up from your usual ${avg}%.`;
   }
   if (share < avg - 3) {
-    return `${share}% of your ${what} was things you chose, down from your usual ${avg}%.`;
+    return `${share}% of your ${what} was non-essential, down from your usual ${avg}%.`;
   }
-  return `${share}% of your ${what} was things you chose rather than needed, which is about usual for you.`;
+  return `${share}% of your ${what} was non-essential, which is about usual for you.`;
 }
 
 export function categoryTake(d: ReportData): string | null {

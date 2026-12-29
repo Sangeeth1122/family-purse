@@ -80,7 +80,7 @@ export default async function BillsPage() {
             </>
           )}
           <p className="px-5 pt-4 text-[13px] font-medium t-tertiary leading-relaxed">
-            Tap a bill to change it. Log it records the spend on today&apos;s date, once a month.
+            Tap a bill to change it. Log it records the spend, once a month, with the date and account you pick.
           </p>
         </>
       )}

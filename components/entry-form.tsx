@@ -42,6 +42,8 @@ export function interestPart(loan: LoanItem, amount: number): number {
 }
 
 const purseKey = (categoryId: string) => `fp:spend-type:${categoryId}`;
+/** The pot last paid from (or received in), per kind of entry. */
+const payKey = (tab: Tab) => `fp:pay:${tab}`;
 
 export default function EntryForm({
   initial,
@@ -97,6 +99,9 @@ export default function EntryForm({
         ? `account:${initial.account_id}`
         : "",
   );
+  /** Whether the person has chosen the pot themselves this time. */
+  const [payPicked, setPayPicked] = useState(editing);
+  const [essentialPick, setEssentialPick] = useState<boolean | null>(initial?.essential ?? null);
   const [coveredFor, setCoveredFor] = useState(initial?.covered_for ?? "");
   const [covered, setCovered] = useState(initial?.covered_amount ? String(initial.covered_amount) : "");
 
@@ -149,7 +154,20 @@ export default function EntryForm({
   const card = cards.find((c) => c.id === cardId) ?? null;
   const investment = options?.investments.find((i) => i.id === investId) ?? null;
   const [homeKind, homeId] = home ? home.split(":") : ["", ""];
-  const [payKind, payId] = paidWith ? paidWith.split(":") : ["", ""];
+
+  // Cards pay for spends only. A new entry starts on the pot used last time,
+  // otherwise on your bank account, and the choice is always on screen.
+  const payCards = tab === "expense" ? cards : [];
+  const ownBank = accounts.find((a) => a.mine && a.type !== "cash") ?? accounts.find((a) => a.mine);
+  function startingPay(): string {
+    if (typeof window === "undefined" || !options) return "";
+    const last = window.localStorage.getItem(payKey(tab)) ?? "";
+    const valid =
+      accounts.some((a) => `account:${a.id}` === last) || payCards.some((c) => `card:${c.id}` === last);
+    return valid ? last : ownBank ? `account:${ownBank.id}` : "";
+  }
+  const pay = payPicked ? paidWith : startingPay();
+  const [payKind, payId] = pay ? pay.split(":") : ["", ""];
   const accountId = payKind === "account" ? payId : null;
 
   const categories = useMemo(() => {
@@ -173,6 +191,18 @@ export default function EntryForm({
         ? accounts.find((a) => a.id === payId && !a.mine)?.owner_name
         : null;
 
+  function choosePay(v: string) {
+    setPayPicked(true);
+    setPaidWith(v);
+  }
+
+  const picked = options?.categories.find((c) => c.id === categoryId);
+  const essential = essentialPick ?? picked?.essential ?? true;
+  // A move between your own accounts is most often a cash withdrawal.
+  const fromAccount = accountId ?? ownBank?.id ?? "";
+  const intoAccount =
+    toAccount || (accounts.find((a) => a.mine && a.type === "cash" && a.id !== fromAccount)?.id ?? "");
+
   function pickCategory(id: string) {
     setCategoryId(id);
     if (editing) return;
@@ -193,7 +223,7 @@ export default function EntryForm({
       return "Enter how much of this you covered for them.";
     if (tab === "transfer" && !editing) {
       if (target === "person" && !personId) return "Pick a family member.";
-      if (target === "own" && (!accountId || !toAccount)) return "Pick both accounts.";
+      if (target === "own" && (!fromAccount || !intoAccount)) return "Pick both accounts.";
       if (target === "card" && !cardId) return "Pick a card.";
       if (target === "loan" && !loanId) return "Pick a loan.";
       if (target === "invest" && !investId) return "Pick an investment.";
@@ -231,9 +261,9 @@ export default function EntryForm({
           ...base,
           kind: "settlement",
           type: target === "card" ? "card_payment" : "transfer",
-          account_id: accountId,
+          account_id: target === "own" ? fromAccount : accountId,
           ...(target === "card" && { card_id: cardId }),
-          ...(target === "own" && { to_account_id: toAccount }),
+          ...(target === "own" && { to_account_id: intoAccount }),
           ...(target === "person" && {
             counterparty_user_id: personId,
             transfer_reason: reason,
@@ -268,9 +298,14 @@ export default function EntryForm({
             covered_amount: coveredFor ? parseINR(covered) : null,
           };
 
-    if (editing) return !!(await call("fp_update_transaction", { p_id: initial!.id, p_payload: payload }));
-    const ok = await call("fp_create_transaction", {
+    if (editing) {
+      if (!(await call("fp_update_transaction", { p_id: initial!.id, p_payload: payload }))) return false;
+      if (tab !== "expense" || essentialPick === (initial!.essential ?? null)) return true;
+      return !!(await call("fp_set_entry_essential", { p_id: initial!.id, p_essential: essentialPick }));
+    }
+    const ok = await call("fp_add_entry", {
       p_payload: { ...payload, kind: "pl", type: tab === "income" ? "revenue" : "expense" },
+      p_essential: tab === "expense" ? essential : null,
     });
     if (ok && tab === "expense" && !homeKind && categoryId) {
       window.localStorage.setItem(purseKey(categoryId), purse);
@@ -286,6 +321,9 @@ export default function EntryForm({
       return;
     }
     if (!(await save())) return;
+    if (!editing && pay && !(tab === "transfer" && target === "own")) {
+      window.localStorage.setItem(payKey(tab), pay);
+    }
     setSaved(true);
     setTimeout(() => {
       router.refresh();
@@ -293,15 +331,24 @@ export default function EntryForm({
     }, 650);
   }
 
-  const payField = (label: string, withCards: boolean) => (
-    <PayWith
-      label={label}
-      value={paidWith}
-      onChange={setPaidWith}
-      accounts={accounts}
-      cards={withCards ? cards : []}
-    />
-  );
+  const payField = (label: string) =>
+    accounts.length + payCards.length > 0 && (
+      <Choice
+        label={label}
+        value={pay || null}
+        options={[
+          ...accounts.map((a) => ({
+            id: `account:${a.id}`,
+            label: a.mine ? a.name : `${a.name} (${a.owner_name})`,
+          })),
+          ...payCards.map((c) => ({
+            id: `card:${c.id}`,
+            label: `${c.name}${c.mine ? "" : ` (${c.owner_name})`}`,
+          })),
+        ]}
+        onChange={choosePay}
+      />
+    );
 
   return (
     <Screen title={saved ? "Saved" : editing ? "Edit entry" : "Add entry"} onClose={onClose}>
@@ -396,6 +443,17 @@ export default function EntryForm({
                       </div>
                     </div>
 
+                    {payField("Paid from")}
+                    <Choice
+                      label="Essential or not"
+                      value={essential ? "yes" : "no"}
+                      options={[
+                        { id: "yes", label: "Essential" },
+                        { id: "no", label: "Non-essential" },
+                      ]}
+                      onChange={(v) => setEssentialPick(v === "yes")}
+                    />
+
                     {!homeKind && (
                       <Choice
                         label="Spend type"
@@ -465,6 +523,7 @@ export default function EntryForm({
                     hint="Income is yours alone. Add or rename sources in Profile."
                   />
                 )}
+                {tab === "income" && payField("Received in")}
                 {tab === "income" && !editing && (details || homeKind === "project") && options.projects.length > 0 && (
                   <label className="field">
                     <span className="field-label">Project</span>
@@ -492,7 +551,7 @@ export default function EntryForm({
                       options={[
                         ...(options.members.length > 0 ? [{ id: "person" as const, label: "Family member" }] : []),
                         ...(accounts.filter((a) => a.mine).length > 1
-                          ? [{ id: "own" as const, label: "Between my accounts" }]
+                          ? [{ id: "own" as const, label: "Cash / my accounts" }]
                           : []),
                         { id: "card", label: "Card bill" },
                         { id: "loan", label: "Loan" },
@@ -527,14 +586,14 @@ export default function EntryForm({
                       <>
                         <AccountSelect
                           label="From"
-                          value={accountId ?? ""}
+                          value={fromAccount}
                           accounts={accounts.filter((a) => a.mine)}
-                          onChange={(id) => setPaidWith(id ? `account:${id}` : "")}
+                          onChange={(id) => choosePay(id ? `account:${id}` : "")}
                         />
                         <AccountSelect
                           label="To"
-                          value={toAccount}
-                          accounts={accounts.filter((a) => a.mine && a.id !== accountId)}
+                          value={intoAccount}
+                          accounts={accounts.filter((a) => a.mine && a.id !== fromAccount)}
                           onChange={setToAccount}
                         />
                       </>
@@ -648,6 +707,11 @@ export default function EntryForm({
                     </label>
                   )}
 
+                {tab === "transfer" &&
+                  !(target === "own" && !editing) &&
+                  !initial?.to_account_id &&
+                  payField(incoming ? "Received in" : "Paid from")}
+
                 {/* ---------- The rest, folded away on a new entry ---------- */}
                 {details || homeKind === "project" ? (
                   <>
@@ -661,12 +725,6 @@ export default function EntryForm({
                         required
                       />
                     </label>
-                    {tab === "expense" && payField("Paid with", true)}
-                    {tab === "income" && payField("Received in", false)}
-                    {tab === "transfer" &&
-                      target !== "own" &&
-                      !initial?.to_account_id &&
-                      payField(incoming ? "Received in" : "Paid from", false)}
                     {tab === "expense" && options.track_owes && options.members.length > 0 && !homeKind && (
                       <CoveredField
                         members={options.members}
@@ -696,7 +754,7 @@ export default function EntryForm({
                     style={{ padding: 11, fontSize: 14 }}
                     onClick={() => setDetails(true)}
                   >
-                    {tab === "expense" ? "Date, card, project or note" : "Date, account or note"}
+                    {tab === "expense" && (options.projects.length > 0 || options.budgets.length > 0) ? "Date, project or note" : "Date or note"}
                   </button>
                 )}
 
@@ -731,46 +789,6 @@ function nameOf(o: EntryOptions, id: string | null): string {
 
 function Hint({ children }: { children: React.ReactNode }) {
   return <p className="text-[14px] font-semibold t-secondary mb-4">{children}</p>;
-}
-
-function PayWith({
-  label,
-  value,
-  onChange,
-  accounts,
-  cards,
-}: {
-  label: string;
-  value: string;
-  onChange: (v: string) => void;
-  accounts: EntryOptions["accounts"];
-  cards: EntryOptions["cards"];
-}) {
-  if (accounts.length === 0 && cards.length === 0) return null;
-  const owned = (x: { name: string; mine: boolean; owner_name: string | null }) =>
-    x.mine ? x.name : `${x.name} (${x.owner_name ?? "family"})`;
-  return (
-    <label className="field">
-      <span className="field-label">{label}</span>
-      <select className="input" value={value} onChange={(e) => onChange(e.target.value)}>
-        <option value="">Not tracked</option>
-        {accounts.map((a) => (
-          <option key={a.id} value={`account:${a.id}`}>
-            {owned(a)}
-          </option>
-        ))}
-        {cards.length > 0 && (
-          <optgroup label="Cards">
-            {cards.map((c) => (
-              <option key={c.id} value={`card:${c.id}`}>
-                {owned(c)}
-              </option>
-            ))}
-          </optgroup>
-        )}
-      </select>
-    </label>
-  );
 }
 
 function AccountSelect({

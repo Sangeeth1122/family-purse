@@ -1,271 +1,207 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { IconCheck } from "@tabler/icons-react";
 import { createClient } from "@/lib/supabase/client";
-import { formatINR, todayInIndia, parseINR, toINRInput } from "@/lib/format";
+import { formatINR, formatDayMonth, parseINR, toINRInput } from "@/lib/format";
 import Screen from "@/components/screen";
+import type { AccountItem, LastCheck } from "@/lib/types";
 
-type CheckResult = {
-  first: boolean;
-  /** A second check on the same day replaces that day's figure. */
-  replaced?: boolean;
-  amount: number;
-  checked_on: string;
-  previous_amount?: number;
-  previous_on?: string;
-  recorded_net?: number;
-  gap?: number;
-};
-
-/** "2026-12-23" → "23 Dec". */
-function shortDate(iso: string): string {
-  const d = new Date(`${iso}T00:00:00`);
-  if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleDateString("en-IN", { day: "numeric", month: "short" });
-}
-
-/** A signed amount, so "went up" and "went down" are never ambiguous. */
+/** A signed amount, so "more" and "less" are never confused. */
 function signed(n: number): string {
-  return `${n < 0 ? "−" : "+"}${formatINR(Math.abs(n))}`;
+  return `${n < 0 ? "−" : n > 0 ? "+" : ""}${formatINR(Math.abs(n))}`;
 }
 
 /**
- * The weekly balance check. One question — what do your accounts actually add
- * up to — and the app says how much of the change since last time it cannot
- * account for. That gap is the bank-balance shock, measured instead of felt.
+ * The weekly balance check: what is really in the bank, and in the wallet.
+ * The counted figures become the balances, and whatever the entries cannot
+ * explain is shown as a gap that can be found or recorded later.
  *
- * Nothing here calls router.refresh() until it closes. Refreshing while
- * it is open re-renders the dashboard underneath, which used to unmount it
- * mid-answer and leave the person staring at the home screen with no
- * idea whether anything had been saved.
+ * Nothing here calls router.refresh() until it closes, so the screen underneath
+ * cannot re-render this one away mid-answer.
  */
-export default function BalanceCheck({ onClose }: { onClose: () => void }) {
+export default function BalanceCheck({ onClose, review }: { onClose: () => void; review?: boolean }) {
   const router = useRouter();
-  const today = todayInIndia();
-  const [amount, setAmount] = useState("");
-  const [result, setResult] = useState<CheckResult | null>(null);
+  const [accounts, setAccounts] = useState<AccountItem[] | null>(null);
+  const [typed, setTyped] = useState<Record<string, string>>({});
+  const [result, setResult] = useState<LastCheck | null>(null);
   const [logged, setLogged] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    const supabase = createClient();
+    Promise.all([supabase.rpc("fp_list_accounts"), supabase.rpc("fp_last_check")]).then(([a, c]) => {
+      if (!alive) return;
+      if (a.error || c.error) {
+        setError("Could not load your accounts. Close this and try again.");
+        return;
+      }
+      setAccounts(((a.data ?? []) as AccountItem[]).filter((x) => x.mine && x.status === "active"));
+      const last = c.data as LastCheck | null;
+      // Coming back to an unexplained gap shows that answer, not a blank form.
+      if (review && last && !last.logged && (last.gap ?? 0) < 0) setResult(last);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [review]);
 
   function finish() {
     router.refresh();
     onClose();
   }
 
-
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-    const value = parseINR(amount);
-    if (!(value >= 0)) {
-      setError("Enter what your accounts add up to.");
-      return;
+    const counts: Record<string, number> = {};
+    for (const a of accounts ?? []) {
+      const raw = (typed[a.id] ?? "").trim();
+      if (!raw) return setError(`Enter what is in ${a.name}. Type 0 if it is empty.`);
+      counts[a.id] = parseINR(raw);
     }
     setBusy(true);
-    const supabase = createClient();
-    const { data, error: err } = await supabase.rpc("fp_record_balance_check", {
-      p_amount: value,
-      p_checked_on: today,
-    });
+    const { data, error: err } = await createClient().rpc("fp_check_balances", { p_counts: counts });
     setBusy(false);
-    if (err) {
-      setError(err.message);
-      return;
-    }
-    if (!data) {
-      setError("The check was not saved. Try again in a moment.");
-      return;
-    }
-    setResult(data as CheckResult);
+    if (err || !data) return setError(err?.message ?? "The check was not saved. Try again in a moment.");
+    setResult(data as LastCheck);
   }
 
   async function logGap(purse: "personal" | "family") {
-    if (!result?.gap) return;
-    const value = Math.abs(result.gap);
     setBusy(true);
     setError(null);
-    const supabase = createClient();
-    const { error: err } = await supabase.rpc("fp_log_untracked_spend", {
-      p_amount: value,
-      p_date: today,
-      p_purse: purse,
-    });
+    const { data, error: err } = await createClient().rpc("fp_log_gap", { p_purse: purse });
     setBusy(false);
-    if (err) {
-      setError(err.message);
-      return;
-    }
-    setLogged(value);
+    if (err) return setError(err.message);
+    setLogged((data as { amount: number }).amount);
   }
 
-  const gap = result?.gap ?? 0;
-  const moved =
-    result && !result.first ? result.amount - (result.previous_amount ?? 0) : 0;
+  const gap = result?.gap ?? null;
 
   return (
     <Screen title="Balance check" onClose={finish}>
-
-        {/* ---------- Asking ---------- */}
-        {!result && (
-          <form onSubmit={submit} className="pb-2">
-            <p className="text-[14px] font-semibold t-secondary leading-relaxed mb-4">
-              Open your bank app and add up what you actually have, across every
-              account and any cash. Answering changes none of your entries — it
-              only measures how much has gone unrecorded. Enter today&apos;s spends
-              first; anything you add afterwards is taken off from here.
-            </p>
-
-            <div className="amt-field">
-              <span className="curr">₹</span>
+      {/* ---------- Asking ---------- */}
+      {!result && (
+        <form onSubmit={submit} className="pb-2">
+          <p className="text-[14px] font-semibold t-secondary leading-relaxed mb-4">
+            Look at your bank app and count your wallet. Enter today&apos;s spends first;
+            anything you add dated today after this is taken off these figures.
+          </p>
+          {!accounts && !error && <p className="text-[14px] font-semibold t-tertiary mb-3">Loading…</p>}
+          {accounts?.map((a, i) => (
+            <label key={a.id} className="field">
+              <span className="field-label">
+                {a.type === "cash" ? `Counted: ${a.name}` : `In ${a.name} now`}
+              </span>
               <input
-                className="amt-input"
-                aria-label="What your accounts add up to"
+                className="input num"
                 inputMode="decimal"
-                value={amount}
-                onChange={(e) => setAmount(toINRInput(e.target.value))}
-                placeholder="0"
-                autoFocus
+                value={typed[a.id] ?? ""}
+                onChange={(e) => setTyped((t) => ({ ...t, [a.id]: toINRInput(e.target.value) }))}
+                placeholder="₹0"
+                autoFocus={i === 0}
               />
-            </div>
-
-            {error && <p className="text-[14px] font-semibold t-red mb-3">{error}</p>}
-
-            <div className="screen-actions">
-            <button type="submit" className="btn btn-primary w-full" disabled={busy}>
+            </label>
+          ))}
+          {error && <p className="text-[14px] font-semibold t-red mb-3">{error}</p>}
+          <div className="screen-actions">
+            <button type="submit" className="btn btn-primary w-full" disabled={busy || !accounts}>
               {busy ? "Checking…" : "Check"}
             </button>
-            </div>
-          </form>
-        )}
-
-        {/* ---------- The first check: a starting point ---------- */}
-        {result?.first && (
-          <div className="pb-2">
-            <div className="card p-4 mb-3">
-              <div className="text-[13.5px] font-semibold t-secondary mb-1.5">
-                {result.replaced ? "Starting point updated" : "Starting point saved"}
-              </div>
-              <div className="text-[28px] font-semibold num">{formatINR(result.amount)}</div>
-              <div className="text-[12.5px] font-semibold t-tertiary mt-1.5">
-                As of {shortDate(result.checked_on)}
-              </div>
-            </div>
-            <p className="text-[14px] font-semibold t-secondary leading-relaxed mb-4">
-              There was nothing to compare this with yet, so there is no gap to show.
-              Keep recording your spends as usual and check again in a week. The app
-              will then show how much of the change in your balance your entries
-              explain, and how much they don&apos;t.
-            </p>
-            <button type="button" className="btn btn-primary w-full" onClick={finish}>
-              Done
-            </button>
           </div>
-        )}
+        </form>
+      )}
 
-        {/* ---------- A real comparison ---------- */}
-        {result && !result.first && (
-          <div className="pb-2">
-            <div className="card p-4 mb-3">
-              <div className="text-[13.5px] font-semibold t-secondary mb-1.5">
-                {gap < 0
+      {/* ---------- The answer ---------- */}
+      {result && (
+        <div className="pb-2">
+          <div className="card p-4 mb-3">
+            <div className="text-[13.5px] font-semibold t-secondary mb-1.5">
+              {gap === null
+                ? "Starting point saved"
+                : gap < 0
                   ? "Spending you haven't recorded"
                   : gap > 0
                     ? "Money coming in you haven't recorded"
                     : "Everything adds up"}
-              </div>
-              <div className={`text-[28px] font-semibold num ${gap < 0 ? "t-red" : ""}`}>
-                {gap === 0 ? formatINR(0) : formatINR(Math.abs(gap))}
-              </div>
             </div>
-
-            <div className="card p-4 mb-3">
-              <div className="text-[13.5px] font-semibold t-secondary mb-2.5">
-                How that was worked out
-              </div>
-              <Line k={`Balance on ${shortDate(result.previous_on ?? "")}`} v={formatINR(result.previous_amount ?? 0)} />
-              <Line k={`Balance today`} v={formatINR(result.amount)} />
-              <Line k="So your balance moved by" v={signed(moved)} strong />
-              <Line k="Your entries account for" v={signed(result.recorded_net ?? 0)} />
-              <Line k="Difference" v={signed(gap)} strong />
+            <div className={`text-[28px] font-semibold num ${gap !== null && gap < 0 ? "t-red" : ""}`}>
+              {formatINR(gap === null ? result.amount : Math.abs(gap))}
             </div>
-
-            {error && <p className="text-[14px] font-semibold t-red mb-3">{error}</p>}
-
-            {logged !== null ? (
-              <>
-                <div className="card p-4 mb-3 flex items-center gap-2.5">
-                  <div
-                    className="w-8 h-8 rounded-[8px] flex items-center justify-center shrink-0"
-                    style={{ background: "rgba(74,122,94,0.10)", color: "var(--green)" }}
-                  >
-                    <IconCheck size={16} />
-                  </div>
-                  <div className="text-[14px] font-semibold leading-relaxed">
-                    {formatINR(logged)} recorded as Untracked Spending, dated today.
-                  </div>
-                </div>
-                <button type="button" className="btn btn-primary w-full" onClick={finish}>
-                  Done
-                </button>
-              </>
-            ) : gap < 0 ? (
-              <>
-                <p className="text-[14px] font-semibold t-secondary leading-relaxed mb-3">
-                  Record it as untracked spending to keep your totals honest, or close
-                  this and go back through the week to find it.
-                </p>
-                <div className="flex gap-2 mb-2">
-                  <button
-                    type="button"
-                    className="btn btn-primary flex-1"
-                    disabled={busy}
-                    onClick={() => logGap("personal")}
-                  >
-                    {busy ? "…" : "Record as personal"}
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-secondary flex-1"
-                    disabled={busy}
-                    onClick={() => logGap("family")}
-                  >
-                    {busy ? "…" : "Record as family"}
-                  </button>
-                </div>
-                <button type="button" className="btn btn-secondary w-full" onClick={finish}>
-                  I&apos;ll find it
-                </button>
-              </>
-            ) : (
-              <>
-                <p className="text-[14px] font-semibold t-secondary leading-relaxed mb-3">
-                  {gap > 0
-                    ? "Money arrived that was never entered — a payment, a refund or a transfer. Worth finding, so your income is right."
-                    : "Every rupee that moved is accounted for. Nothing to do."}
-                </p>
-                <button type="button" className="btn btn-primary w-full" onClick={finish}>
-                  Done
-                </button>
-              </>
-            )}
+            <div className="text-[12.5px] font-semibold t-tertiary mt-1.5">
+              Counted {formatDayMonth(result.checked_on)}
+              {result.previous_on ? `, last before that ${formatDayMonth(result.previous_on)}` : ""}
+            </div>
           </div>
-        )}
-    </Screen>
-  );
-}
 
-function Line({ k, v, strong }: { k: string; v: string; strong?: boolean }) {
-  return (
-    <div className="flex items-center justify-between gap-3 py-1">
-      <span className={`text-[13.5px] ${strong ? "font-bold t-primary" : "font-semibold t-secondary"}`}>
-        {k}
-      </span>
-      <span className={`text-[14px] num ${strong ? "font-bold" : "font-semibold t-secondary"}`}>
-        {v}
-      </span>
-    </div>
+          <div className="card p-4 mb-3">
+            {result.lines.map((l) => (
+              <div key={l.account_id} className="py-1.5">
+                <div className="flex justify-between gap-3 text-[14px] font-bold">
+                  <span>{l.name}</span>
+                  <span className="num">{formatINR(l.actual)}</span>
+                </div>
+                {l.expected !== null && (
+                  <div className="flex justify-between gap-3 text-[12.5px] font-semibold t-secondary">
+                    <span>Your entries say {formatINR(l.expected)}</span>
+                    <span className="num">{signed(l.gap ?? 0)}</span>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+
+          {error && <p className="text-[14px] font-semibold t-red mb-3">{error}</p>}
+
+          {logged !== null ? (
+            <>
+              <div className="card p-4 mb-3 flex items-center gap-2.5">
+                <IconCheck size={16} />
+                <div className="text-[14px] font-semibold leading-relaxed">
+                  {formatINR(logged)} recorded as Untracked Spending.
+                </div>
+              </div>
+              <button type="button" className="btn btn-primary w-full" onClick={finish}>
+                Done
+              </button>
+            </>
+          ) : gap !== null && gap < 0 && !result.logged ? (
+            <>
+              <p className="text-[14px] font-semibold t-secondary leading-relaxed mb-3">
+                Record it as untracked spending, or find it: add each missed spend with the date
+                you made it, and this gap shrinks. You can come back to it from Home.
+              </p>
+              <div className="flex gap-2 mb-2">
+                <button type="button" className="btn btn-primary flex-1" disabled={busy} onClick={() => logGap("personal")}>
+                  Record as personal
+                </button>
+                <button type="button" className="btn btn-secondary flex-1" disabled={busy} onClick={() => logGap("family")}>
+                  Record as family
+                </button>
+              </div>
+              <button type="button" className="btn btn-secondary w-full" onClick={finish}>
+                I&apos;ll find it
+              </button>
+            </>
+          ) : (
+            <>
+              <p className="text-[14px] font-semibold t-secondary leading-relaxed mb-3">
+                {gap === null
+                  ? "These are your balances now. Record spends as usual and check again in a week."
+                  : gap > 0
+                    ? "Money arrived that was never entered. Worth finding, so your income is right."
+                    : "Nothing to do."}
+              </p>
+              <button type="button" className="btn btn-primary w-full" onClick={finish}>
+                Done
+              </button>
+            </>
+          )}
+        </div>
+      )}
+    </Screen>
   );
 }

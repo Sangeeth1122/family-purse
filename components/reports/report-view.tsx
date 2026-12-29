@@ -164,14 +164,14 @@ function EssentialSplit({ split, bind }: { split: Split; bind: Bind }) {
       <SplitBar
         parts={[
           { value: split.yes, color: SERIES[2], tip: `Essential ${formatINR(split.yes)}` },
-          { value: split.no, color: SERIES[1], tip: `Chose to ${formatINR(split.no)}` },
+          { value: split.no, color: SERIES[1], tip: `Non-essential ${formatINR(split.no)}` },
         ]}
         bind={bind}
       />
       <Legend
         items={[
           { label: "Essential", color: SERIES[2], value: formatINR(split.yes) },
-          { label: "Chose to", color: SERIES[1], value: formatINR(split.no) },
+          { label: "Non-essential", color: SERIES[1], value: formatINR(split.no) },
         ]}
       />
     </>
@@ -183,7 +183,7 @@ function ChosenTrend({ rows, bind }: { rows: { label: string; pct: number | null
   if (trend.length < 2) return null;
   return (
     <div className="mt-4">
-      <div className="text-[12.5px] font-semibold t-tertiary mb-1.5">The share you chose to spend, month by month</div>
+      <div className="text-[12.5px] font-semibold t-tertiary mb-1.5">The non-essential share, month by month</div>
       <LineChart
         points={trend.map((r) => r.pct)}
         labels={trend.map((r) => r.label)}
@@ -442,14 +442,14 @@ export default function ReportView({
               label: c.name,
               value: c.amount,
               color: c.essential ? SERIES[2] : SERIES[1],
-              tip: `${c.name}: ${formatINR(c.amount)} over ${c.entries} ${c.entries === 1 ? "entry" : "entries"} · ${c.essential ? "essential" : "chose to"}`,
+              tip: `${c.name}: ${formatINR(c.amount)} over ${c.entries} ${c.entries === 1 ? "entry" : "entries"} · ${c.essential ? "essential" : "non-essential"}`,
             }))}
             bind={bind}
           />
           <Legend
             items={[
               { label: "Essential", color: SERIES[2] },
-              { label: "Chose to", color: SERIES[1] },
+              { label: "Non-essential", color: SERIES[1] },
             ]}
           />
         </div>
@@ -572,7 +572,7 @@ export default function ReportView({
         ) : (
           <div className="text-[14px] font-semibold t-tertiary">No income recorded in this period.</div>
         )}
-        {data.sources.others.map((o) => (
+        {data.sources.others.filter((o) => o.total !== 0).map((o) => (
           <div key={o.user_id} className="mt-3.5 pt-3 border-t" style={{ borderColor: "var(--border)" }}>
             {o.view === "full" && o.items?.length ? (
               <>

@@ -147,6 +147,8 @@ export type AccountItem = {
   allowed_user_ids: string[];
   opening_balance: number | null;
   balance: number | null;
+  /** The last day the balance was counted in a balance check. */
+  counted_on: string | null;
 };
 
 /** A card as fp_list_cards returns it. */
@@ -327,6 +329,8 @@ export type HomeData = {
     amount: number | null;
     from: "check" | "accounts" | "none" | "hidden";
     as_of?: string;
+    bank?: number;
+    cash?: number;
   }[];
   people: MemberPeriod[];
   my_income: number;
@@ -343,6 +347,23 @@ export type HomeData = {
   owes: { user_id: string; name: string; amount: number }[];
   last_check: { checked_on: string; amount: number } | null;
   attention: AttentionItem[];
+};
+
+/** The latest balance check, with whatever is still unexplained. */
+export type LastCheck = {
+  checked_on: string;
+  previous_on: string | null;
+  amount: number;
+  /** Null when there was nothing to compare with. */
+  gap: number | null;
+  logged: boolean;
+  lines: {
+    account_id: string;
+    name: string;
+    actual: number;
+    expected: number | null;
+    gap: number | null;
+  }[];
 };
 
 /** What the add-entry screen offers this person, from one call. */

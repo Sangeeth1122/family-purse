@@ -1,11 +1,13 @@
 "use client";
 
+import { downloadEntries } from "@/lib/export";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   IconCalendar,
   IconCash,
   IconChevronRight,
+  IconDownload,
   IconHome,
   IconLink,
   IconLogout,
@@ -124,6 +126,13 @@ export default function ProfileView({
           />
           <div className="section-label">Yours alone</div>
           <div className="card mx-4 overflow-hidden">
+            <Row
+              leftIcon={<IconDownload size={16} />}
+              k="Download entries"
+              v="A spreadsheet of everything you can see"
+              onTap={() => void downloadEntries()}
+              rightIcon={<IconChevronRight size={14} />}
+            />
             <Row
               leftIcon={<IconPalette size={16} />}
               k="Appearance"

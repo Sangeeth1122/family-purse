@@ -34,7 +34,7 @@ export default function ProjectForm({
   const [target, setTarget] = useState(project?.target_date ?? "");
   const [team, setTeam] = useState<Record<string, Role>>(() =>
     Object.fromEntries(
-      people.map((p) => [p.id, roles ? (roles[p.id] ?? "none") : p.id === meId ? "owner" : "contributor"]),
+      people.map((p) => [p.id, roles ? (roles[p.id] ?? "none") : p.id === meId ? "owner" : "none"]),
     ),
   );
   const back = project ? `/app/projects/${project.id}` : "/app/projects";

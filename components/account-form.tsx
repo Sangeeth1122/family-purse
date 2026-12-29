@@ -36,7 +36,12 @@ export default function AccountForm({
     if (account) {
       const ok = await call("fp_update_account", {
         p_id: account.id,
-        p_payload: { name, opening_balance: parseINR(opening), shared, allowed_user_ids: lent },
+        p_payload: {
+          name,
+          ...(account.counted_on ? {} : { opening_balance: parseINR(opening) }),
+          shared,
+          allowed_user_ids: lent,
+        },
       });
       if (!ok) return;
     } else {
@@ -94,17 +99,23 @@ export default function AccountForm({
           onChange={setType}
         />
       )}
-      <label className="field">
-        <span className="field-label">Balance when you added it</span>
-        <input
-          className="input"
-          inputMode="decimal"
-          value={opening}
-          onChange={(e) => setOpening(toINRInput(e.target.value))}
-          placeholder="0"
-        />
-        <span className="field-hint block">Entries paid from or into this account move it from there.</span>
-      </label>
+      {account?.counted_on ? (
+        <p className="field-hint mb-4">
+          The balance comes from your last balance check. To correct it, check again from Home.
+        </p>
+      ) : (
+        <label className="field">
+          <span className="field-label">Balance when you added it</span>
+          <input
+            className="input"
+            inputMode="decimal"
+            value={opening}
+            onChange={(e) => setOpening(toINRInput(e.target.value))}
+            placeholder="0"
+          />
+          <span className="field-hint block">Entries paid from or into this account move it from there.</span>
+        </label>
+      )}
       <SharingFields
         what="account"
         shared={shared}

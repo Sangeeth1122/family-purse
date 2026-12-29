@@ -146,9 +146,7 @@ export default function MembersView({
       </div>
 
       <p className="mx-5 mt-4 text-[13px] font-semibold t-tertiary leading-relaxed">
-        Removing a member who still has an open loan balance with the family asks
-        you to settle it first (the same balance-warning flow used everywhere).
-        Members keep their personal history when they leave.
+        Removing a member who still has an open loan with the family asks you to settle it first. Members keep their personal history when they leave.
       </p>
 
       {/* Role / remove action menu */}

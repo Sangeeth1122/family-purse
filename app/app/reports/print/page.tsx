@@ -41,7 +41,7 @@ function SplitRows({ split }: { split: Split }) {
         <span>{formatINR(split.yes)}</span>
       </p>
       <p className="p-row">
-        <span>Chose to</span>
+        <span>Non-essential</span>
         <span>{formatINR(split.no)}</span>
       </p>
     </>
@@ -179,7 +179,7 @@ export default async function ReportPrintPage({
             <span>{formatINR(s.amount)}</span>
           </p>
         ))}
-        {d.sources.others.map((other) => (
+        {d.sources.others.filter((o) => o.total !== 0).map((other) => (
           <p className="p-row" key={other.user_id}>
             <span>{other.name}</span>
             <span>{other.total === null ? (other.view === "none" ? "Not shown" : "In the month only") : formatINR(other.total)}</span>
