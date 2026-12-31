@@ -6,6 +6,7 @@ import {
   IconArrowNarrowRight,
   IconCheck,
   IconEye,
+  IconSearch,
   IconTransfer,
   IconWallet,
 } from "@tabler/icons-react";
@@ -30,8 +31,12 @@ export type PaymentPrefill = {
   investmentId?: string;
 };
 
-/** How many category chips a new spend shows before "More". */
+/** How many of the person's usual categories a new spend offers before the
+ *  search box is the quicker way. */
 const FIRST_CATEGORIES = 6;
+
+/** Colours for a category made here. Taken in turn so two new ones differ. */
+const NEW_COLOURS = ["#B0562F", "#C79A3A", "#4A7A5E", "#3E7CA6", "#7A6FA8", "#B0567F", "#5C6B73", "#8A867C"];
 
 /** The month's interest on what is left, which is how an EMI divides up. */
 export function interestPart(loan: LoanItem, amount: number): number {
@@ -78,6 +83,9 @@ export default function EntryForm({
   // Spend
   const [categoryId, setCategoryId] = useState<string | null>(initial?.category_id ?? null);
   const [allCategories, setAllCategories] = useState(false);
+  /** What has been typed into the category search box. */
+  const [catQuery, setCatQuery] = useState("");
+  const [addingCat, setAddingCat] = useState(false);
   const [purse, setPurse] = useState<"personal" | "family">(
     initial?.purse === "personal" ? "personal" : "family",
   );
@@ -170,17 +178,36 @@ export default function EntryForm({
   const [payKind, payId] = pay ? pay.split(":") : ["", ""];
   const accountId = payKind === "account" ? payId : null;
 
-  const categories = useMemo(() => {
-    const list = (options?.categories ?? []).filter(
-      (c) => (c.active && !c.system) || c.id === initial?.category_id,
-    );
-    if (allCategories || list.length <= FIRST_CATEGORIES + 1) return list;
-    const first = list.slice(0, FIRST_CATEGORIES);
-    const chosen = list.find((c) => c.id === categoryId);
+  /* ── Choosing a category ────────────────────────────────────────────
+     There may be six categories or sixty, and the list grows as the family
+     looks at its spending more closely, so nothing here depends on the list
+     being kept tidy: type two letters to narrow it, and what you type can
+     become a new category on the spot. The chips below are the ones this
+     person actually uses — `fp_entry_options` already orders them by their
+     own entries of the last 180 days. */
+  const allCats = useMemo(
+    () =>
+      (options?.categories ?? []).filter(
+        (c) => (c.active && !c.system) || c.id === initial?.category_id,
+      ),
+    [options, initial],
+  );
+  const catSearch = catQuery.trim().toLowerCase();
+  const catMatches = useMemo(
+    () =>
+      catSearch
+        ? allCats.filter((c) => c.name.toLowerCase().includes(catSearch)).slice(0, 8)
+        : [],
+    [allCats, catSearch],
+  );
+  const catExists = allCats.some((c) => c.name.trim().toLowerCase() === catSearch);
+  const usualCats = useMemo(() => {
+    if (allCategories) return allCats;
+    const first = allCats.slice(0, FIRST_CATEGORIES);
+    const chosen = allCats.find((c) => c.id === categoryId);
     return chosen && !first.includes(chosen) ? [...first, chosen] : first;
-  }, [options, allCategories, categoryId, initial]);
-  const hiddenCategories =
-    (options?.categories ?? []).filter((c) => c.active && !c.system).length > categories.length;
+  }, [allCats, allCategories, categoryId]);
+  const moreCats = allCats.length > usualCats.length;
 
   // Paying with something that belongs to someone else: they will see it,
   // whatever this person's own privacy setting says. Told before saving.
@@ -202,6 +229,48 @@ export default function EntryForm({
   const fromAccount = accountId ?? ownBank?.id ?? "";
   const intoAccount =
     toAccount || (accounts.find((a) => a.mine && a.type === "cash" && a.id !== fromAccount)?.id ?? "");
+
+  /** Make a category out of what was typed and choose it, without leaving
+   *  the entry. It starts as Essential; that can be changed below or later. */
+  async function addTypedCategory() {
+    const name = catQuery.trim();
+    if (!name || addingCat || !options) return;
+    setAddingCat(true);
+    try {
+      const supabase = createClient();
+      const { data: mine } = await supabase
+        .from("users")
+        .select("family_id")
+        .eq("id", options.me)
+        .maybeSingle();
+      const familyId = (mine as { family_id?: string | null } | null)?.family_id;
+      if (!familyId) throw new Error("Could not find your family.");
+      const { data, error: addError } = await supabase
+        .from("categories")
+        .insert({
+          family_id: familyId,
+          name,
+          color: NEW_COLOURS[allCats.length % NEW_COLOURS.length],
+          essential: true,
+          system: false,
+          sort_order: 99,
+        })
+        .select("*")
+        .single();
+      if (addError) throw new Error(addError.message);
+      const made = {
+        ...(data as Omit<EntryOptions["categories"][number], "uses">),
+        uses: 0,
+      };
+      setOptions((o) => (o ? { ...o, categories: [...o.categories, made] } : o));
+      setCategoryId(made.id);
+      setCatQuery("");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not add that category.");
+    } finally {
+      setAddingCat(false);
+    }
+  }
 
   function pickCategory(id: string) {
     setCategoryId(id);
@@ -419,28 +488,85 @@ export default function EntryForm({
                   <>
                     <div className="field">
                       <span className="field-label">Category</span>
-                      <div className="flex flex-wrap gap-2">
-                        {categories.map((c) => (
-                          <button
-                            key={c.id}
-                            type="button"
-                            className={`chip ${categoryId === c.id ? "active" : ""}`}
-                            style={
-                              categoryId === c.id
-                                ? { background: c.color, borderColor: c.color, color: "#fff" }
-                                : undefined
-                            }
-                            onClick={() => pickCategory(c.id)}
-                          >
-                            {c.name}
-                          </button>
-                        ))}
-                        {hiddenCategories && (
-                          <button type="button" className="chip" onClick={() => setAllCategories(true)}>
-                            More…
-                          </button>
+
+                      <div className="search-field">
+                        <IconSearch size={17} stroke={2} className="t-secondary shrink-0" />
+                        <input
+                          value={catQuery}
+                          onChange={(e) => setCatQuery(e.target.value)}
+                          placeholder={`Search ${allCats.length} categories`}
+                          aria-label="Search categories"
+                          autoComplete="off"
+                        />
+                        {catSearch && (
+                          <span className="text-[12px] font-bold t-secondary shrink-0">
+                            {catMatches.length} of {allCats.length}
+                          </span>
                         )}
                       </div>
+
+                      {catSearch ? (
+                        <>
+                          {catMatches.length > 0 && (
+                            <div className="rows mt-2.5">
+                              {catMatches.map((c) => (
+                                <button
+                                  key={c.id}
+                                  type="button"
+                                  className="row"
+                                  onClick={() => {
+                                    pickCategory(c.id);
+                                    setCatQuery("");
+                                  }}
+                                >
+                                  <span className="dot" style={{ background: c.color }} />
+                                  <span className="flex-1 min-w-0 truncate text-[14px] font-semibold">
+                                    {c.name}
+                                  </span>
+                                  {c.uses > 0 && (
+                                    <span className="text-[11.5px] font-bold t-tertiary shrink-0">
+                                      used {c.uses}&times;
+                                    </span>
+                                  )}
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                          {!catExists && (
+                            <button
+                              type="button"
+                              className="btn btn-secondary w-full mt-2.5"
+                              onClick={addTypedCategory}
+                              disabled={addingCat}
+                            >
+                              {addingCat ? "Adding\u2026" : `+ New category \u201c${catQuery.trim()}\u201d`}
+                            </button>
+                          )}
+                        </>
+                      ) : (
+                        <div className="flex flex-wrap gap-2 mt-2.5">
+                          {usualCats.map((c) => (
+                            <button
+                              key={c.id}
+                              type="button"
+                              className={`chip ${categoryId === c.id ? "active" : ""}`}
+                              style={
+                                categoryId === c.id
+                                  ? { background: c.color, borderColor: c.color, color: "#fff" }
+                                  : undefined
+                              }
+                              onClick={() => pickCategory(c.id)}
+                            >
+                              {c.name}
+                            </button>
+                          ))}
+                          {moreCats && (
+                            <button type="button" className="chip" onClick={() => setAllCategories(true)}>
+                              More…
+                            </button>
+                          )}
+                        </div>
+                      )}
                     </div>
 
                     {payField("Paid from")}

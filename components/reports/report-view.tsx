@@ -234,6 +234,7 @@ export default function ReportView({
   printHref,
   canMark,
   meId,
+  card,
 }: {
   data: ReportData;
   view: "month" | "week";
@@ -241,6 +242,8 @@ export default function ReportView({
   label: string;
   printHref: string;
   meId?: string;
+  /** One card on a page of its own, instead of the whole report. */
+  card?: string;
   /** May mark which categories are essential. */
   canMark: boolean;
 }) {
@@ -717,6 +720,200 @@ export default function ReportView({
     transfers: copy.transferTake(data),
   };
 
+  /* ── Each card, folded to one line ──────────────────────────────────
+     A closed row carries the card's name, a small picture of its shape
+     and one number, so the whole report reads at a glance. Tapping one
+     opens it on a page of its own rather than pushing the rest down. */
+  const budgetNow = data.budget;
+  const pacePct = budgetNow && budgetNow.amount > 0 ? budgetNow.spent / budgetNow.amount : null;
+  const essentialTotal = data.essential.yes + data.essential.no;
+  const topCategory = data.categories[0] ?? null;
+  const categoriesTotal = data.categories.reduce((s, c) => s + c.amount, 0);
+  const whoRanked = data.who.filter((w) => w.amount > 0).sort((a, b) => b.amount - a.amount);
+  const whoTotal = whoRanked.reduce((s, w) => s + w.amount, 0);
+  const myPersonal = data.personal.find((p) => p.user_id === meId) ?? null;
+  const topSource = data.sources.mine[0] ?? null;
+  const sourcesTotal = data.sources.mine.reduce((s, x) => s + x.amount, 0);
+  const movedProjects = data.projects.filter((p) => p.income > 0 || p.spent > 0);
+  const runningProjects = movedProjects.filter((p) => p.status === "active").length;
+  const closedProfit = movedProjects
+    .filter((p) => p.status !== "active")
+    .reduce((s, p) => s + p.profit, 0);
+
+  const summaries: Record<
+    string,
+    { value: string; tone?: "good" | "warn"; glyph?: React.ReactNode }
+  > = {
+    stand: { value: data.money.amount === null ? "—" : formatINR(data.money.amount) },
+    series: {
+      value: `${formatINR(nowSlice?.expense ?? 0)} out`,
+      glyph: <MiniBars values={data.series.slice(-4).map((s) => s.expense)} />,
+    },
+    essential: {
+      value:
+        essentialTotal > 0
+          ? `${Math.round((data.essential.yes / essentialTotal) * 100)}% essential`
+          : "Nothing yet",
+      glyph:
+        essentialTotal > 0 ? (
+          <MiniSplit
+            parts={[
+              { value: data.essential.yes, color: SERIES[2] },
+              { value: data.essential.no, color: SERIES[1] },
+            ]}
+          />
+        ) : null,
+    },
+    categories: {
+      value: topCategory ? `${topCategory.name} ${formatINR(topCategory.amount)}` : "Nothing yet",
+      glyph:
+        topCategory && categoriesTotal > 0 ? (
+          <MiniFill
+            pct={topCategory.amount / categoriesTotal}
+            color={topCategory.essential ? SERIES[2] : SERIES[1]}
+          />
+        ) : null,
+    },
+    pace: {
+      value:
+        pacePct === null
+          ? "No budget set"
+          : pacePct > 1
+            ? `${Math.round((pacePct - 1) * 100)}% over`
+            : `${Math.round((1 - pacePct) * 100)}% left`,
+      tone: pacePct === null ? undefined : pacePct > 1 ? "warn" : "good",
+      glyph:
+        pacePct === null ? null : (
+          <MiniFill pct={pacePct} color={pacePct > 1 ? "var(--red)" : "var(--green)"} />
+        ),
+    },
+    who: {
+      value: whoRanked.length
+        ? `${whoRanked[0].name} ${Math.round((whoRanked[0].amount / (whoTotal || 1)) * 100)}%`
+        : "Nothing yet",
+      glyph: whoRanked.length ? (
+        <MiniSplit
+          parts={whoRanked.map((w, i) => ({ value: w.amount, color: SERIES[i % SERIES.length] }))}
+        />
+      ) : null,
+    },
+    personal: {
+      value: myPersonal && myPersonal.amount !== null ? formatINR(myPersonal.amount) : "Not shown",
+    },
+    small: {
+      value: data.small_spends.count ? `${formatINR(data.small_spends.total)} family` : "None",
+    },
+    interest: {
+      value:
+        data.interest.paid > 0
+          ? `${formatINR(data.interest.paid)} paid`
+          : data.interest.earned > 0
+            ? `${formatINR(data.interest.earned)} earned`
+            : "None",
+      tone: data.interest.paid > 0 ? "warn" : data.interest.earned > 0 ? "good" : undefined,
+    },
+    sources: {
+      value:
+        topSource && sourcesTotal > 0
+          ? `${topSource.name} ${Math.round((topSource.amount / sourcesTotal) * 100)}%`
+          : "No income",
+    },
+    projects: {
+      value: !movedProjects.length
+        ? "None yet"
+        : runningProjects
+          ? `${runningProjects} running`
+          : `${closedProfit >= 0 ? "+" : "−"}${formatINR(Math.abs(closedProfit))}`,
+      tone:
+        !movedProjects.length || runningProjects
+          ? undefined
+          : closedProfit >= 0
+            ? "good"
+            : "warn",
+    },
+    transfers: {
+      value:
+        data.transfers.count === 0
+          ? "None"
+          : data.transfers.out > 0
+            ? `${formatINR(data.transfers.out)} out`
+            : `${formatINR(data.transfers.in)} in`,
+    },
+  };
+
+  const cardHref = (k: string) => `/app/reports/${k}?v=${view}&o=${offset}`;
+  const at = card ? visible.indexOf(card) : -1;
+  const prevKey = at > 0 ? visible[at - 1] : null;
+  const nextKey = at >= 0 && at < visible.length - 1 ? visible[at + 1] : null;
+
+  /* One card, on a page of its own. */
+  if (card) {
+    return (
+      <div>
+        <div className="flex items-center justify-between gap-3 px-5 pb-3">
+          <span className="text-[12.5px] font-bold t-tertiary truncate">{label}</span>
+          <a
+            href={printHref}
+            target="_blank"
+            rel="noopener"
+            className="text-[12.5px] font-bold shrink-0"
+            style={{ color: "var(--ink-text)" }}
+          >
+            Save as PDF
+          </a>
+        </div>
+
+        <div className="px-5">
+          <Card
+            id={card}
+            title={CARD_NAMES[card]}
+            sub={subs[card]}
+            take={takes[card]}
+            editing={false}
+            first
+            last
+            onHide={() => {}}
+            onMove={() => {}}
+            onGrip={() => {}}
+            lifted={false}
+          >
+            {body[card]?.()}
+          </Card>
+
+          <div className="flex gap-2 mb-6">
+            {prevKey ? (
+              <Link href={cardHref(prevKey)} className="card p-3 flex-1 min-w-0 flex items-center gap-2">
+                <IconChevronLeft size={16} stroke={2} className="t-tertiary shrink-0" />
+                <span className="min-w-0">
+                  <span className="block text-[10.5px] font-bold t-tertiary">PREVIOUS</span>
+                  <span className="block text-[12.5px] font-bold truncate">{CARD_NAMES[prevKey]}</span>
+                </span>
+              </Link>
+            ) : (
+              <span className="flex-1" />
+            )}
+            {nextKey ? (
+              <Link
+                href={cardHref(nextKey)}
+                className="card p-3 flex-1 min-w-0 flex items-center justify-end gap-2 text-right"
+              >
+                <span className="min-w-0">
+                  <span className="block text-[10.5px] font-bold t-tertiary">NEXT</span>
+                  <span className="block text-[12.5px] font-bold truncate">{CARD_NAMES[nextKey]}</span>
+                </span>
+                <IconChevronRight size={16} stroke={2} className="t-tertiary shrink-0" />
+              </Link>
+            ) : (
+              <span className="flex-1" />
+            )}
+          </div>
+        </div>
+        {tipNode}
+      </div>
+    );
+  }
+
+  /* The report itself: everything closed. */
   return (
     <div onPointerMove={onDragMove} onPointerUp={onDragEnd} onPointerCancel={onDragEnd}>
       {/* one slim line: the period, and nothing else */}
@@ -784,12 +981,14 @@ export default function ReportView({
         )}
 
         {visible.map((k, i) => (
-          <Card
+          <Row
             key={k}
             id={k}
             title={CARD_NAMES[k]}
-            sub={subs[k]}
-            take={takes[k]}
+            href={cardHref(k)}
+            value={summaries[k]?.value ?? ""}
+            tone={summaries[k]?.tone}
+            glyph={summaries[k]?.glyph}
             editing={editing}
             first={i === 0}
             last={i === visible.length - 1}
@@ -797,9 +996,7 @@ export default function ReportView({
             onMove={(dir) => move(k, dir)}
             onGrip={onGrip(k)}
             lifted={lifted === k}
-          >
-            {body[k]?.()}
-          </Card>
+          />
         ))}
 
         <div className="flex gap-2 mt-4 mb-6">
@@ -815,5 +1012,142 @@ export default function ReportView({
       </div>
       {tipNode}
     </div>
+  );
+}
+
+/** A card folded to one line. A link normally; while arranging, its controls. */
+function Row({
+  id,
+  title,
+  href,
+  value,
+  tone,
+  glyph,
+  editing,
+  first,
+  last,
+  onHide,
+  onMove,
+  onGrip,
+  lifted,
+}: {
+  id: string;
+  title: string;
+  href: string;
+  value: string;
+  tone?: "good" | "warn";
+  glyph?: React.ReactNode;
+  editing: boolean;
+  first: boolean;
+  last: boolean;
+  onHide: () => void;
+  onMove: (dir: -1 | 1) => void;
+  onGrip: (e: React.PointerEvent) => void;
+  lifted: boolean;
+}) {
+  const lift = lifted ? { opacity: 0.6, boxShadow: "var(--shadow-modal)" } : undefined;
+
+  if (editing) {
+    return (
+      <div data-card={id} className="card flex items-center gap-2 px-3 py-2.5 mb-2" style={lift}>
+        <span className="text-[13.5px] font-bold flex-1 min-w-0 truncate">{title}</span>
+        <button
+          onClick={onHide}
+          className="text-[12px] font-bold px-2.5 py-[7px] rounded-lg t-secondary"
+          style={{ border: "1.5px solid var(--track)", background: "var(--bg)" }}
+        >
+          Hide
+        </button>
+        <button
+          onClick={() => onMove(-1)}
+          disabled={first}
+          aria-label={`Move ${title} up`}
+          className="w-[32px] h-[32px] rounded-lg font-extrabold t-secondary disabled:opacity-35"
+          style={{ border: "1.5px solid var(--track)", background: "var(--bg)" }}
+        >
+          ↑
+        </button>
+        <button
+          onClick={() => onMove(1)}
+          disabled={last}
+          aria-label={`Move ${title} down`}
+          className="w-[32px] h-[32px] rounded-lg font-extrabold t-secondary disabled:opacity-35"
+          style={{ border: "1.5px solid var(--track)", background: "var(--bg)" }}
+        >
+          ↓
+        </button>
+        <div
+          onPointerDown={onGrip}
+          role="button"
+          aria-label={`Drag ${title}`}
+          tabIndex={0}
+          className="w-[32px] h-[32px] rounded-lg flex items-center justify-center t-secondary"
+          style={{ border: "1.5px solid var(--track)", background: "var(--bg)", touchAction: "none" }}
+        >
+          <IconGripVertical size={17} stroke={1.8} />
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <Link data-card={id} href={href} className="card flex items-center gap-2.5 px-3.5 py-3 mb-2">
+      <span className="text-[13.5px] font-bold flex-1 min-w-0 truncate">{title}</span>
+      {glyph}
+      <span
+        className={`text-[12.5px] font-bold num shrink-0 ${tone === "good" ? "t-green" : tone === "warn" ? "t-red" : ""}`}
+      >
+        {value}
+      </span>
+      <IconChevronRight size={15} stroke={2} className="t-tertiary shrink-0" />
+    </Link>
+  );
+}
+
+/** The last few months, as a thumbnail. */
+function MiniBars({ values }: { values: number[] }) {
+  const max = Math.max(...values, 1);
+  return (
+    <span className="flex items-end gap-[2px] h-[14px] shrink-0" aria-hidden="true">
+      {values.map((v, i) => (
+        <span
+          key={i}
+          style={{
+            width: 4,
+            height: Math.max(3, (v / max) * 14),
+            background: i === values.length - 1 ? SERIES[0] : "var(--p1-soft)",
+            borderRadius: 2,
+          }}
+        />
+      ))}
+    </span>
+  );
+}
+
+/** Two or more parts of one whole, as a thumbnail. */
+function MiniSplit({ parts }: { parts: { value: number; color: string }[] }) {
+  const total = parts.reduce((s, p) => s + p.value, 0) || 1;
+  return (
+    <span className="flex h-[7px] w-[46px] rounded-full overflow-hidden shrink-0" aria-hidden="true">
+      {parts.map((p, i) => (
+        <span key={i} style={{ width: `${(p.value / total) * 100}%`, background: p.color }} />
+      ))}
+    </span>
+  );
+}
+
+/** How far along something is, as a thumbnail. */
+function MiniFill({ pct, color }: { pct: number; color: string }) {
+  return (
+    <span
+      className="block w-[46px] h-[7px] rounded-full shrink-0"
+      style={{ background: "var(--track)" }}
+      aria-hidden="true"
+    >
+      <span
+        className="block h-full rounded-full"
+        style={{ width: `${Math.min(100, Math.max(4, pct * 100))}%`, background: color }}
+      />
+    </span>
   );
 }
