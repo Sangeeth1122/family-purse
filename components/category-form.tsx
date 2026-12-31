@@ -113,7 +113,7 @@ export default function CategoryForm({
 
 
   return (
-    <Screen title={editing ? "Edit category" : "Add category"} onClose={onClose}>
+    <Screen title={editing ? "Edit category" : "Add spending category"} onClose={onClose}>
 
         <form onSubmit={onSubmit}>
           <div>

@@ -15,9 +15,11 @@ import {
 } from "@tabler/icons-react";
 import { createClient } from "@/lib/supabase/client";
 import { formatINR } from "@/lib/format";
-import type { Category } from "@/lib/types";
+import type { Category, IncomeSource } from "@/lib/types";
 import CategoryForm from "@/components/category-form";
+import ConfirmDialog from "@/components/confirm-dialog";
 import DeleteCategoryDialog from "@/components/delete-category-dialog";
+import IncomeSources from "@/components/income-sources";
 
 export default function CategoryManagerView({
   categories,
@@ -27,6 +29,8 @@ export default function CategoryManagerView({
   allocationIds,
   familyId,
   isAdmin,
+  meId,
+  sources,
 }: {
   categories: Category[];
   /** Category id → its allocation in the family's current monthly budget. */
@@ -40,6 +44,9 @@ export default function CategoryManagerView({
   familyId: string;
   /** Someone the admin lets set budgets may mark what is essential, no more. */
   isAdmin: boolean;
+  meId: string;
+  /** This person's own income sources. Income never uses a category. */
+  sources: IncomeSource[];
 }) {
   const router = useRouter();
   const [order, setOrder] = useState<string[]>(() => categories.filter((c) => c.active).map((c) => c.id));
@@ -52,6 +59,8 @@ export default function CategoryManagerView({
   const [deleting, setDeleting] = useState<Category | null>(null);
   const [creating, setCreating] = useState(false);
   const [toggling, setToggling] = useState<string | null>(null);
+  const [side, setSide] = useState<"spending" | "income">("spending");
+  const [moving, setMoving] = useState<Category | null>(null);
 
   const activeCategories = categories.filter((c) => c.active);
   const inactiveCategories = categories.filter((c) => !c.active);
@@ -112,6 +121,33 @@ export default function CategoryManagerView({
     }
   }
 
+  /** A category that is really income, such as Salary: make sure there is an
+   *  income source by that name, then switch the category off. It is not
+   *  deleted, so old entries keep their label and it can be switched on again. */
+  async function moveToIncome(category: Category) {
+    setToggling(category.id);
+    setError(null);
+    const supabase = createClient();
+    const wanted = category.name.trim();
+    const existing = sources.find((s) => s.name.trim().toLowerCase() === wanted.toLowerCase());
+    const { error: sourceError } = existing
+      ? existing.active
+        ? { error: null }
+        : await supabase.from("income_sources").update({ active: true }).eq("id", existing.id)
+      : await supabase.from("income_sources").insert({ family_id: familyId, user_id: meId, name: wanted });
+    const { error: err } = sourceError
+      ? { error: sourceError }
+      : await supabase.from("categories").update({ active: false }).eq("id", category.id);
+    setToggling(null);
+    if (err) {
+      setError(err.message);
+      return;
+    }
+    setMoving(null);
+    setSide("income");
+    router.refresh();
+  }
+
   return (
     <div className="min-h-screen pb-24">
       <div className="flex items-center gap-3 px-5 pt-5 pb-1">
@@ -119,7 +155,7 @@ export default function CategoryManagerView({
           <IconArrowLeft size={18} stroke={1.8} />
         </Link>
         <h1 className="text-[19px] font-bold">Categories</h1>
-        {isAdmin && (
+        {isAdmin && side === "spending" && (
           <button
             type="button"
             className="icon-btn ml-auto"
@@ -131,8 +167,28 @@ export default function CategoryManagerView({
         )}
       </div>
 
+      <div className="segmented mx-5 mt-3">
+        {(["spending", "income"] as const).map((s) => (
+          <button
+            key={s}
+            type="button"
+            className={`seg ${side === s ? "active" : ""}`}
+            aria-pressed={side === s}
+            onClick={() => setSide(s)}
+          >
+            {s === "spending" ? "Spending" : "Income"}
+          </button>
+        ))}
+      </div>
+
+      {side === "income" ? (
+        <div className="mt-4">
+          <IncomeSources sources={sources} meId={meId} familyId={familyId} />
+        </div>
+      ) : (
+        <>
       <p className="mx-5 mt-3 text-[13.5px] font-semibold t-secondary leading-relaxed">
-        Tap Essential or Non-essential on a category to change how reports count it.
+        These are what you can spend on and budget for. Tap Essential or Non-essential on a category to change how reports count it.
         {isAdmin && " The arrows set the order categories appear in."}
       </p>
       {error && <p className="mx-5 mt-2 text-[14px] font-semibold t-red">{error}</p>}
@@ -168,6 +224,17 @@ export default function CategoryManagerView({
               </div>
               {isAdmin && (
                 <div className="flex items-center justify-end gap-1 mt-2">
+                  <button
+                    type="button"
+                    className="mr-auto py-2 text-[13px] font-bold t-secondary underline"
+                    aria-label={`Move ${c.name} to income`}
+                    onClick={() => {
+                      setError(null);
+                      setMoving(c);
+                    }}
+                  >
+                    Move to income
+                  </button>
                   <button
                     type="button"
                     className="p-2 t-secondary disabled:opacity-30"
@@ -256,6 +323,23 @@ export default function CategoryManagerView({
         </>
       )}
 
+        </>
+      )}
+
+      {moving && (
+        <ConfirmDialog
+          title={`Move ${moving.name} to income?`}
+          action="Move"
+          busy={toggling === moving.id}
+          error={error}
+          onConfirm={() => moveToIncome(moving)}
+          onClose={() => setMoving(null)}
+        >
+          It becomes one of your income sources and stops showing for spending and new budgets.
+          {(tagged[moving.id] ?? 0) > 0 &&
+            ` ${tagged[moving.id]} ${tagged[moving.id] === 1 ? "entry" : "entries"} already recorded under it will not change.`}
+        </ConfirmDialog>
+      )}
       {creating && (
         <CategoryForm
           familyId={familyId}

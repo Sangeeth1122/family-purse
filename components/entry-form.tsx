@@ -86,6 +86,8 @@ export default function EntryForm({
   /** What has been typed into the category search box. */
   const [catQuery, setCatQuery] = useState("");
   const [addingCat, setAddingCat] = useState(false);
+  /** Only a family admin may add a category; the database refuses anyone else. */
+  const [adminOf, setAdminOf] = useState<string | null>(null);
   const [purse, setPurse] = useState<"personal" | "family">(
     initial?.purse === "personal" ? "personal" : "family",
   );
@@ -143,6 +145,14 @@ export default function EntryForm({
         }
         const o = data as EntryOptions;
         setOptions(o);
+        createClient()
+          .from("users")
+          .select("family_id, role")
+          .eq("id", o.me)
+          .maybeSingle()
+          .then(({ data: mine }) => {
+            if (alive && mine?.role === "admin") setAdminOf(mine.family_id);
+          });
         // With one other person in the family there is nothing to pick.
         if (o.members.length === 1) setPersonId((p) => p ?? o.members[0].id);
         // On your own there is nobody to move money to.
@@ -234,21 +244,14 @@ export default function EntryForm({
    *  the entry. It starts as Essential; that can be changed below or later. */
   async function addTypedCategory() {
     const name = catQuery.trim();
-    if (!name || addingCat || !options) return;
+    if (!name || addingCat || !adminOf) return;
     setAddingCat(true);
     try {
       const supabase = createClient();
-      const { data: mine } = await supabase
-        .from("users")
-        .select("family_id")
-        .eq("id", options.me)
-        .maybeSingle();
-      const familyId = (mine as { family_id?: string | null } | null)?.family_id;
-      if (!familyId) throw new Error("Could not find your family.");
       const { data, error: addError } = await supabase
         .from("categories")
         .insert({
-          family_id: familyId,
+          family_id: adminOf,
           name,
           color: NEW_COLOURS[allCats.length % NEW_COLOURS.length],
           essential: true,
@@ -257,7 +260,12 @@ export default function EntryForm({
         })
         .select("*")
         .single();
-      if (addError) throw new Error(addError.message);
+      if (addError)
+        throw new Error(
+          addError.code === "23505"
+            ? `"${name}" already exists but is switched off. Turn it back on in Manage, Categories.`
+            : addError.message,
+        );
       const made = {
         ...(data as Omit<EntryOptions["categories"][number], "uses">),
         uses: 0,
@@ -532,7 +540,12 @@ export default function EntryForm({
                               ))}
                             </div>
                           )}
-                          {!catExists && (
+                          {!catExists && !adminOf && catMatches.length === 0 && (
+                            <p className="field-hint">
+                              No category by that name. A family admin can add one.
+                            </p>
+                          )}
+                          {!catExists && adminOf && (
                             <button
                               type="button"
                               className="btn btn-secondary w-full mt-2.5"
