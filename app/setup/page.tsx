@@ -1,5 +1,6 @@
 "use client";
 
+import BrandMark from "@/components/brand-mark";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
@@ -85,14 +86,8 @@ export default function SetupPage() {
   return (
     <div className="min-h-screen flex flex-col px-5 pt-8 pb-8">
       <div className="flex flex-col items-center text-center mb-6">
-        <img
-          src="/logo-mark.png"
-          alt=""
-          aria-hidden="true"
-          className="w-14 h-14"
-          style={{ width: 52, height: 52 }}
-        />
-        <h1 className="text-[22px] font-bold">Set up your family</h1>
+        <BrandMark size={64} />
+        <h1 className="text-[22px] font-bold mt-4">Set up your family</h1>
         <p className="text-[15px] font-semibold t-secondary leading-relaxed mt-2 px-2">
           Family Purse is shared across the people you trust with money. Start a new family, or
           join one with their join code.

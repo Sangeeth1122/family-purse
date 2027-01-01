@@ -9,13 +9,12 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/app/dashboard",
     scope: "/",
     display: "standalone",
-    background_color: "#F7F4EE",
-    theme_color: "#F7F4EE",
+    background_color: "#F3F8FC",
+    theme_color: "#F3F8FC",
     icons: [
-      { src: "/icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any" },
-      { src: "/app-icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
-      { src: "/app-icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
-      { src: "/maskable-icon-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+      { src: "/app-icon-192.png?v=2", sizes: "192x192", type: "image/png", purpose: "any" },
+      { src: "/app-icon-512.png?v=2", sizes: "512x512", type: "image/png", purpose: "any" },
+      { src: "/maskable-icon-512.png?v=2", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
   };
 }

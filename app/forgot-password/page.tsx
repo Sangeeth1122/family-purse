@@ -1,5 +1,6 @@
 "use client";
 
+import BrandMark from "@/components/brand-mark";
 import { useState } from "react";
 import Link from "next/link";
 import { IconArrowLeft, IconMailCheck } from "@tabler/icons-react";
@@ -33,13 +34,7 @@ export default function ForgotPasswordPage() {
   return (
     <div className="min-h-screen flex flex-col px-5 pt-6 pb-8">
       <div className="flex justify-center mb-5">
-        <img
-          src="/logo-mark.png"
-          alt=""
-          aria-hidden="true"
-          className="h-8 w-auto"
-          style={{ height: "40px" }}
-        />
+        <BrandMark size={56} />
       </div>
       <div className="flex items-center gap-3 mb-7">
         <Link href="/login" className="icon-btn">

@@ -1,3 +1,4 @@
+import BrandMark from "@/components/brand-mark";
 import Link from "next/link";
 import {
   IconList,
@@ -51,9 +52,12 @@ const GROUPS: {
 export default function ManagePage() {
   return (
     <div className="pb-6">
-      <div className="px-4 pt-5 pb-1">
-        <p className="text-[12.5px] font-semibold t-secondary">Everything else</p>
-        <h1 className="text-[19px] font-extrabold">Manage</h1>
+      <div className="flex items-center justify-between gap-3 px-4 pt-5 pb-1">
+        <div className="min-w-0">
+          <p className="text-[12.5px] font-semibold t-secondary">Everything else</p>
+          <h1 className="text-[19px] font-extrabold">Manage</h1>
+        </div>
+        <BrandMark />
       </div>
 
       {GROUPS.map((group) => (

@@ -1,5 +1,6 @@
 "use client";
 
+import BrandMark from "@/components/brand-mark";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -82,13 +83,7 @@ export default function LoginPage() {
   return (
     <div className="min-h-[520px] flex flex-col px-5 pt-8 pb-8">
       <div className="flex justify-center mb-5">
-        <img
-          src="/logo-mark.png"
-          alt=""
-          aria-hidden="true"
-          className="h-8 w-auto"
-          style={{ height: "40px" }}
-        />
+        <BrandMark size={72} />
       </div>
       <h1 className="text-center text-[22px] font-bold mb-1.5">Family Purse</h1>
       <p className="text-center text-[15px] font-semibold t-secondary mt-1 mb-7">

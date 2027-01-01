@@ -22,15 +22,11 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      { url: "/favicon.ico", sizes: "any" },
-      { url: "/favicon-16.png", sizes: "16x16", type: "image/png" },
-      { url: "/favicon-32.png", sizes: "32x32", type: "image/png" },
-      { url: "/icon.svg", sizes: "any", type: "image/svg+xml" },
-    ],
-    apple: "/apple-touch-icon.png",
-    other: [
-      { rel: "icon", type: "image/png", sizes: "192x192", url: "/app-icon-192.png" },
-      { rel: "icon", type: "image/png", sizes: "512x512", url: "/app-icon-512.png" },
+      // app/favicon.ico is added by Next itself. Raise ?v= when the artwork
+      // changes: browsers and phones hold on to an icon by its address.
+      { url: "/favicon-16.png?v=2", sizes: "16x16", type: "image/png" },
+      { url: "/favicon-32.png?v=2", sizes: "32x32", type: "image/png" },
+      { url: "/app-icon-192.png?v=2", sizes: "192x192", type: "image/png" },
     ],
   },
 };
@@ -54,6 +50,10 @@ export default function RootLayout({
   return (
     <html lang="en" data-theme="ocean">
       <head>
+        {/* The iPhone home-screen icon. Written here and not in metadata so it
+            is always in the head of every page, whatever Next does with
+            metadata on pages that wait for data. */}
+        <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2" />
         {/* Reads the person’s theme and sets it on <html> before anything is
             painted, so the page never flashes the wrong colours. */}
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />

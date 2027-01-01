@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { failed } from "@/lib/log-supabase-error";
 import { getMe } from "@/lib/session";
 import type { HomeData } from "@/lib/types";
+import BrandMark from "@/components/brand-mark";
 import HomeView from "@/components/home-view";
 
 /** The server runs in UTC; the greeting is for someone in India. */
@@ -51,11 +52,14 @@ export default async function DashboardPage({
 
   return (
     <div className="min-h-screen leading-[1.2] px-5 pt-5">
-      <div className="pb-4">
-        <div className="text-[13px] font-semibold t-secondary">
-          {greeting()}, {me.name.split(" ")[0]}
+      <div className="flex items-center justify-between gap-3 pb-4">
+        <div className="min-w-0">
+          <div className="text-[13px] font-semibold t-secondary">
+            {greeting()}, {me.name.split(" ")[0]}
+          </div>
+          <h1 className="text-[20px] font-extrabold">{thisMonth()}</h1>
         </div>
-        <h1 className="text-[20px] font-extrabold">{thisMonth()}</h1>
+        <BrandMark />
       </div>
       <HomeView
         data={data}

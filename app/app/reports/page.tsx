@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { failed } from "@/lib/log-supabase-error";
 import { ScreenHead } from "@/components/ui";
+import BrandMark from "@/components/brand-mark";
 import ReportView from "@/components/reports/report-view";
 import { SMALL_SPEND } from "@/lib/report-cards";
 import { getMe } from "@/lib/session";
@@ -28,7 +29,9 @@ export default async function ReportsPage({
 
   return (
     <div className="min-h-screen pb-6">
-      <ScreenHead title="Report" back="/app/dashboard" />
+      <ScreenHead title="Report" back="/app/dashboard">
+        <BrandMark />
+      </ScreenHead>
       {data ? (
         <ReportView
           data={data}

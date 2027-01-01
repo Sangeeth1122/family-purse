@@ -1,9 +1,9 @@
 // Bump VERSION whenever this file changes. The cache is named after it, so the
 // files a previous deployment cached are thrown away instead of being served
 // for ever.
-const VERSION = "2";
+const VERSION = "3";
 const CACHE = `family-purse-${VERSION}`;
-const PRECACHE = ["./offline.html", "./icon.svg", "./app-icon-192.png", "./app-icon-512.png"];
+const PRECACHE = ["./offline.html", "./app-icon-192.png"];
 // A page is never left waiting on the network longer than this before the
 // offline page is shown. Without it a stuck request hangs the whole app.
 const NAV_TIMEOUT = 10000;

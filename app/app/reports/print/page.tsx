@@ -1,3 +1,4 @@
+import BrandMark from "@/components/brand-mark";
 import { createClient } from "@/lib/supabase/server";
 import { failed } from "@/lib/log-supabase-error";
 import { getMe } from "@/lib/session";
@@ -224,7 +225,10 @@ export default async function ReportPrintPage({
       </div>
 
       <header className="p-head">
-        <h1>Family Purse — {period.label}</h1>
+        <div className="p-brand">
+          <BrandMark size={34} />
+          <h1>Family Purse — {period.label}</h1>
+        </div>
         <p>
           Made by {me.name} on{" "}
           {formatDate(todayInIndia())}. It shows what {me.name.split(" ")[0]} can see, and nothing more.

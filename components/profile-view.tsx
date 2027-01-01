@@ -1,5 +1,6 @@
 "use client";
 
+import BrandMark from "@/components/brand-mark";
 import { downloadEntries } from "@/lib/export";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -52,9 +53,12 @@ export default function ProfileView({
 
   return (
     <div className="min-h-screen pb-24">
-      <div className="px-4 pt-5 pb-1">
-        <p className="text-[12.5px] font-semibold t-secondary">You</p>
-        <h1 className="text-[20px] font-extrabold">Profile</h1>
+      <div className="flex items-center justify-between gap-3 px-4 pt-5 pb-1">
+        <div className="min-w-0">
+          <p className="text-[12.5px] font-semibold t-secondary">You</p>
+          <h1 className="text-[20px] font-extrabold">Profile</h1>
+        </div>
+        <BrandMark />
       </div>
 
       <div className="hero mx-4 mt-2.5 mb-1">
